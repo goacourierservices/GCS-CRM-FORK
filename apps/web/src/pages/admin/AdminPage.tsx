@@ -1,9 +1,54 @@
-import { useEffect, useState } from 'react';
-import { Database, Eye, EyeOff, KeyRound, Pencil, RefreshCw, ShieldAlert, Trash2, UserPlus, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  BadgeCheck,
+  Briefcase,
+  Building2,
+  Calendar,
+  CheckCircle2,
+  Database,
+  Eye,
+  EyeOff,
+  Filter,
+  KeyRound,
+  Layers,
+  Lock,
+  Mail,
+  Pencil,
+  Phone,
+  RefreshCw,
+  Search,
+  Settings,
+  ShieldAlert,
+  Store,
+  Trash2,
+  User,
+  UserPlus,
+  UserX,
+  Users,
+  X,
+} from 'lucide-react';
+import { GoaSkylineSilhouette } from '../../components/GcsBrandMark';
 import { StaffLayout } from '../../components/Layout';
-import { Button, Card, Input, Select, Textarea } from '../../components/ui';
+import { Button, Card, Input, Select, Textarea, cn } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+
+const AVATAR_TONES = [
+  'bg-[#1D7CF2] text-white',
+  'bg-[#159B69] text-white',
+  'bg-[#0B244B] text-white',
+  'bg-[#D97706] text-white',
+  'bg-[#5B2E91] text-white',
+];
+
+function getInitials(name: string | null | undefined): string {
+  return (name || 'GC')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
+}
 
 interface AdminConfigPayload {
   branches: Array<{ id: string; code: string; name: string; city: string | null; is_active: boolean }>;
@@ -78,6 +123,10 @@ export function AdminPage() {
   const [editUser, setEditUser] = useState<EditUserForm | null>(null);
   const [showEditPwd, setShowEditPwd] = useState(false);
 
+  // Employee list filters
+  const [userSearch, setUserSearch] = useState('');
+  const [userStatusFilter, setUserStatusFilter] = useState<'ALL' | 'ACTIVE' | 'DEACTIVATED'>('ALL');
+
   // Dummy data cleanup controls
   const [keepOneTicket, setKeepOneTicket] = useState(true);
   const [keepTicketId, setKeepTicketId] = useState('');
@@ -86,6 +135,8 @@ export function AdminPage() {
   // Quick org inputs
   const [branchCode, setBranchCode] = useState('');
   const [branchName, setBranchName] = useState('');
+  const [deptCode, setDeptCode] = useState('');
+  const [deptName, setDeptName] = useState('');
   const [catName, setCatName] = useState('');
   const [holidayDate, setHolidayDate] = useState('');
   const [holidayName, setHolidayName] = useState('');
@@ -136,49 +187,141 @@ export function AdminPage() {
     }
   };
 
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return users.filter((u) => {
+      if (userStatusFilter !== 'ALL' && u.account_status !== userStatusFilter) return false;
+      if (!q) return true;
+      return (
+        String(u.employee_id || '').toLowerCase().includes(q) ||
+        String(u.full_name || '').toLowerCase().includes(q) ||
+        String(u.email || '').toLowerCase().includes(q) ||
+        String(u.role_name || '').toLowerCase().includes(q)
+      );
+    });
+  }, [users, userSearch, userStatusFilter]);
+
+  const userStats = useMemo(() => {
+    const total = users.length;
+    const active = users.filter((u) => u.account_status === 'ACTIVE').length;
+    const deactivated = users.filter((u) => u.account_status === 'DEACTIVATED').length;
+    const managers = users.filter((u) =>
+      ['SUPER_ADMIN', 'SUPPORT_MANAGER', 'BRANCH_MANAGER'].includes(String(u.role_code || ''))
+    ).length;
+    return { total, active, managers, deactivated };
+  }, [users]);
+
   return (
     <StaffLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#102C49] font-display tracking-tight">System Administration</h1>
-          <p className="text-sm text-[#65758A] mt-0.5">
-            Manage employee accounts, branches, categories, SLAs, holidays, email templates, and audit logs.
-          </p>
+        {/* Header with Goa Skyline Accent */}
+        <div className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white/75 backdrop-blur-xs border border-[#DCE8F6] px-6 py-5 shadow-[0_6px_22px_rgba(16,44,73,0.04)] overflow-hidden">
+          <div className="relative z-10 flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#EAF3FD] border border-[#CFE1FA] text-[#0B66E4] flex items-center justify-center shrink-0">
+              <Settings className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold text-[#0B1F35] font-display tracking-tight">
+                System Administration
+              </h1>
+              <p className="text-sm text-[#65758A] mt-0.5">
+                Manage employee accounts, branches, categories, SLAs, holidays, email templates, and audit logs.
+              </p>
+            </div>
+          </div>
+
+          <GoaSkylineSilhouette className="hidden md:block pointer-events-none select-none h-16 w-auto text-[#8EB7E5]/60 -mb-5 -mr-2" />
         </div>
 
         {msg && (
-          <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-sm text-[#0E6E4A]">{msg}</div>
+          <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-sm text-[#0E6E4A] shadow-2xs">{msg}</div>
         )}
         {err && (
-          <div className="rounded-lg bg-[#FDECEF] border border-[#F6C4CC] p-3 text-sm text-[#9E1724]">{err}</div>
+          <div className="rounded-xl bg-[#FDECEF] border border-[#F6C4CC] p-3.5 text-sm text-[#9E1724] shadow-2xs">{err}</div>
         )}
 
-        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#E3EAF2] w-fit">
+        <div className="flex flex-wrap gap-2">
           {[
-            { id: 'users', label: 'Users & Roles' },
-            { id: 'data', label: 'Dummy Data & Tickets' },
-            { id: 'org', label: 'Branches, Categories & Partners' },
-            { id: 'sla', label: 'SLAs & Holidays' },
-            { id: 'emails', label: 'Email Templates & Queue' },
-            { id: 'audit', label: 'Audit Logs' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id as typeof tab)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                tab === t.id
-                  ? 'bg-[#102C49] text-white'
-                  : 'text-[#65758A] hover:bg-[#F5F8FC] hover:text-[#102C49]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+            { id: 'users', label: 'Users & Roles', icon: Users },
+            { id: 'data', label: 'Dummy Data & Tickets', icon: Database },
+            { id: 'org', label: 'Branches, Categories & Partners', icon: Store },
+            { id: 'sla', label: 'SLAs & Holidays', icon: Calendar },
+            { id: 'emails', label: 'Email Templates & Queue', icon: Mail },
+            { id: 'audit', label: 'Audit Logs', icon: Layers },
+          ].map((t) => {
+            const TabIcon = t.icon;
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id as typeof tab)}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all',
+                  active
+                    ? 'bg-gradient-to-r from-[#0A5CD6] to-[#1A79EC] border-[#0A5CD6] text-white shadow-[0_6px_16px_rgba(11,92,214,0.24)]'
+                    : 'bg-white border-[#DCE8F6] text-[#142A43] hover:border-[#0B66E4]/50 hover:text-[#0B66E4] shadow-2xs'
+                )}
+              >
+                <TabIcon className={cn('w-3.5 h-3.5', active ? 'text-white' : 'text-[#65758A]')} />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {tab === 'users' && (
           <div className="space-y-5">
+            {/* 4 Pastel KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="rounded-2xl border border-[#CFE1FA] bg-gradient-to-br from-[#EDF4FE] to-[#E5F0FD] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(16,44,73,0.04)]">
+                <div className="w-11 h-11 rounded-full bg-white/90 text-[#0B66E4] flex items-center justify-center shrink-0 shadow-2xs">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                    {userStats.total}
+                  </div>
+                  <div className="text-xs font-medium text-[#475569] mt-1">Total Employees</div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#C3EBD4] bg-gradient-to-br from-[#ECF9F2] to-[#E2F6EB] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(14,110,74,0.04)]">
+                <div className="w-11 h-11 rounded-full bg-white/90 text-[#159B69] flex items-center justify-center shrink-0 shadow-2xs">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                    {userStats.active}
+                  </div>
+                  <div className="text-xs font-medium text-[#475569] mt-1">Active Accounts</div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#F6E1AC] bg-gradient-to-br from-[#FFF9EB] to-[#FEF4DA] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(154,99,12,0.04)]">
+                <div className="w-11 h-11 rounded-full bg-white/90 text-[#D99525] flex items-center justify-center shrink-0 shadow-2xs">
+                  <Briefcase className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                    {userStats.managers}
+                  </div>
+                  <div className="text-xs font-medium text-[#475569] mt-1">Admins &amp; Managers</div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#F9CFD6] bg-gradient-to-br from-[#FEF1F3] to-[#FCE6EA] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(200,32,47,0.04)]">
+                <div className="w-11 h-11 rounded-full bg-white/90 text-[#C8202F] flex items-center justify-center shrink-0 shadow-2xs">
+                  <UserX className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                    {userStats.deactivated}
+                  </div>
+                  <div className="text-xs font-medium text-[#475569] mt-1">Deactivated Accounts</div>
+                </div>
+              </div>
+            </div>
             {editUser && (
               <Card className="p-5 space-y-4 border-2 border-[#1675D1]/40 bg-[#F5F8FC]/60">
                 <div className="flex items-center justify-between gap-3">
@@ -263,9 +406,10 @@ export function AdminPage() {
                   <div>
                     <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Designation</label>
                     <Input
+                      list="gcs-designations"
                       value={editUser.designation}
                       onChange={(e) => setEditUser({ ...editUser, designation: e.target.value })}
-                      placeholder="e.g. Support Executive"
+                      placeholder="e.g. Booking Executive"
                     />
                   </div>
                   <div>
@@ -369,13 +513,28 @@ export function AdminPage() {
               </Card>
             )}
 
-            <Card className="p-5 space-y-4">
-              <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#1675D1]" />
-                <span>Create Employee Account</span>
-              </h2>
+            <datalist id="gcs-designations">
+              <option value="Packing Executive" />
+              <option value="Booking Executive" />
+              <option value="Support Executive" />
+              <option value="Branch Manager" />
+              <option value="Support Manager" />
+              <option value="Administrator" />
+              <option value="Accounts Executive" />
+            </datalist>
+
+            <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
+              <div className="px-5 py-3.5 bg-gradient-to-r from-[#E6F0FD] via-[#EEF5FE] to-[#F5F9FF] border-b border-[#DCE8F6] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <UserPlus className="w-4 h-4 text-[#0B66E4]" />
+                  <h2 className="font-bold text-sm text-[#0B1F35] font-display">Create Employee Account</h2>
+                </div>
+                <span className="text-[11px] font-medium text-[#0E6E4A] bg-[#E9F8F1] border border-[#BCE6D3] rounded-full px-2.5 py-0.5">
+                  Active immediately &middot; No email verification needed
+                </span>
+              </div>
               <form
-                className="grid sm:grid-cols-3 gap-3"
+                className="p-5 grid sm:grid-cols-3 gap-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   act(async () => {
@@ -404,117 +563,270 @@ export function AdminPage() {
                   }, 'Employee account created.');
                 }}
               >
-                <Input
-                  required
-                  value={newEmpId}
-                  onChange={(e) => setNewEmpId(e.target.value)}
-                  placeholder="Employee ID (GCS-EXE-009)"
-                />
-                <Input
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Full Name"
-                />
-                <Input
-                  type="email"
-                  required
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="Login Email"
-                />
-                <Input
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="Phone (Optional)"
-                />
-                <Input
-                  value={newDesignation}
-                  onChange={(e) => setNewDesignation(e.target.value)}
-                  placeholder="Designation (Optional)"
-                />
-                <div className="relative">
-                  <Input
-                    type={showNewPwd ? 'text' : 'password'}
-                    required
-                    minLength={8}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Initial Password (min 8)"
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPwd((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#65758A] hover:text-[#102C49] cursor-pointer"
-                    aria-label={showNewPwd ? 'Hide password' : 'Show password'}
-                  >
-                    {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Login Email <span className="text-[#C8202F]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      type="email"
+                      required
+                      value={newEmail}
+                      onChange={(e) => setNewEmail(e.target.value)}
+                      placeholder="name@goacourierservices.com"
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    />
+                  </div>
                 </div>
-                <Select required value={newRoleId} onChange={(e) => setNewRoleId(e.target.value)}>
-                  {roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </Select>
-                <Select value={newBranchId} onChange={(e) => setNewBranchId(e.target.value)}>
-                  <option value="">All / No Specific Branch</option>
-                  {cfg?.branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </Select>
-                <Select value={newDeptId} onChange={(e) => setNewDeptId(e.target.value)}>
-                  <option value="">Department (Optional)</option>
-                  {cfg?.departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-                <div className="sm:col-span-3">
-                  <Button type="submit" size="md">
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Full Name <span className="text-[#C8202F]">*</span>
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      required
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="Enter full name"
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Login Password <span className="text-[#C8202F]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Lock className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      type={showNewPwd ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Initial password (min 8)"
+                      className="pl-9 pr-10 rounded-xl border-[#D4E2F2]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPwd((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#65758A] hover:text-[#102C49] cursor-pointer"
+                      aria-label={showNewPwd ? 'Hide password' : 'Show password'}
+                    >
+                      {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Employee ID <span className="text-[#C8202F]">*</span>
+                  </label>
+                  <div className="relative">
+                    <BadgeCheck className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      required
+                      value={newEmpId}
+                      onChange={(e) => setNewEmpId(e.target.value)}
+                      placeholder="GCS-EXE-009"
+                      className="pl-9 font-mono rounded-xl border-[#D4E2F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Phone <span className="text-[#65758A] font-normal">(Optional)</span>
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      value={newPhone}
+                      onChange={(e) => setNewPhone(e.target.value)}
+                      placeholder="Enter phone number"
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Designation <span className="text-[#65758A] font-normal">(Optional)</span>
+                  </label>
+                  <div className="relative">
+                    <Briefcase className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      list="gcs-designations"
+                      value={newDesignation}
+                      onChange={(e) => setNewDesignation(e.target.value)}
+                      placeholder="e.g. Booking Executive"
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Role <span className="text-[#C8202F]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Users className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Select
+                      required
+                      value={newRoleId}
+                      onChange={(e) => setNewRoleId(e.target.value)}
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    >
+                      {roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Branch <span className="text-[#C8202F]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Building2 className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Select
+                      value={newBranchId}
+                      onChange={(e) => setNewBranchId(e.target.value)}
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    >
+                      <option value="">All / No Specific Branch</option>
+                      {cfg?.branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Department <span className="text-[#65758A] font-normal">(Optional)</span>
+                  </label>
+                  <div className="relative">
+                    <Layers className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Select
+                      value={newDeptId}
+                      onChange={(e) => setNewDeptId(e.target.value)}
+                      className="pl-9 rounded-xl border-[#D4E2F2]"
+                    >
+                      <option value="">Select department</option>
+                      {cfg?.departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-3 pt-1">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0A5CD6] to-[#1A79EC] hover:from-[#094EB5] hover:to-[#0A5CD6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(11,92,214,0.22)] transition-all cursor-pointer"
+                  >
+                    <UserPlus className="w-4 h-4" />
                     Create Employee
-                  </Button>
+                  </button>
                 </div>
               </form>
             </Card>
 
-            <Card className="overflow-hidden">
+            <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
+              <div className="px-5 py-4 border-b border-[#E3EAF2] flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-bold text-sm text-[#0B1F35] font-display flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#0B66E4]" />
+                  <span>Employee Accounts ({filteredUsers.length})</span>
+                </h2>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="Search employee (ID, name, email)..."
+                      className="h-9 w-56 sm:w-64 rounded-xl border border-[#D4E2F2] bg-[#F6F9FD] pl-8 pr-3 text-xs text-[#142A43] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#0B66E4] focus:outline-none"
+                    />
+                  </div>
+                  <div className="relative">
+                    <Filter className="w-3.5 h-3.5 text-[#65758A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <select
+                      aria-label="Filter accounts by status"
+                      value={userStatusFilter}
+                      onChange={(e) => setUserStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'DEACTIVATED')}
+                      className="h-9 rounded-xl border border-[#D4E2F2] bg-white pl-8 pr-3 text-xs font-semibold text-[#102C49] focus:border-[#0B66E4] focus:outline-none cursor-pointer"
+                    >
+                      <option value="ALL">All Status</option>
+                      <option value="ACTIVE">Active</option>
+                      <option value="DEACTIVATED">Deactivated</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
+                  <thead className="bg-[#F6F9FD] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>
-                      <th className="p-3">Employee ID</th>
-                      <th className="p-3">Name</th>
-                      <th className="p-3">Email</th>
-                      <th className="p-3">Role</th>
-                      <th className="p-3">Branch</th>
-                      <th className="p-3">Status</th>
-                      <th className="p-3">Actions</th>
+                      <th className="px-4 py-3">Employee ID</th>
+                      <th className="px-4 py-3">Name &amp; Designation</th>
+                      <th className="px-4 py-3">Email</th>
+                      <th className="px-4 py-3">Department</th>
+                      <th className="px-4 py-3">Role</th>
+                      <th className="px-4 py-3">Branch</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3EAF2]">
-                    {users.map((u) => {
+                    {filteredUsers.map((u, idx) => {
                       const isSelf = currentUser?.id === String(u.id);
+                      const avatarClass = AVATAR_TONES[idx % AVATAR_TONES.length];
                       return (
-                        <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/60">
-                          <td className="p-3 font-mono tabular-nums text-[#102C49]">{u.employee_id}</td>
-                          <td className="p-3 font-semibold text-[#142A43]">
-                            {u.full_name}
-                            {isSelf && (
-                              <span className="ml-1.5 text-[10px] font-normal text-[#1675D1]">(You)</span>
-                            )}
+                        <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/70 transition-colors">
+                          <td className="px-4 py-3.5 font-mono tabular-nums text-[#102C49]">{u.employee_id}</td>
+                          <td className="px-4 py-3.5">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                className={cn(
+                                  'w-7 h-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0',
+                                  avatarClass
+                                )}
+                              >
+                                {getInitials(u.full_name)}
+                              </span>
+                              <div>
+                                <div className="font-semibold text-[#142A43]">
+                                  {u.full_name}
+                                  {isSelf && (
+                                    <span className="ml-1.5 text-[10px] font-normal text-[#0B66E4]">(You)</span>
+                                  )}
+                                </div>
+                                {u.designation && (
+                                  <div className="text-[11px] text-[#65758A]">{u.designation}</div>
+                                )}
+                              </div>
+                            </div>
                           </td>
-                          <td className="p-3 text-[#65758A]">{u.email}</td>
-                          <td className="p-3 text-[#142A43]">{u.role_name}</td>
-                          <td className="p-3 text-[#65758A]">{u.branch_name || '\u2014'}</td>
-                          <td className="p-3">
+                          <td className="px-4 py-3.5 text-[#65758A]">{u.email}</td>
+                          <td className="px-4 py-3.5 text-[#142A43]">{u.department_name || '\u2014'}</td>
+                          <td className="px-4 py-3.5 text-[#142A43]">{u.role_name}</td>
+                          <td className="px-4 py-3.5 text-[#65758A]">{u.branch_name || '\u2014'}</td>
+                          <td className="px-4 py-3.5">
                             <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                                 u.account_status === 'ACTIVE'
                                   ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
                                   : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
@@ -523,10 +835,11 @@ export function AdminPage() {
                               {u.account_status}
                             </span>
                           </td>
-                          <td className="p-3 flex flex-wrap gap-2">
+                          <td className="px-4 py-3.5 flex flex-wrap gap-2">
                             <Button
                               size="sm"
                               variant="outline"
+                              className="rounded-xl"
                               onClick={() => {
                                 setShowEditPwd(false);
                                 setEditUser({
@@ -552,6 +865,7 @@ export function AdminPage() {
                                 <Button
                                   size="sm"
                                   variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
+                                  className="rounded-xl"
                                   onClick={() =>
                                     act(async () => {
                                       await apiFetch(`/api/admin/users/${u.id}`, {
@@ -569,6 +883,8 @@ export function AdminPage() {
                                 <Button
                                   size="sm"
                                   variant="danger"
+                                  className="rounded-xl"
+                                  title="Delete employee account"
                                   onClick={() => {
                                     if (!window.confirm(`Delete employee account ${u.full_name} (${u.email})?`)) return;
                                     act(async () => {
@@ -588,6 +904,13 @@ export function AdminPage() {
                         </tr>
                       );
                     })}
+                    {filteredUsers.length === 0 && (
+                      <tr>
+                        <td colSpan={8} className="p-6 text-center text-[#65758A]">
+                          No employee accounts match your search/filter.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -821,6 +1144,70 @@ export function AdminPage() {
                 {cfg.categories.map((c) => (
                   <div key={c.id} className="py-2 font-medium text-[#142A43]">
                     {c.name}
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            <Card className="p-5 space-y-4 md:col-span-2">
+              <h2 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
+                Departments ({cfg.departments.length})
+              </h2>
+              <form
+                className="flex flex-wrap gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  act(async () => {
+                    await apiFetch('/api/admin/departments', {
+                      method: 'POST',
+                      body: JSON.stringify({ code: deptCode, name: deptName }),
+                      authMode: 'staff',
+                    });
+                    setDeptCode('');
+                    setDeptName('');
+                  }, 'Department added.');
+                }}
+              >
+                <Input
+                  required
+                  value={deptCode}
+                  onChange={(e) => setDeptCode(e.target.value)}
+                  placeholder="Code (e.g. PACKING)"
+                  className="w-44 font-mono uppercase"
+                />
+                <Input
+                  required
+                  value={deptName}
+                  onChange={(e) => setDeptName(e.target.value)}
+                  placeholder="Department Name"
+                  className="flex-1 min-w-[200px]"
+                />
+                <Button type="submit" size="sm">
+                  Add
+                </Button>
+              </form>
+              <div className="divide-y divide-[#E3EAF2] border-t border-[#E3EAF2] text-xs">
+                {cfg.departments.map((d) => (
+                  <div key={d.id} className="py-2 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-[#142A43]">{d.name}</span>
+                      <span className="ml-2 font-mono text-[#65758A]">({d.code})</span>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      onClick={() => {
+                        if (!window.confirm(`Remove department ${d.name}?`)) return;
+                        act(async () => {
+                          await apiFetch(`/api/admin/departments/${d.id}`, {
+                            method: 'DELETE',
+                            authMode: 'staff',
+                          });
+                        }, `Department ${d.name} removed.`);
+                      }}
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </Button>
                   </div>
                 ))}
               </div>

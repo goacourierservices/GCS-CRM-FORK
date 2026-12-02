@@ -71,7 +71,7 @@ adminRoutes.post('/users', requirePermission(PERMISSIONS.ADMIN_USERS), async (c)
   const schema = z.object({
     employeeId: z.string().trim().min(2).max(40),
     fullName: z.string().trim().min(2).max(120),
-    email: z.string().trim().toLowerCase().email(),
+    email: z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+$/, 'Valid login email is required.'),
     phone: z.string().trim().max(30).optional().nullable(),
     password: z.string().min(8).max(128),
     roleId: z.string().uuid(),
@@ -129,7 +129,7 @@ adminRoutes.patch('/users/:id', requirePermission(PERMISSIONS.ADMIN_USERS), asyn
   const schema = z.object({
     employeeId: z.string().trim().min(2).max(40).optional(),
     fullName: z.string().trim().min(2).max(120).optional(),
-    email: z.string().trim().toLowerCase().email().optional(),
+    email: z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+$/, 'Valid login email is required.').optional(),
     phone: z.string().trim().max(30).optional().nullable(),
     roleId: z.string().uuid().optional(),
     branchId: z.string().uuid().optional().nullable(),
@@ -437,6 +437,30 @@ adminRoutes.post('/departments', requirePermission(PERMISSIONS.ADMIN_CONFIG), as
   );
   await recordAuditLog(db, { actorType: 'EMPLOYEE', actorId: emp.id, actorName: emp.fullName, action: 'DEPARTMENT_CREATED', entityType: 'department', entityId: row!.id });
   return c.json({ id: row!.id }, 201);
+});
+
+adminRoutes.delete('/departments/:id', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const deptId = c.req.param('id')!;
+
+  await db.transaction(async (tx) => {
+    await tx.execute(`UPDATE profiles SET department_id = NULL WHERE department_id = $1`, [deptId]);
+    await tx.execute(`UPDATE categories SET default_department_id = NULL WHERE default_department_id = $1`, [deptId]);
+    await tx.execute(`UPDATE tickets SET department_id = NULL WHERE department_id = $1`, [deptId]);
+    await tx.execute(`UPDATE assignments SET department_id = NULL WHERE department_id = $1`, [deptId]);
+    await tx.execute(`DELETE FROM departments WHERE id = $1`, [deptId]);
+    await recordAuditLog(tx, {
+      actorType: 'EMPLOYEE',
+      actorId: emp.id,
+      actorName: emp.fullName,
+      action: 'DEPARTMENT_DELETED',
+      entityType: 'department',
+      entityId: deptId,
+    });
+  });
+
+  return c.json({ ok: true });
 });
 
 adminRoutes.post('/categories', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {

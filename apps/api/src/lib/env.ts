@@ -76,6 +76,8 @@ function nonEmpty(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+export const DEFAULT_PRODUCTION_APP_URL = 'https://gcs-crm-fork.vercel.app';
+
 export function isLocalhostUrl(url: string | undefined): boolean {
   return Boolean(url && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url.replace(/\/$/, '')));
 }
@@ -99,12 +101,12 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
   const preferHosted = Boolean(nonEmpty(proc.VERCEL) || isProd);
 
   const rawAppUrl =
-    (explicitAppUrl && !(preferHosted && isLocalhostUrl(explicitAppUrl) && hostedUrl)
+    (explicitAppUrl && !(preferHosted && isLocalhostUrl(explicitAppUrl))
       ? explicitAppUrl
       : undefined) ||
     nonEmpty(proc.API_URL) ||
     hostedUrl ||
-    explicitAppUrl ||
+    (preferHosted ? DEFAULT_PRODUCTION_APP_URL : explicitAppUrl) ||
     'http://localhost:3000';
 
   const explicitSupportEmail =

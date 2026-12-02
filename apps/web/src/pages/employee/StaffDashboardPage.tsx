@@ -13,6 +13,7 @@ import {
   TicketCheck,
   UserCheck,
 } from 'lucide-react';
+import { GoaSkylineSilhouette } from '../../components/GcsBrandMark';
 import { StaffLayout } from '../../components/Layout';
 import { Card, PriorityBadge, Select, StatusBadge, cn } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
@@ -181,16 +182,23 @@ export function StaffDashboardPage() {
   return (
     <StaffLayout>
       <div className="space-y-6">
-        {/* Top Row: Dashboard Title + Timeframe Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-[#102C49] font-display tracking-tight">Dashboard</h1>
-            <p className="text-sm text-[#65758A] mt-0.5">
-              Overview of complaint tickets and your assigned cases
-            </p>
+        {/* Top Row: Dashboard Title + Goa Skyline Accent + Timeframe Selector */}
+        <div className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white/80 backdrop-blur-xs border border-[#DCE8F6] px-6 py-5 shadow-[0_6px_22px_rgba(16,44,73,0.04)] overflow-hidden">
+          <div className="relative z-10 flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#EAF3FD] border border-[#CFE1FA] text-[#0B66E4] flex items-center justify-center shrink-0">
+              <FolderKanban className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-extrabold text-[#0B1F35] font-display tracking-tight">Dashboard</h1>
+              <p className="text-sm text-[#65758A] mt-0.5">
+                Overview of complaint tickets and your assigned cases
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <GoaSkylineSilhouette className="hidden lg:block pointer-events-none select-none absolute right-56 bottom-0 h-16 w-auto text-[#8EB7E5]/55" />
+
+          <div className="relative z-10 flex items-center gap-2.5">
             <StaffLiveSync onTicketsChanged={() => loadDashboard(false)} />
             <div className="relative">
               <Calendar className="w-3.5 h-3.5 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -198,7 +206,7 @@ export function StaffDashboardPage() {
                 aria-label="Filter recent tickets timeframe"
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value as '7d' | '30d' | 'all')}
-                className="min-h-[38px] py-1.5 pl-8 pr-7 text-xs font-semibold w-36"
+                className="min-h-[38px] py-1.5 pl-8 pr-7 text-xs font-semibold w-36 rounded-xl border-[#D4E2F2]"
               >
                 <option value="all">All Time</option>
                 <option value="7d">Last 7 Days</option>

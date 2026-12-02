@@ -74,16 +74,11 @@ INSERT INTO branches (code, name, city, state) VALUES
   ('MH-AUR', 'Aurangabad', 'Chhatrapati Sambhajinagar', 'Maharashtra')
 ON CONFLICT (name) DO NOTHING;
 
--- Initial Departments (SRS Section 7)
+-- Initial Departments
 INSERT INTO departments (code, name, description) VALUES
-  ('CUST_SUP', 'Customer Support', 'Frontline customer complaint handling and communication'),
-  ('DOM_COUR', 'Domestic Courier', 'Domestic parcel operations and linehaul'),
-  ('INTL_COUR', 'International Courier', 'International shipments and customs coordination'),
-  ('AIRPORT_LF', 'Airport Lost & Found', 'Airport baggage and lost & found delivery services'),
-  ('PICKUP_DEL', 'Pickup & Delivery', 'First-mile pickup and last-mile delivery operations'),
-  ('FREIGHT', 'Freight Division', 'Bulk cargo and freight shipments'),
-  ('ACCOUNTS', 'Accounts & Billing', 'Invoicing, charges, payment and approved refund processing'),
-  ('MGMT', 'Management', 'Escalations, SLA governance and executive oversight')
+  ('PACKING', 'Packing', 'Shipment packing, labeling, and parcel preparation'),
+  ('BOOKING', 'Booking', 'Counter booking, consignment intake, and customer dispatch'),
+  ('ADMINISTRATION', 'Administration', 'System administration, operations management, and oversight')
 ON CONFLICT (name) DO NOTHING;
 
 -- Initial 12 Complaint Categories & Subcategories (SRS Section 4.4)

@@ -2,6 +2,8 @@
 
 > **Every Issue Matters. Every Ticket Tracked.**  
 > Centralized Customer Complaint Management & Resolution System built 100% with free & open-source tools and free-tier-ready cloud infrastructure.
+>
+> **Live Deployment:** https://gcs-crm-fork.vercel.app/
 
 ---
 

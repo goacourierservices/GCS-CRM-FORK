@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 APP_ENV = "production"
 APP_TIMEZONE = "Asia/Kolkata"
-APP_URL = "https://helpdesk.goacourierservices.com"
+APP_URL = "https://gcs-crm-fork.vercel.app"
 
 # Scheduled SLA overdue check & email queue dispatch every 10 minutes (Cloudflare Free Tier Cron Triggers)
 [triggers]

@@ -2,15 +2,27 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  Calendar,
   Check,
   CheckCircle2,
+  Clock,
+  FileText,
+  Flag,
+  GitBranch,
+  Image as ImageIcon,
+  Info,
+  Layers,
   Lock,
   Mail,
   MessageSquare,
+  Package,
   Paperclip,
   RotateCcw,
+  Search,
+  Send,
   ShieldCheck,
   Star,
+  Ticket,
   User,
 } from 'lucide-react';
 import { CustomerLayout } from '../../components/Layout';
@@ -59,15 +71,16 @@ interface TrackedTicketData {
 }
 
 const PROGRESSION_STAGES = [
-  { key: 'SUBMITTED', label: 'Submitted', statuses: ['NEW'] },
+  { key: 'SUBMITTED', label: 'Submitted', statuses: ['NEW'], icon: CheckCircle2 },
   {
     key: 'INVESTIGATION',
     label: 'Under Investigation',
     statuses: ['ASSIGNED', 'IN_PROGRESS', 'AWAITING_PARTNER', 'ESCALATED', 'REOPENED'],
+    icon: Search,
   },
-  { key: 'AWAITING', label: 'Awaiting Information', statuses: ['AWAITING_CUSTOMER'] },
-  { key: 'RESOLVED', label: 'Resolved', statuses: ['RESOLVED'] },
-  { key: 'CLOSED', label: 'Closed', statuses: ['CLOSED'] },
+  { key: 'AWAITING', label: 'Awaiting Information', statuses: ['AWAITING_CUSTOMER'], icon: Info },
+  { key: 'RESOLVED', label: 'Resolved', statuses: ['RESOLVED'], icon: CheckCircle2 },
+  { key: 'CLOSED', label: 'Closed', statuses: ['CLOSED'], icon: Flag },
 ];
 
 function getStageIndex(status: string): number {
@@ -452,320 +465,422 @@ export function TrackComplaintPage() {
   const currentStageIdx = getStageIndex(ticket.status);
 
   return (
-    <CustomerLayout>
-      <div className="max-w-5xl mx-auto space-y-6 animate-gcs-enter">
-        {/* Top Summary Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-mono text-sm font-bold text-[#1675D1] tabular-nums">{ticket.ticketNumber}</span>
-              <StatusBadge status={ticket.status} />
-            </div>
-            <h1 className="text-2xl font-extrabold text-[#102C49] tracking-tight">{ticket.subject}</h1>
-          </div>
+    <CustomerLayout fullBleed>
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#EAF2FB] via-[#F2F6FC] to-[#E8F0FA] min-h-full">
+        {/* Subtle diagonal geometric sheen matching reference backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute -top-24 -right-24 w-[520px] h-[340px] rotate-[-18deg] bg-gradient-to-br from-[#D8E7F8]/60 via-[#E4EFFB]/35 to-transparent rounded-full blur-2xl"
+        />
 
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setCustomerTrackToken(null);
-              setTicketData(null);
-              setChallengeId(null);
-            }}
-          >
-            Track Another Ticket
-          </Button>
-        </div>
-
-        {actionMsg && (
-          <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-sm text-[#0E6E4A] flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-[#159B69]" />
-            <span>{actionMsg}</span>
-          </div>
-        )}
-        {error && (
-          <div className="rounded-lg bg-[#FDECEF] border border-[#F6C4CC] p-3.5 text-sm text-[#9E1724] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-[#C8202F]" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* Ticket Progression Visualization */}
-        <Card className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#65758A]">Resolution Progress</h2>
-            <span className="text-xs text-[#65758A] tabular-nums">Updated {formatIST(ticket.updatedAt)}</span>
-          </div>
-          <ol className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-            {PROGRESSION_STAGES.map((stage, idx) => {
-              const isCompleted = idx < currentStageIdx || ticket.status === 'CLOSED';
-              const isCurrent = idx === currentStageIdx && ticket.status !== 'CLOSED';
-              return (
-                <li
-                  key={stage.key}
-                  className={cn(
-                    'rounded-lg border px-3.5 py-2.5 text-xs transition-colors',
-                    isCurrent
-                      ? 'bg-[#EAF3FC] border-[#1675D1] text-[#102C49] font-semibold'
-                      : isCompleted
-                        ? 'bg-[#E9F8F1]/60 border-[#BCE6D3] text-[#0E6E4A]'
-                        : 'bg-[#F5F8FC] border-[#E3EAF2] text-[#65758A]'
-                  )}
-                >
-                  <div className="font-mono text-[10px] opacity-80 tabular-nums">0{idx + 1}</div>
-                  <div className="mt-0.5">{stage.label}</div>
-                </li>
-              );
-            })}
-          </ol>
-        </Card>
-
-        {/* Ticket Details Card */}
-        <Card className="p-6 space-y-5">
-          <div className="grid sm:grid-cols-3 gap-5 text-sm pb-5 border-b border-[#E3EAF2]">
-            <div>
-              <div className="text-xs font-medium text-[#65758A]">Category</div>
-              <div className="font-semibold text-[#142A43] mt-0.5">
-                {ticket.categoryName}
-                {ticket.subcategoryName ? ` \u2014 ${ticket.subcategoryName}` : ''}
+        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-5 animate-gcs-enter">
+          {/* Top Summary Header */}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#D4E2F2] px-3 py-1 shadow-xs font-mono text-xs font-bold text-[#0B66E4] tabular-nums">
+                  <Ticket className="w-3.5 h-3.5 text-[#0B66E4]" />
+                  {ticket.ticketNumber}
+                </span>
+                <StatusBadge status={ticket.status} />
               </div>
+              <h1 className="text-2xl sm:text-[28px] font-extrabold text-[#0B1F35] font-display tracking-tight leading-tight">
+                {ticket.subject}
+              </h1>
+              <div className="w-10 h-[3px] rounded-full bg-[#0B66E4]" aria-hidden="true" />
             </div>
-            <div>
-              <div className="text-xs font-medium text-[#65758A]">Shipment Tracking Number</div>
-              <div className="font-semibold font-mono text-[#142A43] mt-0.5">
-                {ticket.trackingNumber || 'Not provided'}
-              </div>
-            </div>
-            <div>
-              <div className="text-xs font-medium text-[#65758A]">Registered On (IST)</div>
-              <div className="font-semibold text-[#142A43] mt-0.5 tabular-nums">{formatIST(ticket.createdAt)}</div>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCustomerTrackToken(null);
+                setTicketData(null);
+                setChallengeId(null);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#D4E2F2] bg-white px-4 py-2 text-xs font-semibold text-[#102C49] shadow-xs hover:border-[#0B66E4] hover:text-[#0B66E4] transition-colors cursor-pointer"
+            >
+              <Ticket className="w-3.5 h-3.5 text-[#0B66E4]" />
+              Track Another Ticket
+            </button>
           </div>
 
-          <div>
-            <div className="text-xs font-semibold text-[#65758A] mb-1.5">Complaint Description</div>
-            <p className="text-sm text-[#142A43] whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
-          </div>
-
-          {attachments.length > 0 && (
-            <div className="pt-4 border-t border-[#E3EAF2]">
-              <div className="text-xs font-semibold text-[#65758A] mb-2">Uploaded Documents</div>
-              <div className="flex flex-wrap gap-2">
-                {attachments.map((att) => (
-                  <a
-                    key={att.id}
-                    href={`${API_BASE}${att.downloadUrl}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3EAF2] bg-[#F5F8FC] px-3 py-1.5 text-xs font-medium text-[#102C49] hover:border-[#1675D1] hover:bg-[#EAF3FC]/50 transition-colors"
-                  >
-                    <Paperclip className="w-3.5 h-3.5 text-[#1675D1]" />
-                    <span>{att.original_filename}</span>
-                  </a>
-                ))}
-              </div>
+          {actionMsg && (
+            <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-sm text-[#0E6E4A] flex items-center gap-2 shadow-xs">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#159B69]" />
+              <span>{actionMsg}</span>
             </div>
           )}
-        </Card>
+          {error && (
+            <div className="rounded-xl bg-[#FDECEF] border border-[#F6C4CC] p-3.5 text-sm text-[#9E1724] flex items-center gap-2 shadow-xs">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[#C8202F]" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        {/* Resolution Summary & Reopen */}
-        {ticket.resolutionSummary && (
-          <Card className="p-6 border-[#BCE6D3] bg-[#E9F8F1]/40 space-y-4">
+          {/* Resolution Progress Card */}
+          <Card className="rounded-2xl border-[#DCE8F6] bg-white p-5 sm:p-6 shadow-[0_10px_30px_rgba(16,44,73,0.06)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold text-base text-[#0E6E4A] font-display">Resolution Details</h2>
-              <span className="text-xs text-[#0E6E4A] tabular-nums">{formatIST(ticket.resolvedAt)}</span>
+              <h2 className="text-xs sm:text-[13px] font-extrabold uppercase tracking-wider text-[#0B1F35] flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#0B66E4]" />
+                <span>Resolution Progress</span>
+              </h2>
+              <span className="inline-flex items-center gap-1.5 text-xs text-[#65758A] tabular-nums">
+                <Clock className="w-3.5 h-3.5 text-[#65758A]" />
+                Updated {formatIST(ticket.updatedAt)}
+              </span>
             </div>
-            <div className="grid sm:grid-cols-3 gap-4 text-sm text-[#142A43]">
-              <div>
-                <div className="text-xs text-[#65758A]">Category</div>
-                <div className="font-semibold mt-0.5">{ticket.resolutionCategory}</div>
-              </div>
-              <div className="sm:col-span-2">
-                <div className="text-xs text-[#65758A]">Action Taken</div>
-                <div className="font-medium mt-0.5">{ticket.resolutionAction}</div>
-              </div>
-              <div className="sm:col-span-3">
-                <div className="text-xs text-[#65758A]">Resolution Summary</div>
-                <div className="mt-0.5 leading-relaxed">{ticket.resolutionSummary}</div>
-              </div>
-            </div>
-
-            {ticket.status === 'RESOLVED' && (
-              <div className="pt-2">
-                {!showReopen ? (
-                  <Button size="sm" variant="outline" onClick={() => setShowReopen(true)}>
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Issue Not Resolved? Request Reopening
-                  </Button>
-                ) : (
-                  <form onSubmit={handleReopen} className="space-y-3 pt-3 border-t border-[#BCE6D3]">
-                    <Textarea
-                      required
-                      minLength={5}
-                      rows={2}
-                      value={reopenReason}
-                      onChange={(e) => setReopenReason(e.target.value)}
-                      placeholder="Explain why the issue needs to be reopened..."
-                    />
-                    <div className="flex gap-2">
-                      <Button type="submit" size="sm" variant="secondary">
-                        Confirm Reopen Request
-                      </Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setShowReopen(false)}>
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                )}
-              </div>
-            )}
-          </Card>
-        )}
-
-        {/* Customer Feedback */}
-        {['RESOLVED', 'CLOSED'].includes(ticket.status) && (
-          <Card className="p-6 space-y-4">
-            <h2 className="font-bold text-base text-[#102C49] font-display">Customer Feedback</h2>
-            {feedback ? (
-              <div className="text-sm text-[#142A43] space-y-1.5">
-                <div>
-                  Resolved Confirmed: <strong>{feedback.resolved_confirmed ? 'Yes' : 'No'}</strong> &middot; Rating:{' '}
-                  <strong className="tabular-nums">{feedback.rating} / 5</strong>
-                </div>
-                {feedback.comments && <div className="text-[#65758A]">&ldquo;{feedback.comments}&rdquo;</div>}
-              </div>
-            ) : (
-              <form onSubmit={handleFeedback} className="space-y-4">
-                <div className="flex flex-wrap gap-5 text-sm">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      checked={fbResolved}
-                      onChange={() => setFbResolved(true)}
-                      className="accent-[#102C49]"
-                    />
-                    <span>Yes, my complaint was resolved</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      checked={!fbResolved}
-                      onChange={() => setFbResolved(false)}
-                      className="accent-[#C8202F]"
-                    />
-                    <span>No, issue remains unresolved</span>
-                  </label>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-[#142A43] font-medium">Support Rating:</span>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setFbRating(star)}
-                      aria-label={`Rate ${star} out of 5`}
-                      className="p-1 cursor-pointer"
-                    >
-                      <Star
-                        className={`w-6 h-6 transition-colors ${
-                          star <= fbRating ? 'fill-[#D99525] text-[#D99525]' : 'text-[#E3EAF2]'
-                        }`}
-                      />
-                    </button>
-                  ))}
-                </div>
-                <Textarea
-                  rows={2}
-                  value={fbComments}
-                  onChange={(e) => setFbComments(e.target.value)}
-                  placeholder="Optional feedback comments..."
-                />
-                <Button type="submit" size="sm">
-                  Submit Feedback
-                </Button>
-              </form>
-            )}
-          </Card>
-        )}
-
-        {/* Communication History & Status Timeline */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          <Card className="p-6 lg:col-span-2 space-y-5">
-            <h2 className="font-bold text-base text-[#102C49] flex items-center gap-2 font-display">
-              <MessageSquare className="w-4 h-4 text-[#1675D1]" />
-              Communication History
-            </h2>
-
-            {comments.length === 0 ? (
-              <div className="rounded-lg border border-[#E3EAF2] bg-[#F5F8FC] p-4 text-sm text-[#65758A]">
-                No updates yet. Our team will review your complaint shortly.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {comments.map((cm) => (
-                  <div
-                    key={cm.id}
+            <ol className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+              {PROGRESSION_STAGES.map((stage, idx) => {
+                const isCompleted = idx < currentStageIdx || ticket.status === 'CLOSED';
+                const isCurrent = idx === currentStageIdx && ticket.status !== 'CLOSED';
+                const StageIcon = stage.icon;
+                return (
+                  <li
+                    key={stage.key}
                     className={cn(
-                      'rounded-lg p-4 text-sm border',
-                      cm.sender_type === 'CUSTOMER'
-                        ? 'bg-[#EAF3FC]/70 border-[#C5DCF5] sm:ml-6'
-                        : 'bg-[#F5F8FC] border-[#E3EAF2] sm:mr-6'
+                      'rounded-xl border px-3.5 py-3 flex items-center gap-3 transition-all',
+                      isCurrent
+                        ? 'bg-[#EEF6FF] border-[#0B66E4] ring-1 ring-[#0B66E4]/25 shadow-[0_4px_14px_rgba(11,102,228,0.10)]'
+                        : isCompleted
+                          ? 'bg-[#E9F8F1]/60 border-[#BCE6D3]'
+                          : 'bg-[#FAFBFD] border-[#E3EAF2]'
                     )}
                   >
-                    <div className="flex flex-wrap justify-between gap-2 text-xs text-[#65758A] mb-1.5">
-                      <span className="font-semibold text-[#102C49]">{cm.sender_name}</span>
-                      <span className="tabular-nums">{formatIST(cm.created_at)}</span>
+                    <span
+                      className={cn(
+                        'w-7 h-7 rounded-full flex items-center justify-center shrink-0',
+                        isCurrent
+                          ? 'bg-[#0B66E4] text-white'
+                          : isCompleted
+                            ? 'bg-[#159B69] text-white'
+                            : 'text-[#65758A]'
+                      )}
+                    >
+                      {isCurrent || isCompleted ? (
+                        <Check className="w-4 h-4 stroke-[2.5]" />
+                      ) : (
+                        <StageIcon className="w-4 h-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div
+                        className={cn(
+                          'font-mono text-[11px] font-semibold tabular-nums leading-none',
+                          isCurrent ? 'text-[#0B1F35]' : isCompleted ? 'text-[#0E6E4A]' : 'text-[#65758A]'
+                        )}
+                      >
+                        0{idx + 1}
+                      </div>
+                      <div
+                        className={cn(
+                          'text-xs mt-1 leading-tight truncate',
+                          isCurrent
+                            ? 'font-bold text-[#0B1F35]'
+                            : isCompleted
+                              ? 'font-semibold text-[#0E6E4A]'
+                              : 'font-medium text-[#65758A]'
+                        )}
+                      >
+                        {stage.label}
+                      </div>
                     </div>
-                    <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{cm.message}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {ticket.status !== 'CLOSED' && (
-              <form onSubmit={handleSendReply} className="pt-4 border-t border-[#E3EAF2] space-y-3">
-                <Textarea
-                  required
-                  minLength={2}
-                  rows={3}
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  placeholder="Write a reply or provide requested information..."
-                />
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <input
-                    type="file"
-                    multiple
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    onChange={(e) => setReplyFiles(Array.from(e.target.files || []))}
-                    className="text-xs text-[#65758A] file:mr-3 file:rounded-md file:border file:border-[#E3EAF2] file:bg-[#F5F8FC] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#102C49] hover:file:bg-[#EAF3FC]"
-                  />
-                  <Button type="submit" size="sm">
-                    Send Reply
-                  </Button>
-                </div>
-              </form>
-            )}
-          </Card>
-
-          <Card className="p-6 space-y-4 h-fit">
-            <h2 className="font-bold text-base text-[#102C49] font-display">Status Timeline</h2>
-            <ol className="space-y-4 relative before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-px before:bg-[#E3EAF2]">
-              {statusTimeline.map((st, i) => (
-                <li key={i} className="pl-5 relative text-xs">
-                  <span
-                    className={cn(
-                      'absolute left-0 top-1 w-3 h-3 rounded-full border-2 border-white',
-                      i === statusTimeline.length - 1 ? 'bg-[#1675D1]' : 'bg-[#CBD5E1]'
-                    )}
-                    aria-hidden="true"
-                  />
-                  <div className="font-semibold text-[#102C49]">{st.to_status.replaceAll('_', ' ')}</div>
-                  <div className="text-[#65758A] mt-0.5 tabular-nums">{formatIST(st.created_at)}</div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ol>
           </Card>
+
+          {/* Ticket Details Card */}
+          <Card className="rounded-2xl border-[#DCE8F6] bg-white p-6 shadow-[0_10px_30px_rgba(16,44,73,0.06)] space-y-5">
+            <div className="grid sm:grid-cols-3 gap-5 text-sm pb-5 border-b border-[#E3EAF2]">
+              <div className="flex items-start gap-2.5">
+                <Layers className="w-4 h-4 text-[#65758A] mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-xs font-medium text-[#65758A]">Category</div>
+                  <div className="font-bold text-[#0B1F35] mt-0.5">
+                    {ticket.categoryName}
+                    {ticket.subcategoryName ? ` \u2014 ${ticket.subcategoryName}` : ''}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Package className="w-4 h-4 text-[#65758A] mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-xs font-medium text-[#65758A]">Shipment Tracking Number</div>
+                  <div className="font-bold font-mono text-[#0B1F35] mt-0.5 tabular-nums">
+                    {ticket.trackingNumber || 'Not provided'}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <Calendar className="w-4 h-4 text-[#65758A] mt-0.5 shrink-0" />
+                <div>
+                  <div className="text-xs font-medium text-[#65758A]">Registered On (IST)</div>
+                  <div className="font-bold text-[#0B1F35] mt-0.5 tabular-nums">{formatIST(ticket.createdAt)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className={cn('flex items-start gap-2.5', attachments.length > 0 && 'pb-5 border-b border-[#E3EAF2]')}>
+              <FileText className="w-4 h-4 text-[#65758A] mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-medium text-[#65758A] mb-1">Complaint Description</div>
+                <p className="text-sm text-[#142A43] whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
+              </div>
+            </div>
+
+            {attachments.length > 0 && (
+              <div className="flex items-start gap-2.5">
+                <Paperclip className="w-4 h-4 text-[#65758A] mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-[#65758A] mb-2">Uploaded Documents</div>
+                  <div className="flex flex-wrap gap-2">
+                    {attachments.map((att) => {
+                      const isImage = /\.(jpe?g|png|webp|gif)$/i.test(att.original_filename);
+                      return (
+                        <a
+                          key={att.id}
+                          href={`${API_BASE}${att.downloadUrl}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-2 rounded-lg border border-[#D9E5F3] bg-[#F5F9FE] px-3 py-1.5 text-xs font-medium text-[#102C49] hover:border-[#0B66E4] hover:bg-[#EAF3FC] transition-colors"
+                        >
+                          {isImage ? (
+                            <ImageIcon className="w-3.5 h-3.5 text-[#0B66E4] shrink-0" />
+                          ) : (
+                            <FileText className="w-3.5 h-3.5 text-[#0B66E4] shrink-0" />
+                          )}
+                          <span>{att.original_filename}</span>
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </Card>
+
+          {/* Resolution Summary & Reopen */}
+          {ticket.resolutionSummary && (
+            <Card className="rounded-2xl p-6 border-[#BCE6D3] bg-[#E9F8F1]/60 shadow-[0_8px_24px_rgba(14,110,74,0.06)] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold text-base text-[#0E6E4A] font-display">Resolution Details</h2>
+                <span className="text-xs text-[#0E6E4A] tabular-nums">{formatIST(ticket.resolvedAt)}</span>
+              </div>
+              <div className="grid sm:grid-cols-3 gap-4 text-sm text-[#142A43]">
+                <div>
+                  <div className="text-xs text-[#65758A]">Category</div>
+                  <div className="font-semibold mt-0.5">{ticket.resolutionCategory}</div>
+                </div>
+                <div className="sm:col-span-2">
+                  <div className="text-xs text-[#65758A]">Action Taken</div>
+                  <div className="font-medium mt-0.5">{ticket.resolutionAction}</div>
+                </div>
+                <div className="sm:col-span-3">
+                  <div className="text-xs text-[#65758A]">Resolution Summary</div>
+                  <div className="mt-0.5 leading-relaxed">{ticket.resolutionSummary}</div>
+                </div>
+              </div>
+
+              {ticket.status === 'RESOLVED' && (
+                <div className="pt-2">
+                  {!showReopen ? (
+                    <Button size="sm" variant="outline" onClick={() => setShowReopen(true)}>
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Issue Not Resolved? Request Reopening
+                    </Button>
+                  ) : (
+                    <form onSubmit={handleReopen} className="space-y-3 pt-3 border-t border-[#BCE6D3]">
+                      <Textarea
+                        required
+                        minLength={5}
+                        rows={2}
+                        value={reopenReason}
+                        onChange={(e) => setReopenReason(e.target.value)}
+                        placeholder="Explain why the issue needs to be reopened..."
+                      />
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm" variant="secondary">
+                          Confirm Reopen Request
+                        </Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setShowReopen(false)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* Customer Feedback */}
+          {['RESOLVED', 'CLOSED'].includes(ticket.status) && (
+            <Card className="rounded-2xl border-[#DCE8F6] bg-white p-6 shadow-[0_10px_30px_rgba(16,44,73,0.06)] space-y-4">
+              <h2 className="font-bold text-base text-[#102C49] font-display">Customer Feedback</h2>
+              {feedback ? (
+                <div className="text-sm text-[#142A43] space-y-1.5">
+                  <div>
+                    Resolved Confirmed: <strong>{feedback.resolved_confirmed ? 'Yes' : 'No'}</strong> &middot; Rating:{' '}
+                    <strong className="tabular-nums">{feedback.rating} / 5</strong>
+                  </div>
+                  {feedback.comments && <div className="text-[#65758A]">&ldquo;{feedback.comments}&rdquo;</div>}
+                </div>
+              ) : (
+                <form onSubmit={handleFeedback} className="space-y-4">
+                  <div className="flex flex-wrap gap-5 text-sm">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        checked={fbResolved}
+                        onChange={() => setFbResolved(true)}
+                        className="accent-[#102C49]"
+                      />
+                      <span>Yes, my complaint was resolved</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        checked={!fbResolved}
+                        onChange={() => setFbResolved(false)}
+                        className="accent-[#C8202F]"
+                      />
+                      <span>No, issue remains unresolved</span>
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-[#142A43] font-medium">Support Rating:</span>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setFbRating(star)}
+                        aria-label={`Rate ${star} out of 5`}
+                        className="p-1 cursor-pointer"
+                      >
+                        <Star
+                          className={`w-6 h-6 transition-colors ${
+                            star <= fbRating ? 'fill-[#D99525] text-[#D99525]' : 'text-[#E3EAF2]'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  <Textarea
+                    rows={2}
+                    value={fbComments}
+                    onChange={(e) => setFbComments(e.target.value)}
+                    placeholder="Optional feedback comments..."
+                  />
+                  <Button type="submit" size="sm">
+                    Submit Feedback
+                  </Button>
+                </form>
+              )}
+            </Card>
+          )}
+
+          {/* Communication History & Status Timeline */}
+          <div className="grid lg:grid-cols-12 gap-6 items-start">
+            <Card className="rounded-2xl border-[#DCE8F6] bg-white p-6 shadow-[0_10px_30px_rgba(16,44,73,0.06)] lg:col-span-8 space-y-5">
+              <h2 className="font-bold text-base text-[#0B1F35] flex items-center gap-2 font-display">
+                <MessageSquare className="w-4 h-4 text-[#0B66E4]" />
+                <span>Communication History</span>
+              </h2>
+
+              {comments.length === 0 ? (
+                <div className="rounded-xl border border-[#C9DDF6] bg-[#EDF5FD] px-4 py-3.5 text-sm text-[#142A43] flex items-center gap-2.5">
+                  <Info className="w-4 h-4 text-[#0B66E4] shrink-0" />
+                  <span>No updates yet. Our team will review your complaint shortly.</span>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {comments.map((cm) => (
+                    <div
+                      key={cm.id}
+                      className={cn(
+                        'rounded-xl p-4 text-sm border',
+                        cm.sender_type === 'CUSTOMER'
+                          ? 'bg-[#EEF6FF] border-[#C5DCF5] sm:ml-6'
+                          : 'bg-[#F5F8FC] border-[#E3EAF2] sm:mr-6'
+                      )}
+                    >
+                      <div className="flex flex-wrap justify-between gap-2 text-xs text-[#65758A] mb-1.5">
+                        <span className="font-semibold text-[#102C49]">{cm.sender_name}</span>
+                        <span className="tabular-nums">{formatIST(cm.created_at)}</span>
+                      </div>
+                      <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{cm.message}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {ticket.status !== 'CLOSED' && (
+                <form onSubmit={handleSendReply} className="space-y-3.5">
+                  <Textarea
+                    required
+                    minLength={2}
+                    rows={3}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Write a reply or provide requested information..."
+                    className="rounded-xl border-[#D5E1EE]"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="file"
+                        multiple
+                        accept=".jpg,.jpeg,.png,.pdf"
+                        onChange={(e) => setReplyFiles(Array.from(e.target.files || []))}
+                        className="sr-only"
+                      />
+                      <span className="inline-flex items-center gap-2 rounded-xl border border-[#D4E2F2] bg-[#F2F7FD] px-3.5 py-2 text-xs font-semibold text-[#102C49] hover:border-[#0B66E4] hover:bg-[#EAF3FC] transition-colors">
+                        <Paperclip className="w-3.5 h-3.5 text-[#0B66E4]" />
+                        Choose Files
+                      </span>
+                      <span className="text-xs text-[#65758A] truncate max-w-[200px]">
+                        {replyFiles.length > 0
+                          ? replyFiles.map((f) => f.name).join(', ')
+                          : 'No file chosen'}
+                      </span>
+                    </label>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#0B66E4] hover:bg-[#0954BD] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      Send Reply
+                    </button>
+                  </div>
+                </form>
+              )}
+            </Card>
+
+            <Card className="rounded-2xl border-[#DCE8F6] bg-white p-6 shadow-[0_10px_30px_rgba(16,44,73,0.06)] lg:col-span-4 space-y-5 h-fit">
+              <h2 className="font-bold text-base text-[#0B1F35] flex items-center gap-2 font-display">
+                <GitBranch className="w-4 h-4 text-[#0B66E4]" />
+                <span>Status Timeline</span>
+              </h2>
+              <ol className="space-y-4 relative before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-[1.5px] before:bg-[#D4E2F2]">
+                {statusTimeline.map((st, i) => (
+                  <li key={i} className="pl-6 relative text-xs">
+                    <span
+                      className={cn(
+                        'absolute left-0 top-1 w-3 h-3 rounded-full ring-2 ring-white',
+                        i === statusTimeline.length - 1 ? 'bg-[#0B66E4]' : 'bg-[#CBD5E1]'
+                      )}
+                      aria-hidden="true"
+                    />
+                    <div className="font-bold text-[#0B1F35] tracking-tight">
+                      {st.to_status.replaceAll('_', ' ')}
+                    </div>
+                    <div className="text-[#65758A] mt-0.5 tabular-nums">{formatIST(st.created_at)}</div>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          </div>
         </div>
       </div>
     </CustomerLayout>

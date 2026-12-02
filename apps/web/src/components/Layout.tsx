@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -212,7 +212,19 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [counts, setCounts] = useState<SidebarCounts | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -293,8 +305,13 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
   };
 
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full bg-[#0B1F35] text-white">
-      <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between">
+    <div className="relative flex flex-col h-full bg-gradient-to-b from-[#061935] via-[#092144] to-[#061832] text-white overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -bottom-12 -left-10 w-64 h-44 rounded-full bg-[#15427E]/25 blur-xl"
+      />
+
+      <div className="relative h-16 px-4 border-b border-white/10 flex items-center justify-between">
         <Link to="/staff" onClick={() => setSidebarOpen(false)}>
           <GcsBrandLogo variant="sidebar" />
         </Link>
@@ -308,10 +325,10 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <div className="relative flex-1 overflow-y-auto px-3 py-4 space-y-5">
         <div>
-          <div className="px-3 mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-slate-400">
-            <Briefcase className="w-3.5 h-3.5 text-[#9EC5ED]" />
+          <div className="px-3 mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-slate-300/80">
+            <Home className="w-3.5 h-3.5 text-[#9EC5ED]" />
             <span>Staff Portal</span>
           </div>
           <nav className="space-y-1">
@@ -324,9 +341,9 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
                   to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    'flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
+                    'flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all duration-150',
                     active
-                      ? 'bg-[#1675D1] text-white font-semibold'
+                      ? 'bg-gradient-to-r from-[#0A62DF] to-[#1D82F5] text-white font-semibold shadow-[0_6px_16px_rgba(11,98,223,0.35)]'
                       : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   )}
                 >
@@ -337,8 +354,8 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
                   {item.badge !== null && item.badge > 0 && (
                     <span
                       className={cn(
-                        'px-1.5 py-0.5 rounded-full text-[10px] font-bold font-mono tabular-nums leading-none shrink-0',
-                        active ? 'bg-white text-[#102C49]' : item.badgeTone || 'bg-white/15 text-white'
+                        'min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold font-mono tabular-nums leading-none shrink-0 flex items-center justify-center',
+                        active ? 'bg-white text-[#0B5AD9]' : item.badgeTone || 'bg-white/15 text-white'
                       )}
                     >
                       {item.badge}
@@ -361,9 +378,9 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
                   to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    'flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
+                    'flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all duration-150',
                     active
-                      ? 'bg-[#1675D1] text-white font-semibold'
+                      ? 'bg-gradient-to-r from-[#0A62DF] to-[#1D82F5] text-white font-semibold shadow-[0_6px_16px_rgba(11,98,223,0.35)]'
                       : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   )}
                 >
@@ -376,14 +393,14 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <div className="p-3.5 border-t border-white/10 bg-[#081728] space-y-2.5">
+      <div className="relative p-3.5 border-t border-white/10 bg-[#05142B]/80">
         <button
           type="button"
           onClick={() => {
             logout();
             navigate('/staff/login');
           }}
-          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-[#C8202F] text-xs font-semibold text-white transition-colors duration-150 cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-white/25 bg-white/5 hover:bg-[#C8202F] hover:border-[#C8202F] text-xs font-semibold text-white transition-colors duration-150 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
@@ -393,9 +410,9 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F5F8FC] text-[#142A43]">
+    <div className="min-h-screen flex bg-gradient-to-b from-[#EDF4FC] via-[#F3F8FD] to-[#EBF2FB] text-[#142A43]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen border-r border-[#E3EAF2]">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen border-r border-[#DCE8F6]">
         {renderSidebarContent()}
       </aside>
 
@@ -409,12 +426,12 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 bg-white border-b border-[#E3EAF2] px-4 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
+        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-xs border-b border-[#DCE8F6] px-4 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 flex-1 max-w-lg">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#E3EAF2] text-[#142A43] hover:bg-[#F5F8FC] cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#DCE8F6] text-[#142A43] hover:bg-[#F5F8FC] cursor-pointer"
               aria-label="Open navigation"
             >
               <Menu className="w-4 h-4" />
@@ -427,13 +444,17 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
                 navigate(`/staff/tickets${quickSearch.trim() ? `?q=${encodeURIComponent(quickSearch.trim())}` : ''}`);
               }}
             >
-              <Search className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#65758A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search ticket #, tracking #, or customer..."
-                className="w-full h-9 rounded-lg border border-[#E3EAF2] bg-[#F5F8FC] pl-9 pr-3 text-xs text-[#142A43] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#1675D1] focus:outline-none focus:ring-2 focus:ring-[#1675D1]/15"
+                className="w-full h-10 rounded-xl border border-[#D4E2F2] bg-[#F6F9FD] pl-10 pr-16 text-xs text-[#142A43] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#0B66E4] focus:outline-none focus:ring-2 focus:ring-[#0B66E4]/15"
               />
+              <kbd className="hidden sm:inline-flex items-center rounded-md border border-[#D4E2F2] bg-white px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#65758A] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                Ctrl + K
+              </kbd>
             </form>
           </div>
 
@@ -441,11 +462,11 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
             <Link
               to="/staff/tickets?overdue=true"
               title="SLA & Follow-up Alerts"
-              className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#E3EAF2] bg-white text-[#102C49] hover:bg-[#F5F8FC] transition-colors"
+              className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#DCE8F6] bg-white text-[#102C49] hover:bg-[#F2F7FD] transition-colors"
             >
               <Bell className="w-4 h-4" />
               {counts && counts.followups > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C8202F] text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D92D3B] text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
                   {counts.followups}
                 </span>
               )}
@@ -453,20 +474,20 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
 
             <Link
               to="/staff/profile"
-              className="hidden sm:flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-[#F5F8FC] transition-colors"
+              className="hidden sm:flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-[#F2F7FD] transition-colors"
             >
-              <div className="w-8 h-8 rounded-full bg-[#102C49] text-white text-xs font-bold flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-full bg-[#0B244B] text-white text-xs font-bold flex items-center justify-center shrink-0 shadow-xs">
                 {initials}
               </div>
               <div className="text-left leading-tight">
-                <div className="text-xs font-bold text-[#102C49] whitespace-nowrap">{user?.fullName}</div>
+                <div className="text-xs font-bold text-[#0B1F35] whitespace-nowrap">{user?.fullName}</div>
                 <div className="text-[11px] text-[#65758A] whitespace-nowrap">{user?.roleName}</div>
               </div>
             </Link>
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-[#102C49] hover:text-[#1675D1] font-semibold px-3 py-1.5 rounded-lg border border-[#E3EAF2] bg-white hover:bg-[#F5F8FC] whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 text-[#0B1F35] hover:text-[#0B66E4] font-semibold px-3.5 py-2 rounded-xl border border-[#D4E2F2] bg-white hover:border-[#0B66E4] whitespace-nowrap transition-colors shadow-2xs"
             >
               <span className="hidden md:inline">Customer Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />

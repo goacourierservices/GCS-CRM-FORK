@@ -9,7 +9,7 @@ import { requireEmployeeAuth } from '../middleware/auth.js';
 export const authRoutes = new Hono<{ Variables: HonoVariables }>();
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  email: z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+$/, 'Valid login email is required.'),
   password: z.string().min(6),
 });
 
