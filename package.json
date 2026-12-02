@@ -1,0 +1,30 @@
+{
+  "name": "gcs-helpdesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Goa Courier Services™ — GCS Helpdesk Customer Complaint Management & Resolution System",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,email,web -c cyan,yellow,green \"npm run dev --workspace=@gcs/api\" \"npm run dev --workspace=@gcs/email-service\" \"npm run dev --workspace=@gcs/web\"",
+    "dev:api": "npm run dev --workspace=@gcs/api",
+    "dev:email": "npm run dev --workspace=@gcs/email-service",
+    "dev:web": "npm run dev --workspace=@gcs/web",
+    "build": "npm run build --workspace=@gcs/shared && npm run build --workspace=@gcs/api && npm run build --workspace=@gcs/email-service && npm run build --workspace=@gcs/web",
+    "seed": "tsx db/seed-dev.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run packages/shared apps/email-service",
+    "test:integration": "vitest run apps/api",
+    "test:e2e": "playwright test",
+    "typecheck": "npm run typecheck --workspace=@gcs/shared && npm run typecheck --workspace=@gcs/api && npm run typecheck --workspace=@gcs/email-service && npm run typecheck --workspace=@gcs/web"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

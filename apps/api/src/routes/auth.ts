@@ -1,0 +1,197 @@
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { ROLE_PERMISSIONS, type RoleCode } from '@gcs/shared';
+import type { HonoVariables } from '../types.js';
+import { hashPassword, signJwt, verifyPassword } from '../lib/crypto.js';
+import { recordAuditLog } from '../services/auditService.js';
+import { requireEmployeeAuth } from '../middleware/auth.js';
+
+export const authRoutes = new Hono<{ Variables: HonoVariables }>();
+
+const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(6),
+});
+
+// Note: Public employee registration is intentionally disabled per SRS Section 2.2.
+
+authRoutes.post('/login', async (c) => {
+  const db = c.get('db');
+  const env = c.get('env');
+  const rateLimiter = c.get('rateLimiter');
+  const ip = c.get('clientIp');
+
+  const rl = rateLimiter.check(`login:${ip}`, 15, 60_000);
+  if (!rl.allowed) {
+    return c.json({ error: `Too many login attempts. Please retry in ${rl.resetInSeconds}s.` }, 429);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = loginSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: 'Valid email and password are required.' }, 400);
+  }
+
+  const profile = await db.queryOne<{
+    id: string;
+    employee_id: string;
+    full_name: string;
+    email: string;
+    password_hash: string;
+    account_status: string;
+    token_version: number;
+    role_code: RoleCode;
+    role_name: string;
+    branch_id: string | null;
+    department_id: string | null;
+  }>(
+    `SELECT p.id, p.employee_id, p.full_name, p.email, p.password_hash, p.account_status,
+            p.token_version, r.code AS role_code, r.name AS role_name, p.branch_id, p.department_id
+     FROM profiles p
+     JOIN roles r ON r.id = p.role_id
+     WHERE LOWER(p.email) = $1`,
+    [parsed.data.email]
+  );
+
+  if (!profile) {
+    await recordAuditLog(db, {
+      actorType: 'ANONYMOUS',
+      action: 'LOGIN_FAILED',
+      entityType: 'auth',
+      ipAddress: ip,
+      details: { email: parsed.data.email, reason: 'USER_NOT_FOUND' },
+    });
+    return c.json({ error: 'Invalid email or password.' }, 401);
+  }
+
+  if (profile.account_status !== 'ACTIVE') {
+    await recordAuditLog(db, {
+      actorType: 'EMPLOYEE',
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: 'LOGIN_BLOCKED_DEACTIVATED',
+      entityType: 'profile',
+      entityId: profile.id,
+      ipAddress: ip,
+    });
+    return c.json({ error: 'This employee account is deactivated. Please contact your administrator.' }, 403);
+  }
+
+  const valid = await verifyPassword(parsed.data.password, profile.password_hash);
+  if (!valid) {
+    await recordAuditLog(db, {
+      actorType: 'EMPLOYEE',
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: 'LOGIN_FAILED',
+      entityType: 'profile',
+      entityId: profile.id,
+      ipAddress: ip,
+      details: { reason: 'BAD_PASSWORD' },
+    });
+    return c.json({ error: 'Invalid email or password.' }, 401);
+  }
+
+  await db.execute(`UPDATE profiles SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1`, [profile.id]);
+
+  const token = await signJwt(
+    {
+      sub: profile.id,
+      typ: 'employee',
+      role: profile.role_code,
+      tokenVersion: profile.token_version,
+    },
+    env.JWT_SECRET,
+    60 * 60 * 8 // 8-hour work session
+  );
+
+  await recordAuditLog(db, {
+    actorType: 'EMPLOYEE',
+    actorId: profile.id,
+    actorName: profile.full_name,
+    action: 'LOGIN_SUCCESS',
+    entityType: 'profile',
+    entityId: profile.id,
+    ipAddress: ip,
+  });
+
+  return c.json({
+    token,
+    user: {
+      id: profile.id,
+      employeeId: profile.employee_id,
+      fullName: profile.full_name,
+      email: profile.email,
+      roleCode: profile.role_code,
+      roleName: profile.role_name,
+      branchId: profile.branch_id,
+      departmentId: profile.department_id,
+      permissions: ROLE_PERMISSIONS[profile.role_code] ?? [],
+    },
+  });
+});
+
+authRoutes.get('/me', requireEmployeeAuth, async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const full = await db.queryOne<{
+    designation: string | null;
+    phone: string | null;
+    branch_name: string | null;
+    department_name: string | null;
+    last_login_at: string | null;
+  }>(
+    `SELECT p.designation, p.phone, b.name AS branch_name, d.name AS department_name, p.last_login_at
+     FROM profiles p
+     LEFT JOIN branches b ON b.id = p.branch_id
+     LEFT JOIN departments d ON d.id = p.department_id
+     WHERE p.id = $1`,
+    [emp.id]
+  );
+
+  return c.json({
+    user: {
+      ...emp,
+      designation: full?.designation ?? null,
+      phone: full?.phone ?? null,
+      branchName: full?.branch_name ?? null,
+      departmentName: full?.department_name ?? null,
+      lastLoginAt: full?.last_login_at ?? null,
+      permissions: ROLE_PERMISSIONS[emp.roleCode] ?? [],
+    },
+  });
+});
+
+authRoutes.post('/change-password', requireEmployeeAuth, async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const body = await c.req.json().catch(() => null);
+  const schema = z.object({
+    currentPassword: z.string().min(6),
+    newPassword: z.string().min(8).max(128),
+  });
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: 'New password must be at least 8 characters.' }, 400);
+  }
+
+  const row = await db.queryOne<{ password_hash: string }>(`SELECT password_hash FROM profiles WHERE id = $1`, [emp.id]);
+  if (!row || !(await verifyPassword(parsed.data.currentPassword, row.password_hash))) {
+    return c.json({ error: 'Current password is incorrect.' }, 400);
+  }
+
+  const newHash = await hashPassword(parsed.data.newPassword);
+  await db.execute(`UPDATE profiles SET password_hash = $2, updated_at = NOW() WHERE id = $1`, [emp.id, newHash]);
+
+  await recordAuditLog(db, {
+    actorType: 'EMPLOYEE',
+    actorId: emp.id,
+    actorName: emp.fullName,
+    action: 'PASSWORD_CHANGED',
+    entityType: 'profile',
+    entityId: emp.id,
+    ipAddress: c.get('clientIp'),
+  });
+
+  return c.json({ ok: true });
+});

@@ -1,0 +1,18 @@
+name = "gcs-helpdesk-api"
+main = "src/worker.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+APP_ENV = "production"
+APP_TIMEZONE = "Asia/Kolkata"
+APP_URL = "https://helpdesk.goacourierservices.com"
+
+# Scheduled SLA overdue check & email queue dispatch every 10 minutes (Cloudflare Free Tier Cron Triggers)
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Optional R2 bucket for private attachment storage (Cloudflare Free Tier includes 10 GB R2)
+# [[r2_buckets]]
+# binding = "ATTACHMENTS_BUCKET"
+# bucket_name = "gcs-helpdesk-attachments"
