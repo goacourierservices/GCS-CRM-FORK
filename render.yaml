@@ -1,0 +1,36 @@
+# Render.com Blueprint — Free Tier Deployment with Free Environment Variables & Outbound Gmail SMTP
+services:
+  - type: web
+    name: gcs-helpdesk
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=@gcs/web
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_ENV
+        value: production
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ATTACHMENT_SIGNING_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GMAIL_SMTP_HOST
+        value: smtp.gmail.com
+      - key: GMAIL_SMTP_PORT
+        value: "587"
+      - key: GMAIL_SMTP_USER
+        sync: false
+      - key: GMAIL_SMTP_APP_PASSWORD
+        sync: false
+      - key: GCS_SUPPORT_EMAIL
+        sync: false
+      - key: GCS_MANAGEMENT_EMAIL
+        sync: false

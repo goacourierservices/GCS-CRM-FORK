@@ -15,7 +15,9 @@ describe('Deployment environment variable support', () => {
   const trackedKeys = [
     'APP_ENV',
     'APP_PORT',
+    'PORT',
     'APP_URL',
+    'RENDER_EXTERNAL_URL',
     'CORS_ORIGIN',
     'GCS_SUPPORT_EMAIL',
     'GCS_SUPPORT_PHONE',
@@ -136,5 +138,16 @@ describe('Deployment environment variable support', () => {
     } finally {
       await db.close();
     }
+  });
+
+  it('honors platform-injected PORT and RENDER_EXTERNAL_URL when APP_PORT/APP_URL are unset', () => {
+    delete process.env.APP_PORT;
+    delete process.env.APP_URL;
+    process.env.PORT = '10000';
+    process.env.RENDER_EXTERNAL_URL = 'https://gcs-helpdesk.onrender.com';
+
+    const env = getEnvDefaults();
+    expect(env.APP_PORT).toBe(10000);
+    expect(env.APP_URL).toBe('https://gcs-helpdesk.onrender.com');
   });
 });

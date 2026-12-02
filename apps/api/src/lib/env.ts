@@ -80,6 +80,7 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
     nonEmpty(raw?.APP_URL) ||
     nonEmpty(proc.APP_URL) ||
     nonEmpty(proc.API_URL) ||
+    nonEmpty(proc.RENDER_EXTERNAL_URL) ||
     'http://localhost:3000';
 
   const explicitSupportEmail =
@@ -91,7 +92,7 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
     APP_URL: rawAppUrl.replace(/\/$/, ''),
     APP_ENV: appEnv,
     APP_TIMEZONE: nonEmpty(raw?.APP_TIMEZONE) || nonEmpty(proc.APP_TIMEZONE) || 'Asia/Kolkata',
-    APP_PORT: parsePort(raw?.APP_PORT ?? proc.APP_PORT, 3000),
+    APP_PORT: parsePort(raw?.APP_PORT ?? proc.APP_PORT ?? proc.PORT, 3000),
     DATABASE_URL: nonEmpty(raw?.DATABASE_URL) || nonEmpty(proc.DATABASE_URL),
     PGLITE_DIR: nonEmpty(raw?.PGLITE_DIR) || nonEmpty(proc.PGLITE_DIR),
     UPLOADS_DIR: nonEmpty(raw?.UPLOADS_DIR) || nonEmpty(proc.UPLOADS_DIR),
