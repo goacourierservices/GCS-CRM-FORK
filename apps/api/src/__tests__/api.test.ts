@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApiApp } from '../app.js';
+import { createApiApp } from '../createApp.js';
 import { PGliteAdapter } from '../db/pgliteAdapter.js';
 import { runMigrations } from '../db/migrate.js';
 import { seedDemoData } from '../db/seedDemo.js';

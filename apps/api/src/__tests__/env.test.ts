@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApiApp } from '../app.js';
+import { createApiApp } from '../createApp.js';
 import { PGliteAdapter } from '../db/pgliteAdapter.js';
 import { runMigrations } from '../db/migrate.js';
 import { getEnvDefaults } from '../lib/env.js';

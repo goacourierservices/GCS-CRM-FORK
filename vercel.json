@@ -1,20 +1,47 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm install --include=dev && npm run build --workspace=@gcs/web",
-  "outputDirectory": "apps/web/dist",
-  "functions": {
-    "api/index.ts": {
-      "maxDuration": 30
+  "services": {
+    "api": {
+      "root": "apps/api",
+      "framework": "hono",
+      "entrypoint": "src/index.ts",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "email-service",
+          "format": "url",
+          "env": "EMAIL_SERVICE_URL"
+        }
+      ]
+    },
+    "email-service": {
+      "root": "apps/email-service",
+      "framework": "hono",
+      "entrypoint": "src/index.ts"
+    },
+    "web": {
+      "root": "apps/web",
+      "framework": "vite",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index"
+      "destination": {
+        "service": "api"
+      }
     },
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
     }
   ],
   "crons": [

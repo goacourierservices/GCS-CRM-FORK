@@ -169,7 +169,11 @@ export async function dispatchSingleNotification(
     let providerMessageId = `local-dev-${row.id}`;
 
     if (env.EMAIL_SERVICE_URL) {
-      const response = await fetch(`${env.EMAIL_SERVICE_URL.replace(/\/$/, '')}/send`, {
+      const baseUrl = env.EMAIL_SERVICE_URL.endsWith('/')
+        ? env.EMAIL_SERVICE_URL
+        : `${env.EMAIL_SERVICE_URL}/`;
+      const sendUrl = new URL('send', baseUrl).toString();
+      const response = await fetch(sendUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

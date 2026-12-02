@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { createApiApp } from './app.js';
+import { createApiApp } from './createApp.js';
 import { PGliteAdapter } from './db/pgliteAdapter.js';
 import { PgAdapter } from './db/pgAdapter.js';
 import { runMigrations } from './db/migrate.js';

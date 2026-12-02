@@ -1,4 +1,4 @@
-import { createApiApp } from './app.js';
+import { createApiApp } from './createApp.js';
 import { NeonAdapter } from './db/neonAdapter.js';
 import { getEnvDefaults } from './lib/env.js';
 import { MemoryStorage, R2BucketStorage, type R2BucketLike } from './lib/storage.js';

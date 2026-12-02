@@ -20,25 +20,49 @@ function safeCompare(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
-export function createEmailServiceApp(config: EmailServiceConfig) {
+function readEnvConfig(): EmailServiceConfig {
+  return {
+    secret: process.env.EMAIL_SERVICE_SECRET || 'dev-email-service-secret',
+    smtpHost: process.env.GMAIL_SMTP_HOST || 'smtp.gmail.com',
+    smtpPort: Number(process.env.GMAIL_SMTP_PORT || 587),
+    smtpUser: process.env.GMAIL_SMTP_USER || undefined,
+    smtpAppPassword: process.env.GMAIL_SMTP_APP_PASSWORD || undefined,
+    senderName: 'GCS Helpdesk',
+  };
+}
+
+export function createEmailServiceApp(configOrGetter: EmailServiceConfig | (() => EmailServiceConfig)) {
   const app = new Hono();
   const sentIdempotency = new Map<string, { messageId: string; sentAt: string }>();
+  const getConfig = typeof configOrGetter === 'function' ? configOrGetter : () => configOrGetter;
 
-  const useRealSmtp = Boolean(config.smtpUser && config.smtpAppPassword);
-  const transporter = useRealSmtp
-    ? nodemailer.createTransport({
-        host: config.smtpHost,
-        port: config.smtpPort,
-        secure: false, // STARTTLS on port 587 per SRS Section 5.1
-        requireTLS: true,
-        auth: {
-          user: config.smtpUser,
-          pass: config.smtpAppPassword,
-        },
-      })
-    : nodemailer.createTransport({ jsonTransport: true });
+  const transporterCache = new Map<string, ReturnType<typeof nodemailer.createTransport>>();
+  const getTransporter = (config: EmailServiceConfig) => {
+    const useRealSmtp = Boolean(config.smtpUser && config.smtpAppPassword);
+    const key = useRealSmtp ? `${config.smtpHost}:${config.smtpPort}:${config.smtpUser}` : 'json-sink';
+    const cached = transporterCache.get(key);
+    if (cached) return { transporter: cached, useRealSmtp };
+
+    const transporter = useRealSmtp
+      ? nodemailer.createTransport({
+          host: config.smtpHost,
+          port: config.smtpPort,
+          secure: config.smtpPort === 465, // STARTTLS on port 587 per SRS Section 5.1
+          requireTLS: config.smtpPort !== 465,
+          auth: {
+            user: config.smtpUser,
+            pass: config.smtpAppPassword,
+          },
+        })
+      : nodemailer.createTransport({ jsonTransport: true });
+
+    transporterCache.set(key, transporter);
+    return { transporter, useRealSmtp };
+  };
 
   app.get('/health', (c) => {
+    const config = getConfig();
+    const useRealSmtp = Boolean(config.smtpUser && config.smtpAppPassword);
     return c.json({
       status: 'ok',
       service: 'gcs-email-service',
@@ -47,6 +71,7 @@ export function createEmailServiceApp(config: EmailServiceConfig) {
   });
 
   app.post('/send', async (c) => {
+    const config = getConfig();
     const providedSecret = c.req.header('X-Email-Service-Secret') || '';
     if (!config.secret || !safeCompare(providedSecret, config.secret)) {
       return c.json({ error: 'Unauthorized service request.' }, 401);
@@ -69,6 +94,7 @@ export function createEmailServiceApp(config: EmailServiceConfig) {
       return c.json({ ok: true, deduplicated: true, ...sentIdempotency.get(idemKey) });
     }
 
+    const { transporter, useRealSmtp } = getTransporter(config);
     const fromAddress = config.smtpUser || 'no-reply@goacourierservices.com';
     const info = await transporter.sendMail({
       from: `"${config.senderName}" <${fromAddress}>`,
@@ -101,19 +127,13 @@ export function createEmailServiceApp(config: EmailServiceConfig) {
   return app;
 }
 
-// Start HTTP server only when executed directly
-if (process.argv[1]?.endsWith('index.ts') || process.argv[1]?.endsWith('index.js')) {
-  const port = Number(process.env.EMAIL_SERVICE_PORT || 8788);
-  const app = createEmailServiceApp({
-    secret: process.env.EMAIL_SERVICE_SECRET || 'dev-email-service-secret',
-    smtpHost: process.env.GMAIL_SMTP_HOST || 'smtp.gmail.com',
-    smtpPort: Number(process.env.GMAIL_SMTP_PORT || 587),
-    smtpUser: process.env.GMAIL_SMTP_USER || undefined,
-    smtpAppPassword: process.env.GMAIL_SMTP_APP_PASSWORD || undefined,
-    senderName: 'GCS Helpdesk',
-  });
+const defaultApp = createEmailServiceApp(readEnvConfig);
+export default defaultApp;
 
-  serve({ fetch: app.fetch, port }, (info) => {
+// Start HTTP server only when executed directly in local/standalone Node mode
+if (process.argv[1]?.endsWith('index.ts') || process.argv[1]?.endsWith('index.js')) {
+  const port = Number(process.env.PORT || process.env.EMAIL_SERVICE_PORT || 8788);
+  serve({ fetch: defaultApp.fetch, port }, (info) => {
     console.log(`[GCS Email Service] Listening on http://localhost:${info.port}`);
   });
 }
