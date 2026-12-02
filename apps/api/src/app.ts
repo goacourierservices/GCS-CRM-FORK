@@ -116,6 +116,11 @@ export function createApiApp(options: CreateAppOptions) {
         env: env.APP_ENV,
         timezone: env.APP_TIMEZONE,
         database: env.DATABASE_URL ? 'postgresql' : 'embedded-pglite',
+        storage:
+          env.AWS_ENDPOINT_URL_S3 && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY
+            ? 'neon-object-storage'
+            : 'local-fs',
+        realtime: env.NEON_REALTIME_URL && env.NEON_REALTIME_SECRET ? 'enabled' : 'disabled',
         email: env.EMAIL_SERVICE_URL
           ? 'email-service-http'
           : env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD

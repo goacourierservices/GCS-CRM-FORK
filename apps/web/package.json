@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@gcs/shared": "*",
+    "@neon/realtime": "^0.2.2",
+    "@neon/realtime-react": "^0.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",
     "react": "^19.1.0",

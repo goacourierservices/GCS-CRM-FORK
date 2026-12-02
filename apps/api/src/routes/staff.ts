@@ -26,9 +26,20 @@ import {
   validateAttachments,
   type UploadedFileInput,
 } from '../services/attachmentService.js';
+import { sealStaffTicketsLiveQuery } from '../lib/realtime.js';
 
 export const staffRoutes = new Hono<{ Variables: HonoVariables }>();
 staffRoutes.use('*', requireEmployeeAuth);
+
+staffRoutes.post('/realtime/tickets', async (c) => {
+  const emp = c.get('employee')!;
+  const env = c.get('env');
+  const sealed = await sealStaffTicketsLiveQuery(env, emp);
+  if (!sealed) {
+    return c.json({ enabled: false, sealed: null });
+  }
+  return c.json({ enabled: true, sealed });
+});
 
 function buildScopeFilter(emp: AuthEmployee, params: unknown[]): string {
   if (hasPermission(emp.roleCode, PERMISSIONS.TICKET_VIEW_ALL)) {
@@ -567,14 +578,14 @@ staffRoutes.patch('/tickets/:id/status', requirePermission(PERMISSIONS.TICKET_ST
   await db.transaction(async (tx) => {
     await tx.execute(
       `UPDATE tickets
-       SET status = $2,
+       SET status = $2::varchar,
            first_response_at = COALESCE(first_response_at, $3::timestamptz),
-           waiting_started_at = CASE WHEN $4 THEN NOW() WHEN $5 THEN NULL ELSE waiting_started_at END,
-           waiting_minutes = waiting_minutes + $6,
-           closed_at = CASE WHEN $2 = 'CLOSED' THEN NOW() ELSE closed_at END,
-           escalated_at = CASE WHEN $2 = 'ESCALATED' THEN NOW() ELSE escalated_at END,
-           escalation_level = CASE WHEN $2 = 'ESCALATED' THEN escalation_level + 1 ELSE escalation_level END,
-           reopen_count = CASE WHEN $2 = 'REOPENED' THEN reopen_count + 1 ELSE reopen_count END,
+           waiting_started_at = CASE WHEN $4::boolean THEN NOW() WHEN $5::boolean THEN NULL ELSE waiting_started_at END,
+           waiting_minutes = waiting_minutes + $6::integer,
+           closed_at = CASE WHEN $2::varchar = 'CLOSED' THEN NOW() ELSE closed_at END,
+           escalated_at = CASE WHEN $2::varchar = 'ESCALATED' THEN NOW() ELSE escalated_at END,
+           escalation_level = CASE WHEN $2::varchar = 'ESCALATED' THEN escalation_level + 1 ELSE escalation_level END,
+           reopen_count = CASE WHEN $2::varchar = 'REOPENED' THEN reopen_count + 1 ELSE reopen_count END,
            updated_at = NOW()
        WHERE id = $1`,
       [ticketId, targetStatus, nowIso, enteringWaiting, leavingWaiting, addedWaitMin]

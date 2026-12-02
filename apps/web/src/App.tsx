@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth';
+import { NeonRealtimeShell } from './lib/realtime';
 import { HomePage } from './pages/customer/HomePage';
 import { RaiseComplaintPage } from './pages/customer/RaiseComplaintPage';
 import { ConfirmationPage } from './pages/customer/ConfirmationPage';
@@ -30,8 +31,9 @@ function RequireStaff({ children }: { children: React.ReactNode }) {
 
 export function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <NeonRealtimeShell>
+      <AuthProvider>
+        <BrowserRouter>
         <Routes>
           {/* Customer Portal */}
           <Route path="/" element={<HomePage />} />
@@ -96,6 +98,7 @@ export function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+    </NeonRealtimeShell>
   );
 }
 

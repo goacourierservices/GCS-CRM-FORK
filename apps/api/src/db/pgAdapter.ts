@@ -39,12 +39,28 @@ function createClientWrapper(client: PoolClient | Pool): DbClient {
   };
 }
 
+function normalizeNeonConnectionString(connectionString: string): string {
+  // Neon best practice: verify-full avoids pg SSL warnings while enforcing TLS
+  if (connectionString.includes('neon.tech') && connectionString.includes('sslmode=require')) {
+    return connectionString.replace('sslmode=require', 'sslmode=verify-full');
+  }
+  return connectionString;
+}
+
 export class PgAdapter implements DbClient {
   private readonly pool: Pool;
   private readonly wrapper: DbClient;
 
   constructor(connectionString: string) {
-    this.pool = new Pool({ connectionString });
+    this.pool = new Pool({
+      connectionString: normalizeNeonConnectionString(connectionString),
+      max: 10,
+      idleTimeoutMillis: 30_000,
+    });
+    // Handle idle connection drops cleanly when Neon compute scales to zero
+    this.pool.on('error', (err) => {
+      console.error('[GCS PG Pool Error]', err.message);
+    });
     this.wrapper = createClientWrapper(this.pool);
   }
 

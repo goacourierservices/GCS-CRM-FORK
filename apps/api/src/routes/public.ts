@@ -63,6 +63,7 @@ publicRoutes.get('/config', async (c) => {
     branding: brandingValue,
     attachments: attachmentCfg,
     ticketPolicy: settingsRows?.value ?? {},
+    realtimeUrl: env.NEON_REALTIME_URL || null,
     countryCodes: SUPPORTED_COUNTRY_CODES,
     categories: categories.map((cat) => ({
       id: cat.id,

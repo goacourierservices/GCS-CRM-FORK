@@ -11,7 +11,7 @@ import { PgAdapter } from './db/pgAdapter.js';
 import { runMigrations } from './db/migrate.js';
 import { getEnvDefaults } from './lib/env.js';
 import { loadEnvFiles } from './lib/loadEnv.js';
-import { LocalFileStorage } from './lib/storage.js';
+import { LocalFileStorage, NeonObjectStorage, type AttachmentStorage } from './lib/storage.js';
 import { runSlaAndLifecycleSweep } from './services/slaService.js';
 import { processDueNotifications } from './services/notificationService.js';
 import type { DbClient } from './db/types.js';
@@ -34,10 +34,20 @@ async function initDb(): Promise<DbClient> {
   let db: DbClient;
   if (env.DATABASE_URL) {
     try {
-      console.log('[GCS API] Connecting to PostgreSQL via DATABASE_URL...');
-      const pg = new PgAdapter(env.DATABASE_URL);
-      await runMigrations(pg);
-      db = pg;
+      const migrationUrl = env.DATABASE_URL_UNPOOLED || env.DATABASE_URL;
+      console.log(
+        `[GCS API] Connecting to PostgreSQL (${env.DATABASE_URL_UNPOOLED ? 'direct unpooled for migrations, pooled for queries' : 'DATABASE_URL'})...`
+      );
+      const migrationClient = new PgAdapter(migrationUrl);
+      try {
+        await runMigrations(migrationClient);
+      } finally {
+        if (migrationUrl !== env.DATABASE_URL) {
+          await migrationClient.close();
+        }
+      }
+
+      db = migrationUrl === env.DATABASE_URL ? migrationClient : new PgAdapter(env.DATABASE_URL);
       if (shouldSeedDemo()) {
         await seedDemoData(db);
       }
@@ -80,15 +90,29 @@ async function ensureWebDist(indexHtmlPath: string): Promise<void> {
   console.log('[GCS Web] Frontend bundle ready.');
 }
 
+function createStorage(): AttachmentStorage {
+  if (env.AWS_ENDPOINT_URL_S3 && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY) {
+    return new NeonObjectStorage(env.NEON_OBJECT_BUCKET);
+  }
+  const uploadsDir = env.UPLOADS_DIR ? resolve(ROOT_DIR, env.UPLOADS_DIR) : resolve(ROOT_DIR, 'data/uploads');
+  mkdirSync(uploadsDir, { recursive: true });
+  return new LocalFileStorage(uploadsDir);
+}
+
 function logEnvSummary(): void {
   const emailMode = env.EMAIL_SERVICE_URL
     ? 'email-service-http'
     : env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD
       ? 'gmail-smtp-direct'
       : 'local-audit-log';
+  const storageMode =
+    env.AWS_ENDPOINT_URL_S3 && env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY
+      ? `neon-object-storage(${env.NEON_OBJECT_BUCKET})`
+      : 'local-fs';
+  const realtimeMode = env.NEON_REALTIME_URL && env.NEON_REALTIME_SECRET ? 'enabled' : 'disabled';
 
   console.log(
-    `[GCS Env] env=${env.APP_ENV} tz=${env.APP_TIMEZONE} db=${env.DATABASE_URL ? 'postgresql' : 'embedded-pglite'} email=${emailMode}${
+    `[GCS Env] env=${env.APP_ENV} tz=${env.APP_TIMEZONE} db=${env.DATABASE_URL ? 'postgresql' : 'embedded-pglite'} storage=${storageMode} realtime=${realtimeMode} email=${emailMode}${
       loadedEnvFiles.length > 0 ? ` loaded=${loadedEnvFiles.join(',')}` : ''
     }`
   );
@@ -109,9 +133,7 @@ function logEnvSummary(): void {
 function main() {
   logEnvSummary();
 
-  const uploadsDir = env.UPLOADS_DIR ? resolve(ROOT_DIR, env.UPLOADS_DIR) : resolve(ROOT_DIR, 'data/uploads');
-  mkdirSync(uploadsDir, { recursive: true });
-  const storage = new LocalFileStorage(uploadsDir);
+  const storage = createStorage();
 
   const dbPromise = initDb();
   dbPromise.catch((err) => {

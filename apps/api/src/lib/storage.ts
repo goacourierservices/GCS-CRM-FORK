@@ -1,5 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
+import { Files } from 'files-sdk';
+import { neon } from 'files-sdk/neon';
 
 export interface AttachmentStorage {
   put(key: string, bytes: Uint8Array, mimeType: string): Promise<void>;
@@ -71,5 +73,30 @@ export class R2BucketStorage implements AttachmentStorage {
     const obj = await this.bucket.get(key);
     if (!obj) return null;
     return new Uint8Array(await obj.arrayBuffer());
+  }
+}
+
+/**
+ * Neon Object Storage adapter backed by Files SDK (`files-sdk/neon`).
+ * Reads AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and AWS_REGION from env.
+ */
+export class NeonObjectStorage implements AttachmentStorage {
+  private readonly files: Files;
+
+  constructor(bucket = 'uploads') {
+    this.files = new Files({ adapter: neon({ bucket }) });
+  }
+
+  async put(key: string, bytes: Uint8Array, mimeType: string): Promise<void> {
+    await this.files.upload(key, bytes, { contentType: mimeType });
+  }
+
+  async get(key: string): Promise<Uint8Array | null> {
+    try {
+      const file = await this.files.download(key);
+      return new Uint8Array(await file.arrayBuffer());
+    } catch {
+      return null;
+    }
   }
 }

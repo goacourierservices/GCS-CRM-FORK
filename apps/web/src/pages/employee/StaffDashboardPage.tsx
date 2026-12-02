@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -16,6 +16,7 @@ import {
 import { StaffLayout } from '../../components/Layout';
 import { Card, PriorityBadge, Select, StatusBadge, cn } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
+import { StaffLiveSync } from '../../lib/realtime';
 
 interface DashboardData {
   counts: {
@@ -62,8 +63,8 @@ export function StaffDashboardPage() {
   const [timeframe, setTimeframe] = useState<'7d' | '30d' | 'all'>('all');
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    setLoading(true);
+  const loadDashboard = useCallback((showLoader = false) => {
+    if (showLoader) setLoading(true);
     Promise.all([
       apiFetch<DashboardData>('/api/staff/dashboard', { authMode: 'staff' }).then(setData).catch(() => undefined),
       apiFetch<{ tickets: TicketSummary[] }>('/api/staff/tickets?mine=true', { authMode: 'staff' })
@@ -72,8 +73,14 @@ export function StaffDashboardPage() {
       apiFetch<{ tickets: TicketSummary[] }>('/api/staff/tickets', { authMode: 'staff' })
         .then((res) => setAllTickets(res.tickets))
         .catch(() => undefined),
-    ]).finally(() => setLoading(false));
+    ]).finally(() => {
+      if (showLoader) setLoading(false);
+    });
   }, []);
+
+  useEffect(() => {
+    loadDashboard(true);
+  }, [loadDashboard]);
 
   const visibleTickets = useMemo(() => {
     const source = queueMode === 'mine' && myTickets.length > 0 ? myTickets : allTickets;
@@ -184,6 +191,7 @@ export function StaffDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <StaffLiveSync onTicketsChanged={() => loadDashboard(false)} />
             <div className="relative">
               <Calendar className="w-3.5 h-3.5 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Select

@@ -10,7 +10,8 @@ async function main() {
   loadEnvFiles(process.cwd());
   const env = getEnvDefaults();
   const pgliteDir = env.PGLITE_DIR ? resolve(process.cwd(), env.PGLITE_DIR) : resolve(process.cwd(), 'data/pglite');
-  const db = env.DATABASE_URL ? new PgAdapter(env.DATABASE_URL) : await PGliteAdapter.create(pgliteDir);
+  const connectionUrl = env.DATABASE_URL_UNPOOLED || env.DATABASE_URL;
+  const db = connectionUrl ? new PgAdapter(connectionUrl) : await PGliteAdapter.create(pgliteDir);
 
   try {
     await runMigrations(db);

@@ -4,8 +4,16 @@ export interface AppEnv {
   APP_TIMEZONE: string;
   APP_PORT: number;
   DATABASE_URL?: string;
+  DATABASE_URL_UNPOOLED?: string;
   PGLITE_DIR?: string;
   UPLOADS_DIR?: string;
+  AWS_ENDPOINT_URL_S3?: string;
+  AWS_ACCESS_KEY_ID?: string;
+  AWS_SECRET_ACCESS_KEY?: string;
+  AWS_REGION?: string;
+  NEON_OBJECT_BUCKET: string;
+  NEON_REALTIME_URL?: string;
+  NEON_REALTIME_SECRET?: string;
   SEED_DEMO_DATA?: string;
   CORS_ORIGIN?: string;
   JWT_SECRET: string;
@@ -94,8 +102,16 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
     APP_TIMEZONE: nonEmpty(raw?.APP_TIMEZONE) || nonEmpty(proc.APP_TIMEZONE) || 'Asia/Kolkata',
     APP_PORT: parsePort(raw?.APP_PORT ?? proc.APP_PORT ?? proc.PORT, 3000),
     DATABASE_URL: nonEmpty(raw?.DATABASE_URL) || nonEmpty(proc.DATABASE_URL),
+    DATABASE_URL_UNPOOLED: nonEmpty(raw?.DATABASE_URL_UNPOOLED) || nonEmpty(proc.DATABASE_URL_UNPOOLED),
     PGLITE_DIR: nonEmpty(raw?.PGLITE_DIR) || nonEmpty(proc.PGLITE_DIR),
     UPLOADS_DIR: nonEmpty(raw?.UPLOADS_DIR) || nonEmpty(proc.UPLOADS_DIR),
+    AWS_ENDPOINT_URL_S3: nonEmpty(raw?.AWS_ENDPOINT_URL_S3) || nonEmpty(proc.AWS_ENDPOINT_URL_S3),
+    AWS_ACCESS_KEY_ID: nonEmpty(raw?.AWS_ACCESS_KEY_ID) || nonEmpty(proc.AWS_ACCESS_KEY_ID),
+    AWS_SECRET_ACCESS_KEY: nonEmpty(raw?.AWS_SECRET_ACCESS_KEY) || nonEmpty(proc.AWS_SECRET_ACCESS_KEY),
+    AWS_REGION: nonEmpty(raw?.AWS_REGION) || nonEmpty(proc.AWS_REGION),
+    NEON_OBJECT_BUCKET: nonEmpty(raw?.NEON_OBJECT_BUCKET) || nonEmpty(proc.NEON_OBJECT_BUCKET) || 'uploads',
+    NEON_REALTIME_URL: nonEmpty(raw?.NEON_REALTIME_URL) || nonEmpty(proc.NEON_REALTIME_URL),
+    NEON_REALTIME_SECRET: nonEmpty(raw?.NEON_REALTIME_SECRET) || nonEmpty(proc.NEON_REALTIME_SECRET),
     SEED_DEMO_DATA: nonEmpty(raw?.SEED_DEMO_DATA) || nonEmpty(proc.SEED_DEMO_DATA),
     CORS_ORIGIN: nonEmpty(raw?.CORS_ORIGIN) || nonEmpty(proc.CORS_ORIGIN),
     JWT_SECRET:
