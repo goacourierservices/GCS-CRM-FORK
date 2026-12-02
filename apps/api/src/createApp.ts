@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { DbClient } from './db/types.js';
-import type { AppEnv } from './lib/env.js';
+import { isLocalhostUrl, type AppEnv } from './lib/env.js';
 import type { AttachmentStorage } from './lib/storage.js';
 import { RateLimiter } from './lib/rateLimit.js';
 import type { HonoVariables } from './types.js';
@@ -19,6 +19,41 @@ export interface CreateAppOptions {
   getEnv: (cEnv?: unknown) => AppEnv;
   getStorage: (cEnv?: unknown) => AttachmentStorage;
   rateLimiter?: RateLimiter;
+}
+
+function resolveEffectiveAppUrl(
+  headers: (name: string) => string | undefined,
+  configuredAppUrl: string
+): string {
+  if (!isLocalhostUrl(configuredAppUrl)) {
+    return configuredAppUrl;
+  }
+
+  const forwardedHost = headers('x-forwarded-host')?.split(',')[0]?.trim();
+  if (forwardedHost) {
+    const proto = headers('x-forwarded-proto')?.split(',')[0]?.trim() || 'https';
+    return `${proto}://${forwardedHost}`;
+  }
+
+  const originHeader = headers('origin')?.trim();
+  if (originHeader) {
+    try {
+      const parsed = new URL(originHeader);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.origin;
+      }
+    } catch {
+      // ignore invalid Origin header
+    }
+  }
+
+  const hostHeader = headers('host')?.split(',')[0]?.trim();
+  if (hostHeader && (!isLocalhostUrl(`http://${hostHeader}`) || hostHeader.includes(':'))) {
+    const proto = isLocalhostUrl(`http://${hostHeader}`) ? 'http' : 'https';
+    return `${proto}://${hostHeader}`;
+  }
+
+  return configuredAppUrl;
 }
 
 export function createApiApp(options: CreateAppOptions) {
@@ -82,7 +117,9 @@ export function createApiApp(options: CreateAppOptions) {
 
   // Security headers + context injection
   app.use('*', async (c, next) => {
-    const env = options.getEnv(c.env);
+    const baseEnv = options.getEnv(c.env);
+    const effectiveAppUrl = resolveEffectiveAppUrl((name) => c.req.header(name), baseEnv.APP_URL);
+    const env = effectiveAppUrl === baseEnv.APP_URL ? baseEnv : { ...baseEnv, APP_URL: effectiveAppUrl };
     const db = await options.getDb(c.env);
     const storage = options.getStorage(c.env);
     const ip = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || '127.0.0.1';

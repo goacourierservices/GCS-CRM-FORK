@@ -18,6 +18,8 @@ describe('Deployment environment variable support', () => {
     'PORT',
     'APP_URL',
     'RENDER_EXTERNAL_URL',
+    'VERCEL',
+    'VERCEL_PROJECT_PRODUCTION_URL',
     'CORS_ORIGIN',
     'GCS_SUPPORT_EMAIL',
     'GCS_SUPPORT_PHONE',
@@ -149,5 +151,14 @@ describe('Deployment environment variable support', () => {
     const env = getEnvDefaults();
     expect(env.APP_PORT).toBe(10000);
     expect(env.APP_URL).toBe('https://gcs-helpdesk.onrender.com');
+  });
+
+  it('prefers VERCEL_PROJECT_PRODUCTION_URL over localhost APP_URL on Vercel deployments', () => {
+    process.env.VERCEL = '1';
+    process.env.APP_URL = 'http://localhost:8787';
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = 'gcs-helpdesk.vercel.app';
+
+    const env = getEnvDefaults();
+    expect(env.APP_URL).toBe('https://gcs-helpdesk.vercel.app');
   });
 });

@@ -10,6 +10,16 @@ describe('Email Microservice (SRS Section 5 & 23.1)', () => {
     expect(html).toContain('&lt;b&gt;Customer&lt;/b&gt;');
   });
 
+  it('converts escaped newlines into HTML paragraphs, detail tables, and clickable links', () => {
+    const body =
+      'Dear Aarav,\\n\\nTicket Number: GCS-2026-000001\\nSubject: Delay\\n\\nTrack here: https://helpdesk.goacourierservices.com/track?ticket=GCS-2026-000001';
+    const html = wrapEmailHtml('Registered', body);
+    expect(html).not.toContain('\\n');
+    expect(html).toContain('<table');
+    expect(html).toContain('>Ticket Number<');
+    expect(html).toContain('href="https://helpdesk.goacourierservices.com/track?ticket=GCS-2026-000001"');
+  });
+
   it('rejects unauthorized requests and deduplicates idempotent sends', async () => {
     const app = createEmailServiceApp({
       secret: 'test-secret-123',

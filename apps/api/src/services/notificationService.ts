@@ -1,36 +1,6 @@
-import { sanitizeTextForHtml } from '@gcs/shared';
+import { normalizeEmailLineBreaks, wrapHelpdeskEmailHtml } from '@gcs/shared';
 import type { DbClient } from '../db/types.js';
 import type { AppEnv } from '../lib/env.js';
-
-function wrapNotificationHtml(subject: string, plainTextBody: string): string {
-  const safeSubject = sanitizeTextForHtml(subject);
-  const safeBody = sanitizeTextForHtml(plainTextBody).replaceAll('\n', '<br />');
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8" /><title>${safeSubject}</title></head>
-<body style="margin:0;padding:24px;background:#f4f6f9;font-family:Segoe UI,Arial,sans-serif;color:#1e293b;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;">
-    <tr>
-      <td style="background:#0f2942;padding:20px 24px;color:#ffffff;">
-        <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#93c5fd;">Goa Courier Services™</div>
-        <div style="font-size:20px;font-weight:700;margin-top:4px;">GCS HELPDESK</div>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:24px;font-size:14px;line-height:1.6;">
-        ${safeBody}
-      </td>
-    </tr>
-    <tr>
-      <td style="background:#f8fafc;padding:16px 24px;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;">
-        Every Issue Matters. Every Ticket Tracked. &bull; Goa Courier Services™
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-}
 
 type SmtpTransporter = {
   sendMail(options: {
@@ -101,7 +71,7 @@ export async function queueNotification(
     ? renderTemplate(tpl.subject_template, input.variables)
     : `GCS Helpdesk Notification – ${input.variables.ticketNumber || ''}`;
   const body = tpl
-    ? renderTemplate(tpl.body_template, input.variables)
+    ? renderTemplate(normalizeEmailLineBreaks(tpl.body_template), input.variables)
     : JSON.stringify(input.variables, null, 2);
 
   const payload = { ...input.variables, renderedBody: body };
@@ -167,6 +137,7 @@ export async function dispatchSingleNotification(
 
   try {
     let providerMessageId = `local-dev-${row.id}`;
+    const plainText = normalizeEmailLineBreaks(row.payload?.renderedBody || '');
 
     if (env.EMAIL_SERVICE_URL) {
       const baseUrl = env.EMAIL_SERVICE_URL.endsWith('/')
@@ -184,7 +155,7 @@ export async function dispatchSingleNotification(
           to: row.recipient_email,
           toName: row.recipient_name,
           subject: row.subject,
-          text: row.payload?.renderedBody || '',
+          text: plainText,
           idempotencyKey: row.idempotency_key,
         }),
       });
@@ -197,14 +168,13 @@ export async function dispatchSingleNotification(
       providerMessageId = resJson.messageId || providerMessageId;
     } else if (env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD) {
       const transporter = await getDirectSmtpTransporter(env);
-      const plainText = row.payload?.renderedBody || '';
       const info = await transporter.sendMail({
         from: `"GCS Helpdesk" <${env.GMAIL_SMTP_USER}>`,
         replyTo: env.GCS_SUPPORT_EMAIL_EXPLICIT ? env.GCS_SUPPORT_EMAIL : env.GMAIL_SMTP_USER,
         to: row.recipient_name ? `"${row.recipient_name}" <${row.recipient_email}>` : row.recipient_email,
         subject: row.subject,
         text: plainText,
-        html: wrapNotificationHtml(row.subject, plainText),
+        html: wrapHelpdeskEmailHtml(row.subject, plainText),
       });
       providerMessageId = info.messageId || providerMessageId;
     }

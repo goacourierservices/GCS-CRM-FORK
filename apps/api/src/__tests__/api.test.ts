@@ -234,4 +234,72 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
       expect(buf.byteLength).toBeGreaterThan(50);
     }
   });
+
+  it('Admin Portal: edits employee email/password, deletes user, and cleans up dummy data keeping 1 ticket', async () => {
+    const adminToken = await loginAs('admin@goacourierservices.com');
+
+    const usersRes = await app.request('/api/admin/users', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    expect(usersRes.status).toBe(200);
+    const { roles } = (await usersRes.json()) as {
+      roles: Array<{ id: string; code: string }>;
+    };
+    const execRoleId = roles.find((r) => r.code === 'SUPPORT_EXECUTIVE')!.id;
+
+    // 1. Create a real employee account
+    const createRes = await app.request('/api/admin/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        employeeId: 'GCS-REAL-001',
+        fullName: 'Real Employee',
+        email: 'real.staff@goacourierservices.com',
+        phone: '+919822998877',
+        designation: 'Desk Lead',
+        password: 'InitialPassword@2026',
+        roleId: execRoleId,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const { id: createdUserId } = (await createRes.json()) as { id: string };
+
+    // 2. Super Admin adjusts email, name & resets password
+    const patchRes = await app.request(`/api/admin/users/${createdUserId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        email: 'updated.staff@goacourierservices.com',
+        fullName: 'Updated Real Employee',
+        newPassword: 'UpdatedPassword@2026',
+      }),
+    });
+    expect(patchRes.status).toBe(200);
+
+    // Verify new credentials sign in cleanly
+    const newLoginToken = await loginAs('updated.staff@goacourierservices.com', 'UpdatedPassword@2026');
+    expect(newLoginToken.length).toBeGreaterThan(20);
+
+    // 3. Delete created user
+    const delUserRes = await app.request(`/api/admin/users/${createdUserId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    expect(delUserRes.status).toBe(200);
+
+    // 4. Clean up dummy data keeping 1 sample ticket
+    const cleanupRes = await app.request('/api/admin/cleanup-dummy-data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ keepOneTicket: true, removeDemoStaff: false }),
+    });
+    expect(cleanupRes.status).toBe(200);
+
+    const remainingRes = await app.request('/api/admin/tickets', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    expect(remainingRes.status).toBe(200);
+    const { tickets } = (await remainingRes.json()) as { tickets: Array<{ id: string }> };
+    expect(tickets).toHaveLength(1);
+  });
 });

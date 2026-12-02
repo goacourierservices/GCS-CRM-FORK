@@ -1,11 +1,45 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { PERMISSIONS } from '@gcs/shared';
+import type { DbClient } from '../db/types.js';
 import type { HonoVariables } from '../types.js';
 import { requireEmployeeAuth, requirePermission } from '../middleware/auth.js';
 import { hashPassword } from '../lib/crypto.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { dispatchSingleNotification, processDueNotifications } from '../services/notificationService.js';
+
+const DEMO_SEED_EMAILS = [
+  'admin@goacourierservices.com',
+  'manager@goacourierservices.com',
+  'margao.bm@goacourierservices.com',
+  'sneha@goacourierservices.com',
+  'vikram@goacourierservices.com',
+];
+
+async function deleteEmployeeProfile(
+  tx: DbClient,
+  targetUserId: string,
+  actingAdminId: string
+): Promise<boolean> {
+  if (targetUserId === actingAdminId) return false;
+  const target = await tx.queryOne<{ id: string }>(`SELECT id FROM profiles WHERE id = $1`, [targetUserId]);
+  if (!target) return false;
+
+  await tx.execute(`UPDATE tickets SET assigned_to = NULL WHERE assigned_to = $1`, [targetUserId]);
+  await tx.execute(`UPDATE tickets SET resolved_by = NULL WHERE resolved_by = $1`, [targetUserId]);
+  await tx.execute(`UPDATE assignments SET assigned_by = NULL WHERE assigned_by = $1`, [targetUserId]);
+  await tx.execute(`DELETE FROM assignments WHERE assigned_to = $1`, [targetUserId]);
+  await tx.execute(`UPDATE ticket_comments SET sender_profile_id = NULL WHERE sender_profile_id = $1`, [targetUserId]);
+  await tx.execute(`UPDATE internal_notes SET author_id = $1 WHERE author_id = $2`, [actingAdminId, targetUserId]);
+  await tx.execute(`UPDATE attachments SET uploaded_by_profile_id = NULL WHERE uploaded_by_profile_id = $1`, [targetUserId]);
+  await tx.execute(`UPDATE status_history SET changed_by_profile_id = NULL WHERE changed_by_profile_id = $1`, [targetUserId]);
+  await tx.execute(`UPDATE investigations SET investigator_id = $1 WHERE investigator_id = $2`, [actingAdminId, targetUserId]);
+  await tx.execute(`UPDATE investigations SET followup_completed_by = NULL WHERE followup_completed_by = $1`, [targetUserId]);
+  await tx.execute(`UPDATE partner_followups SET created_by = $1 WHERE created_by = $2`, [actingAdminId, targetUserId]);
+  await tx.execute(`UPDATE system_settings SET updated_by = NULL WHERE updated_by = $1`, [targetUserId]);
+  await tx.execute(`DELETE FROM profiles WHERE id = $1`, [targetUserId]);
+  return true;
+}
 
 export const adminRoutes = new Hono<{ Variables: HonoVariables }>();
 adminRoutes.use('*', requireEmployeeAuth);
@@ -90,10 +124,12 @@ adminRoutes.post('/users', requirePermission(PERMISSIONS.ADMIN_USERS), async (c)
 adminRoutes.patch('/users/:id', requirePermission(PERMISSIONS.ADMIN_USERS), async (c) => {
   const emp = c.get('employee')!;
   const db = c.get('db');
-  const userId = c.req.param('id');
+  const userId = c.req.param('id')!;
 
   const schema = z.object({
+    employeeId: z.string().trim().min(2).max(40).optional(),
     fullName: z.string().trim().min(2).max(120).optional(),
+    email: z.string().trim().toLowerCase().email().optional(),
     phone: z.string().trim().max(30).optional().nullable(),
     roleId: z.string().uuid().optional(),
     branchId: z.string().uuid().optional().nullable(),
@@ -103,43 +139,67 @@ adminRoutes.patch('/users/:id', requirePermission(PERMISSIONS.ADMIN_USERS), asyn
     newPassword: z.string().min(8).max(128).optional(),
   });
   const parsed = schema.safeParse(await c.req.json().catch(() => null));
-  if (!parsed.success) return c.json({ error: 'Invalid update fields.' }, 400);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message || 'Invalid update fields.' }, 400);
+  }
 
   if (userId === emp.id && parsed.data.accountStatus === 'DEACTIVATED') {
     return c.json({ error: 'You cannot deactivate your own administrator account.' }, 400);
   }
 
-  const passwordHash = parsed.data.newPassword ? await hashPassword(parsed.data.newPassword) : null;
-  const bumpVersion = parsed.data.accountStatus === 'DEACTIVATED' || Boolean(passwordHash) || Boolean(parsed.data.roleId);
+  const existing = await db.queryOne<{ id: string }>(`SELECT id FROM profiles WHERE id = $1`, [userId]);
+  if (!existing) {
+    return c.json({ error: 'Employee account not found.' }, 404);
+  }
 
-  await db.execute(
-    `UPDATE profiles
-     SET full_name = COALESCE($2, full_name),
-         phone = COALESCE($3, phone),
-         role_id = COALESCE($4, role_id),
-         branch_id = CASE WHEN $5::boolean THEN $6 ELSE branch_id END,
-         department_id = CASE WHEN $7::boolean THEN $8 ELSE department_id END,
-         designation = COALESCE($9, designation),
-         account_status = COALESCE($10, account_status),
-         password_hash = COALESCE($11, password_hash),
-         token_version = CASE WHEN $12 THEN token_version + 1 ELSE token_version END,
-         updated_at = NOW()
-     WHERE id = $1`,
-    [
-      userId,
-      parsed.data.fullName ?? null,
-      parsed.data.phone ?? null,
-      parsed.data.roleId ?? null,
-      parsed.data.branchId !== undefined,
-      parsed.data.branchId ?? null,
-      parsed.data.departmentId !== undefined,
-      parsed.data.departmentId ?? null,
-      parsed.data.designation ?? null,
-      parsed.data.accountStatus ?? null,
-      passwordHash,
-      bumpVersion,
-    ]
-  );
+  const passwordHash = parsed.data.newPassword ? await hashPassword(parsed.data.newPassword) : null;
+  const bumpVersion =
+    parsed.data.accountStatus === 'DEACTIVATED' ||
+    Boolean(passwordHash) ||
+    Boolean(parsed.data.roleId) ||
+    Boolean(parsed.data.email);
+
+  try {
+    await db.execute(
+      `UPDATE profiles
+       SET employee_id = COALESCE($2, employee_id),
+           email = COALESCE($3, email),
+           full_name = COALESCE($4, full_name),
+           phone = CASE WHEN $5::boolean THEN $6 ELSE phone END,
+           role_id = COALESCE($7, role_id),
+           branch_id = CASE WHEN $8::boolean THEN $9 ELSE branch_id END,
+           department_id = CASE WHEN $10::boolean THEN $11 ELSE department_id END,
+           designation = CASE WHEN $12::boolean THEN $13 ELSE designation END,
+           account_status = COALESCE($14, account_status),
+           password_hash = COALESCE($15, password_hash),
+           token_version = CASE WHEN $16 THEN token_version + 1 ELSE token_version END,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [
+        userId,
+        parsed.data.employeeId ?? null,
+        parsed.data.email ?? null,
+        parsed.data.fullName ?? null,
+        parsed.data.phone !== undefined,
+        parsed.data.phone ?? null,
+        parsed.data.roleId ?? null,
+        parsed.data.branchId !== undefined,
+        parsed.data.branchId ?? null,
+        parsed.data.departmentId !== undefined,
+        parsed.data.departmentId ?? null,
+        parsed.data.designation !== undefined,
+        parsed.data.designation ?? null,
+        parsed.data.accountStatus ?? null,
+        passwordHash,
+        bumpVersion,
+      ]
+    );
+  } catch (err) {
+    return c.json(
+      { error: err instanceof Error ? err.message : 'Failed to update account (duplicate email or ID).' },
+      400
+    );
+  }
 
   await recordAuditLog(db, {
     actorType: 'EMPLOYEE',
@@ -153,6 +213,171 @@ adminRoutes.patch('/users/:id', requirePermission(PERMISSIONS.ADMIN_USERS), asyn
   });
 
   return c.json({ ok: true });
+});
+
+adminRoutes.delete('/users/:id', requirePermission(PERMISSIONS.ADMIN_USERS), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const userId = c.req.param('id')!;
+
+  if (userId === emp.id) {
+    return c.json({ error: 'You cannot delete your own administrator account.' }, 400);
+  }
+
+  const target = await db.queryOne<{ id: string; email: string; employee_id: string }>(
+    `SELECT id, email, employee_id FROM profiles WHERE id = $1`,
+    [userId]
+  );
+  if (!target) {
+    return c.json({ error: 'Employee account not found.' }, 404);
+  }
+
+  await db.transaction(async (tx) => {
+    await deleteEmployeeProfile(tx, userId, emp.id);
+    await recordAuditLog(tx, {
+      actorType: 'EMPLOYEE',
+      actorId: emp.id,
+      actorName: emp.fullName,
+      action: 'EMPLOYEE_DELETED',
+      entityType: 'profile',
+      entityId: userId,
+      ipAddress: c.get('clientIp'),
+      details: { email: target.email, employeeId: target.employee_id },
+    });
+  });
+
+  return c.json({ ok: true });
+});
+
+// --- Tickets & Dummy Data Cleanup ---
+adminRoutes.get('/tickets', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {
+  const db = c.get('db');
+  const tickets = await db.query(
+    `SELECT t.id, t.ticket_number, t.subject, t.status, t.priority, t.created_at,
+            c.full_name AS customer_name, c.email AS customer_email,
+            p.full_name AS assigned_to_name
+     FROM tickets t
+     JOIN customers c ON c.id = t.customer_id
+     LEFT JOIN profiles p ON p.id = t.assigned_to
+     ORDER BY t.created_at DESC
+     LIMIT 200`
+  );
+  return c.json({ tickets });
+});
+
+adminRoutes.delete('/tickets/:id', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const ticketId = c.req.param('id')!;
+
+  const ticket = await db.queryOne<{ id: string; ticket_number: string }>(
+    `SELECT id, ticket_number FROM tickets WHERE id = $1`,
+    [ticketId]
+  );
+  if (!ticket) {
+    return c.json({ error: 'Ticket not found.' }, 404);
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.execute(`DELETE FROM tickets WHERE id = $1`, [ticketId]);
+    await tx.execute(
+      `DELETE FROM customers c WHERE NOT EXISTS (SELECT 1 FROM tickets t WHERE t.customer_id = c.id)`
+    );
+    await recordAuditLog(tx, {
+      actorType: 'EMPLOYEE',
+      actorId: emp.id,
+      actorName: emp.fullName,
+      action: 'TICKET_DELETED',
+      entityType: 'ticket',
+      entityId: ticketId,
+      ipAddress: c.get('clientIp'),
+      details: { ticketNumber: ticket.ticket_number },
+    });
+  });
+
+  return c.json({ ok: true });
+});
+
+adminRoutes.post('/cleanup-dummy-data', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const schema = z.object({
+    keepOneTicket: z.boolean().default(true),
+    keepTicketId: z.string().uuid().optional().nullable(),
+    removeDemoStaff: z.boolean().default(false),
+  });
+  const parsed = schema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) {
+    return c.json({ error: 'Invalid cleanup options.' }, 400);
+  }
+
+  const result = await db.transaction(async (tx) => {
+    let keptTicketId: string | null = null;
+    if (parsed.data.keepOneTicket) {
+      if (parsed.data.keepTicketId) {
+        const chosen = await tx.queryOne<{ id: string }>(`SELECT id FROM tickets WHERE id = $1`, [
+          parsed.data.keepTicketId,
+        ]);
+        keptTicketId = chosen?.id ?? null;
+      }
+      if (!keptTicketId) {
+        const first = await tx.queryOne<{ id: string }>(`SELECT id FROM tickets ORDER BY created_at ASC LIMIT 1`);
+        keptTicketId = first?.id ?? null;
+      }
+    }
+
+    const toDelete = keptTicketId
+      ? await tx.query<{ id: string }>(`SELECT id FROM tickets WHERE id != $1`, [keptTicketId])
+      : await tx.query<{ id: string }>(`SELECT id FROM tickets`);
+
+    if (keptTicketId) {
+      await tx.execute(`DELETE FROM tickets WHERE id != $1`, [keptTicketId]);
+    } else {
+      await tx.execute(`DELETE FROM tickets`);
+    }
+
+    await tx.execute(
+      `DELETE FROM customers c WHERE NOT EXISTS (SELECT 1 FROM tickets t WHERE t.customer_id = c.id)`
+    );
+
+    let deletedUsers = 0;
+    if (parsed.data.removeDemoStaff) {
+      const demoProfiles = await tx.query<{ id: string; email: string }>(
+        `SELECT id, email FROM profiles WHERE LOWER(email) = ANY($1::text[]) AND id != $2`,
+        [DEMO_SEED_EMAILS, emp.id]
+      );
+      for (const demo of demoProfiles) {
+        if (await deleteEmployeeProfile(tx, demo.id, emp.id)) {
+          deletedUsers++;
+        }
+      }
+    }
+
+    await recordAuditLog(tx, {
+      actorType: 'EMPLOYEE',
+      actorId: emp.id,
+      actorName: emp.fullName,
+      action: 'DUMMY_DATA_CLEANED',
+      entityType: 'system',
+      entityId: keptTicketId ?? 'none',
+      ipAddress: c.get('clientIp'),
+      details: {
+        keepOneTicket: parsed.data.keepOneTicket,
+        keptTicketId,
+        deletedTickets: toDelete.length,
+        deletedUsers,
+      },
+    });
+
+    return {
+      ok: true,
+      keptTicketId,
+      deletedTickets: toDelete.length,
+      deletedUsers,
+    };
+  });
+
+  return c.json(result);
 });
 
 // --- Configuration: Branches, Departments, Categories, Partners, SLAs, Holidays, Templates, Settings ---

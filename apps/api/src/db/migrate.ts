@@ -12,4 +12,10 @@ export async function runMigrations(db: DbClient): Promise<void> {
 
   await db.execRaw(schemaSql);
   await db.execRaw(seedSql);
+  await db.execute(
+    `UPDATE email_templates
+     SET body_template = replace(body_template, E'\\\\n', E'\\n'),
+         updated_at = NOW()
+     WHERE position(E'\\\\n' IN body_template) > 0`
+  );
 }

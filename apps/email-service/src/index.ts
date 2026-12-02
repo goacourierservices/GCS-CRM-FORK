@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { serve } from '@hono/node-server';
 import nodemailer from 'nodemailer';
+import { normalizeEmailLineBreaks } from '@gcs/shared';
 import { wrapEmailHtml } from './templates.js';
 
 export interface EmailServiceConfig {
@@ -96,12 +97,13 @@ export function createEmailServiceApp(configOrGetter: EmailServiceConfig | (() =
 
     const { transporter, useRealSmtp } = getTransporter(config);
     const fromAddress = config.smtpUser || 'no-reply@goacourierservices.com';
+    const normalizedText = normalizeEmailLineBreaks(body.text);
     const info = await transporter.sendMail({
       from: `"${config.senderName}" <${fromAddress}>`,
       to: body.toName ? `"${body.toName}" <${body.to}>` : body.to,
       subject: body.subject,
-      text: body.text,
-      html: wrapEmailHtml(body.subject, body.text),
+      text: normalizedText,
+      html: wrapEmailHtml(body.subject, normalizedText),
     });
 
     const result = {

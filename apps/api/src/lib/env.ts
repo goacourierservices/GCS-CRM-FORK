@@ -76,6 +76,10 @@ function nonEmpty(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+export function isLocalhostUrl(url: string | undefined): boolean {
+  return Boolean(url && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url.replace(/\/$/, '')));
+}
+
 export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
   const proc = readProcEnv();
   const appEnv = nonEmpty(raw?.APP_ENV) || nonEmpty(proc.APP_ENV) || 'development';
@@ -85,15 +89,22 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
   const explicitAttachment =
     nonEmpty(raw?.ATTACHMENT_SIGNING_SECRET) || nonEmpty(proc.ATTACHMENT_SIGNING_SECRET);
 
-  const rawAppUrl =
-    nonEmpty(raw?.APP_URL) ||
-    nonEmpty(proc.APP_URL) ||
-    nonEmpty(proc.API_URL) ||
+  const explicitAppUrl = nonEmpty(raw?.APP_URL) || nonEmpty(proc.APP_URL);
+  const hostedUrl =
     (nonEmpty(proc.VERCEL_PROJECT_PRODUCTION_URL)
       ? `https://${nonEmpty(proc.VERCEL_PROJECT_PRODUCTION_URL)}`
       : undefined) ||
     (nonEmpty(proc.VERCEL_URL) ? `https://${nonEmpty(proc.VERCEL_URL)}` : undefined) ||
-    nonEmpty(proc.RENDER_EXTERNAL_URL) ||
+    nonEmpty(proc.RENDER_EXTERNAL_URL);
+  const preferHosted = Boolean(nonEmpty(proc.VERCEL) || isProd);
+
+  const rawAppUrl =
+    (explicitAppUrl && !(preferHosted && isLocalhostUrl(explicitAppUrl) && hostedUrl)
+      ? explicitAppUrl
+      : undefined) ||
+    nonEmpty(proc.API_URL) ||
+    hostedUrl ||
+    explicitAppUrl ||
     'http://localhost:3000';
 
   const explicitSupportEmail =

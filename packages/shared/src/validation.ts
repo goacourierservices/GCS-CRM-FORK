@@ -221,3 +221,86 @@ export function sanitizeTextForHtml(input: string): string {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 }
+
+export function normalizeEmailLineBreaks(input: string): string {
+  return input.replace(/\r\n/g, '\n').replace(/\\r\\n|\\n/g, '\n');
+}
+
+function linkifyEscapedText(escapedLine: string): string {
+  return escapedLine.replace(
+    /(https?:\/\/[^\s<>"']+)/g,
+    (url) => `<a href="${url}" style="color:#0b5cab;text-decoration:underline;word-break:break-all;">${url}</a>`
+  );
+}
+
+function formatKeyValueOrLine(rawLine: string): string {
+  const escaped = sanitizeTextForHtml(rawLine);
+  const kvMatch = rawLine.match(/^([A-Za-z][A-Za-z0-9 /()-]{1,32}):\s+(.+)$/);
+  if (kvMatch && !/^https?$/i.test(kvMatch[1])) {
+    const safeKey = sanitizeTextForHtml(kvMatch[1]);
+    const safeVal = linkifyEscapedText(sanitizeTextForHtml(kvMatch[2]));
+    return `<strong>${safeKey}:</strong> ${safeVal}`;
+  }
+  return linkifyEscapedText(escaped);
+}
+
+export function wrapHelpdeskEmailHtml(subject: string, plainTextBody: string): string {
+  const safeSubject = sanitizeTextForHtml(subject);
+  const normalizedBody = normalizeEmailLineBreaks(plainTextBody).trim();
+  const blocks = normalizedBody.split(/\n{2,}/);
+
+  const renderedBlocks = blocks
+    .map((block) => {
+      const lines = block.split('\n').filter((line) => line.trim().length > 0);
+      if (lines.length === 0) return '';
+
+      const isDetailsCard =
+        lines.length >= 2 &&
+        lines.every((line) => {
+          const m = line.match(/^([A-Za-z][A-Za-z0-9 /()-]{1,32}):\s+(.+)$/);
+          return Boolean(m && !/^https?$/i.test(m[1]));
+        });
+
+      if (isDetailsCard) {
+        const rows = lines
+          .map((line) => {
+            const m = line.match(/^([A-Za-z][A-Za-z0-9 /()-]{1,32}):\s+(.+)$/)!;
+            const safeKey = sanitizeTextForHtml(m[1]);
+            const safeVal = linkifyEscapedText(sanitizeTextForHtml(m[2]));
+            return `<tr><td style="padding:6px 10px 6px 0;font-size:13px;font-weight:600;color:#475569;vertical-align:top;white-space:nowrap;">${safeKey}</td><td style="padding:6px 0;font-size:13px;color:#0f172a;vertical-align:top;">${safeVal}</td></tr>`;
+          })
+          .join('');
+        return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:10px 14px;margin:0 0 16px 0;">${rows}</table>`;
+      }
+
+      const content = lines.map(formatKeyValueOrLine).join('<br />');
+      return `<p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#1e293b;">${content}</p>`;
+    })
+    .filter(Boolean)
+    .join('\n        ');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>${safeSubject}</title></head>
+<body style="margin:0;padding:24px;background:#f4f6f9;font-family:Segoe UI,Arial,sans-serif;color:#1e293b;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e2e8f0;">
+    <tr>
+      <td style="background:#0f2942;padding:20px 24px;color:#ffffff;">
+        <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#93c5fd;">Goa Courier Services&trade;</div>
+        <div style="font-size:20px;font-weight:700;margin-top:4px;">GCS HELPDESK</div>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:24px 24px 12px 24px;font-size:14px;line-height:1.6;">
+        ${renderedBlocks}
+      </td>
+    </tr>
+    <tr>
+      <td style="background:#f8fafc;padding:16px 24px;font-size:12px;color:#64748b;border-top:1px solid #e2e8f0;">
+        Every Issue Matters. Every Ticket Tracked. &bull; Goa Courier Services&trade;
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}

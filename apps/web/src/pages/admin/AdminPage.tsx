@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, ShieldAlert, UserPlus } from 'lucide-react';
+import { Database, Eye, EyeOff, KeyRound, Pencil, RefreshCw, ShieldAlert, Trash2, UserPlus, X } from 'lucide-react';
 import { StaffLayout } from '../../components/Layout';
 import { Button, Card, Input, Select, Textarea } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 
 interface AdminConfigPayload {
   branches: Array<{ id: string; code: string; name: string; city: string | null; is_active: boolean }>;
@@ -22,14 +23,42 @@ interface AdminConfigPayload {
   settings: Array<{ key: string; value: Record<string, unknown>; description: string | null }>;
 }
 
+interface AdminTicketRow {
+  id: string;
+  ticket_number: string;
+  subject: string;
+  status: string;
+  priority: string;
+  created_at: string;
+  customer_name: string;
+  customer_email: string;
+  assigned_to_name: string | null;
+}
+
+interface EditUserForm {
+  id: string;
+  employeeId: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  designation: string;
+  roleId: string;
+  branchId: string;
+  departmentId: string;
+  accountStatus: 'ACTIVE' | 'DEACTIVATED';
+  newPassword: string;
+}
+
 export function AdminPage() {
-  const [tab, setTab] = useState<'users' | 'org' | 'sla' | 'emails' | 'audit'>('users');
+  const { user: currentUser, refresh: refreshAuth } = useAuth();
+  const [tab, setTab] = useState<'users' | 'data' | 'org' | 'sla' | 'emails' | 'audit'>('users');
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const [users, setUsers] = useState<Array<Record<string, string | null>>>([]);
   const [roles, setRoles] = useState<Array<{ id: string; code: string; name: string }>>([]);
   const [cfg, setCfg] = useState<AdminConfigPayload | null>(null);
+  const [adminTickets, setAdminTickets] = useState<AdminTicketRow[]>([]);
   const [notifications, setNotifications] = useState<Array<Record<string, string | number | null>>>([]);
   const [auditLogs, setAuditLogs] = useState<Array<Record<string, unknown>>>([]);
 
@@ -37,10 +66,22 @@ export function AdminPage() {
   const [newEmpId, setNewEmpId] = useState('');
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newDesignation, setNewDesignation] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [showNewPwd, setShowNewPwd] = useState(false);
   const [newRoleId, setNewRoleId] = useState('');
   const [newBranchId, setNewBranchId] = useState('');
   const [newDeptId, setNewDeptId] = useState('');
+
+  // Edit user form
+  const [editUser, setEditUser] = useState<EditUserForm | null>(null);
+  const [showEditPwd, setShowEditPwd] = useState(false);
+
+  // Dummy data cleanup controls
+  const [keepOneTicket, setKeepOneTicket] = useState(true);
+  const [keepTicketId, setKeepTicketId] = useState('');
+  const [removeDemoStaff, setRemoveDemoStaff] = useState(false);
 
   // Quick org inputs
   const [branchCode, setBranchCode] = useState('');
@@ -50,12 +91,15 @@ export function AdminPage() {
   const [holidayName, setHolidayName] = useState('');
 
   const load = async () => {
-    const [uRes, cRes, nRes, aRes] = await Promise.all([
+    const [uRes, cRes, tRes, nRes, aRes] = await Promise.all([
       apiFetch<{ users: Array<Record<string, string | null>>; roles: Array<{ id: string; code: string; name: string }> }>(
         '/api/admin/users',
         { authMode: 'staff' }
       ).catch(() => ({ users: [], roles: [] })),
       apiFetch<AdminConfigPayload>('/api/admin/config', { authMode: 'staff' }).catch(() => null),
+      apiFetch<{ tickets: AdminTicketRow[] }>('/api/admin/tickets', { authMode: 'staff' }).catch(() => ({
+        tickets: [],
+      })),
       apiFetch<{ notifications: Array<Record<string, string | number | null>> }>('/api/admin/notifications', {
         authMode: 'staff',
       }).catch(() => ({ notifications: [] })),
@@ -67,6 +111,10 @@ export function AdminPage() {
     setRoles(uRes.roles);
     if (uRes.roles.length && !newRoleId) setNewRoleId(uRes.roles[0].id);
     setCfg(cRes);
+    setAdminTickets(tRes.tickets);
+    if (tRes.tickets.length && !tRes.tickets.some((t) => t.id === keepTicketId)) {
+      setKeepTicketId(tRes.tickets[tRes.tickets.length - 1].id);
+    }
     setNotifications(nRes.notifications);
     setAuditLogs(aRes.logs);
   };
@@ -108,6 +156,7 @@ export function AdminPage() {
         <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#E3EAF2] w-fit">
           {[
             { id: 'users', label: 'Users & Roles' },
+            { id: 'data', label: 'Dummy Data & Tickets' },
             { id: 'org', label: 'Branches, Categories & Partners' },
             { id: 'sla', label: 'SLAs & Holidays' },
             { id: 'emails', label: 'Email Templates & Queue' },
@@ -130,6 +179,196 @@ export function AdminPage() {
 
         {tab === 'users' && (
           <div className="space-y-5">
+            {editUser && (
+              <Card className="p-5 space-y-4 border-2 border-[#1675D1]/40 bg-[#F5F8FC]/60">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-[#1675D1]" />
+                    <span>Adjust Employee Account &amp; Credentials: {editUser.fullName}</span>
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditUser(null);
+                      setShowEditPwd(false);
+                    }}
+                    className="text-[#65758A] hover:text-[#102C49] p-1 cursor-pointer"
+                    aria-label="Close editor"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <form
+                  className="grid sm:grid-cols-3 gap-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    act(async () => {
+                      await apiFetch(`/api/admin/users/${editUser.id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                          employeeId: editUser.employeeId,
+                          fullName: editUser.fullName,
+                          email: editUser.email,
+                          phone: editUser.phone || null,
+                          designation: editUser.designation || null,
+                          roleId: editUser.roleId,
+                          branchId: editUser.branchId || null,
+                          departmentId: editUser.departmentId || null,
+                          accountStatus: editUser.accountStatus,
+                          ...(editUser.newPassword ? { newPassword: editUser.newPassword } : {}),
+                        }),
+                        authMode: 'staff',
+                      });
+                      if (currentUser?.id === editUser.id) {
+                        await refreshAuth();
+                      }
+                      setEditUser(null);
+                      setShowEditPwd(false);
+                    }, `Updated account & credentials for ${editUser.fullName}.`);
+                  }}
+                >
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Employee ID</label>
+                    <Input
+                      required
+                      value={editUser.employeeId}
+                      onChange={(e) => setEditUser({ ...editUser, employeeId: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Full Name</label>
+                    <Input
+                      required
+                      value={editUser.fullName}
+                      onChange={(e) => setEditUser({ ...editUser, fullName: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Login Email</label>
+                    <Input
+                      type="email"
+                      required
+                      value={editUser.email}
+                      onChange={(e) => setEditUser({ ...editUser, email: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Phone</label>
+                    <Input
+                      value={editUser.phone}
+                      onChange={(e) => setEditUser({ ...editUser, phone: e.target.value })}
+                      placeholder="+91..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Designation</label>
+                    <Input
+                      value={editUser.designation}
+                      onChange={(e) => setEditUser({ ...editUser, designation: e.target.value })}
+                      placeholder="e.g. Support Executive"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Role</label>
+                    <Select
+                      required
+                      value={editUser.roleId}
+                      onChange={(e) => setEditUser({ ...editUser, roleId: e.target.value })}
+                    >
+                      {roles.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Branch</label>
+                    <Select
+                      value={editUser.branchId}
+                      onChange={(e) => setEditUser({ ...editUser, branchId: e.target.value })}
+                    >
+                      <option value="">All / No Specific Branch</option>
+                      {cfg?.branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Department</label>
+                    <Select
+                      value={editUser.departmentId}
+                      onChange={(e) => setEditUser({ ...editUser, departmentId: e.target.value })}
+                    >
+                      <option value="">Department (Optional)</option>
+                      {cfg?.departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Account Status</label>
+                    <Select
+                      value={editUser.accountStatus}
+                      disabled={currentUser?.id === editUser.id}
+                      onChange={(e) =>
+                        setEditUser({
+                          ...editUser,
+                          accountStatus: e.target.value as 'ACTIVE' | 'DEACTIVATED',
+                        })
+                      }
+                    >
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="DEACTIVATED">DEACTIVATED</option>
+                    </Select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">
+                      Set / Reset Password (leave blank to keep current)
+                    </label>
+                    <div className="relative">
+                      <Input
+                        type={showEditPwd ? 'text' : 'password'}
+                        minLength={8}
+                        value={editUser.newPassword}
+                        onChange={(e) => setEditUser({ ...editUser, newPassword: e.target.value })}
+                        placeholder="New password (min 8 characters)"
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowEditPwd((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#65758A] hover:text-[#102C49] cursor-pointer"
+                        aria-label={showEditPwd ? 'Hide password' : 'Show password'}
+                      >
+                        {showEditPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-end gap-2">
+                    <Button type="submit" size="md">
+                      Save Changes
+                    </Button>
+                    <Button
+                      type="button"
+                      size="md"
+                      variant="outline"
+                      onClick={() => {
+                        setEditUser(null);
+                        setShowEditPwd(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
+              </Card>
+            )}
+
             <Card className="p-5 space-y-4">
               <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-[#1675D1]" />
@@ -146,6 +385,8 @@ export function AdminPage() {
                         employeeId: newEmpId,
                         fullName: newName,
                         email: newEmail,
+                        phone: newPhone || null,
+                        designation: newDesignation || null,
                         password: newPassword,
                         roleId: newRoleId,
                         branchId: newBranchId || null,
@@ -156,7 +397,10 @@ export function AdminPage() {
                     setNewEmpId('');
                     setNewName('');
                     setNewEmail('');
+                    setNewPhone('');
+                    setNewDesignation('');
                     setNewPassword('');
+                    setShowNewPwd(false);
                   }, 'Employee account created.');
                 }}
               >
@@ -177,16 +421,37 @@ export function AdminPage() {
                   required
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="Email"
+                  placeholder="Login Email"
                 />
                 <Input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Initial Password (min 8)"
+                  value={newPhone}
+                  onChange={(e) => setNewPhone(e.target.value)}
+                  placeholder="Phone (Optional)"
                 />
+                <Input
+                  value={newDesignation}
+                  onChange={(e) => setNewDesignation(e.target.value)}
+                  placeholder="Designation (Optional)"
+                />
+                <div className="relative">
+                  <Input
+                    type={showNewPwd ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Initial Password (min 8)"
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPwd((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#65758A] hover:text-[#102C49] cursor-pointer"
+                    aria-label={showNewPwd ? 'Hide password' : 'Show password'}
+                  >
+                    {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
                 <Select required value={newRoleId} onChange={(e) => setNewRoleId(e.target.value)}>
                   {roles.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -210,7 +475,7 @@ export function AdminPage() {
                     </option>
                   ))}
                 </Select>
-                <div>
+                <div className="sm:col-span-3">
                   <Button type="submit" size="md">
                     Create Employee
                   </Button>
@@ -233,45 +498,242 @@ export function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3EAF2]">
-                    {users.map((u) => (
-                      <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/60">
-                        <td className="p-3 font-mono tabular-nums text-[#102C49]">{u.employee_id}</td>
-                        <td className="p-3 font-semibold text-[#142A43]">{u.full_name}</td>
-                        <td className="p-3 text-[#65758A]">{u.email}</td>
-                        <td className="p-3 text-[#142A43]">{u.role_name}</td>
-                        <td className="p-3 text-[#65758A]">{u.branch_name || '\u2014'}</td>
-                        <td className="p-3">
-                          <span
-                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
-                              u.account_status === 'ACTIVE'
-                                ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
-                                : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
-                            }`}
-                          >
-                            {u.account_status}
-                          </span>
+                    {users.map((u) => {
+                      const isSelf = currentUser?.id === String(u.id);
+                      return (
+                        <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/60">
+                          <td className="p-3 font-mono tabular-nums text-[#102C49]">{u.employee_id}</td>
+                          <td className="p-3 font-semibold text-[#142A43]">
+                            {u.full_name}
+                            {isSelf && (
+                              <span className="ml-1.5 text-[10px] font-normal text-[#1675D1]">(You)</span>
+                            )}
+                          </td>
+                          <td className="p-3 text-[#65758A]">{u.email}</td>
+                          <td className="p-3 text-[#142A43]">{u.role_name}</td>
+                          <td className="p-3 text-[#65758A]">{u.branch_name || '\u2014'}</td>
+                          <td className="p-3">
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                                u.account_status === 'ACTIVE'
+                                  ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
+                                  : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
+                              }`}
+                            >
+                              {u.account_status}
+                            </span>
+                          </td>
+                          <td className="p-3 flex flex-wrap gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setShowEditPwd(false);
+                                setEditUser({
+                                  id: String(u.id),
+                                  employeeId: String(u.employee_id || ''),
+                                  fullName: String(u.full_name || ''),
+                                  email: String(u.email || ''),
+                                  phone: String(u.phone || ''),
+                                  designation: String(u.designation || ''),
+                                  roleId: String(u.role_id || ''),
+                                  branchId: String(u.branch_id || ''),
+                                  departmentId: String(u.department_id || ''),
+                                  accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
+                                  newPassword: '',
+                                });
+                              }}
+                            >
+                              <Pencil className="w-3 h-3" />
+                              Adjust
+                            </Button>
+                            {!isSelf && (
+                              <>
+                                <Button
+                                  size="sm"
+                                  variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
+                                  onClick={() =>
+                                    act(async () => {
+                                      await apiFetch(`/api/admin/users/${u.id}`, {
+                                        method: 'PATCH',
+                                        body: JSON.stringify({
+                                          accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
+                                        }),
+                                        authMode: 'staff',
+                                      });
+                                    }, `Account status updated for ${u.full_name}.`)
+                                  }
+                                >
+                                  {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="danger"
+                                  onClick={() => {
+                                    if (!window.confirm(`Delete employee account ${u.full_name} (${u.email})?`)) return;
+                                    act(async () => {
+                                      await apiFetch(`/api/admin/users/${u.id}`, {
+                                        method: 'DELETE',
+                                        authMode: 'staff',
+                                      });
+                                      if (editUser?.id === String(u.id)) setEditUser(null);
+                                    }, `Deleted employee account ${u.full_name}.`);
+                                  }}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </div>
+        )}
+
+        {tab === 'data' && (
+          <div className="space-y-5">
+            <Card className="p-5 space-y-4">
+              <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div>
+                  <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
+                    <Database className="w-4 h-4 text-[#1675D1]" />
+                    <span>Clean Up Dummy Data</span>
+                  </h2>
+                  <p className="text-xs text-[#65758A] mt-1">
+                    Remove test/dummy tickets and orphaned customer records, keeping a single sample ticket if desired.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4 text-xs">
+                <div className="space-y-2 rounded-lg border border-[#E3EAF2] bg-[#F5F8FC]/60 p-3.5">
+                  <label className="flex items-center gap-2 font-semibold text-[#102C49] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={keepOneTicket}
+                      onChange={(e) => setKeepOneTicket(e.target.checked)}
+                    />
+                    Keep one sample/dummy ticket
+                  </label>
+                  {keepOneTicket && adminTickets.length > 0 && (
+                    <Select value={keepTicketId} onChange={(e) => setKeepTicketId(e.target.value)}>
+                      {adminTickets.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.ticket_number} — {t.subject.slice(0, 50)}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </div>
+
+                <div className="space-y-2 rounded-lg border border-[#E3EAF2] bg-[#F5F8FC]/60 p-3.5">
+                  <label className="flex items-center gap-2 font-semibold text-[#102C49] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={removeDemoStaff}
+                      onChange={(e) => setRemoveDemoStaff(e.target.checked)}
+                    />
+                    Also remove seeded demo staff accounts
+                  </label>
+                  <p className="text-[11px] text-[#65758A]">
+                    Keeps your currently signed-in Super Admin account and any custom employee accounts you created.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <Button
+                  size="md"
+                  variant="danger"
+                  onClick={() => {
+                    const summary = keepOneTicket
+                      ? 'Remove all other tickets (keeping 1 selected ticket)'
+                      : 'Remove ALL tickets';
+                    const demoNote = removeDemoStaff ? ' and remove seeded demo staff accounts' : '';
+                    if (!window.confirm(`${summary}${demoNote}? This cannot be undone.`)) return;
+                    act(async () => {
+                      await apiFetch('/api/admin/cleanup-dummy-data', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          keepOneTicket,
+                          keepTicketId: keepOneTicket && keepTicketId ? keepTicketId : null,
+                          removeDemoStaff,
+                        }),
+                        authMode: 'staff',
+                      });
+                    }, 'Dummy data cleaned up.');
+                  }}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Run Cleanup
+                </Button>
+              </div>
+            </Card>
+
+            <Card className="overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E3EAF2] flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
+                  All Tickets ({adminTickets.length})
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
+                    <tr>
+                      <th className="p-3">Ticket #</th>
+                      <th className="p-3">Subject</th>
+                      <th className="p-3">Customer</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Created (IST)</th>
+                      <th className="p-3">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E3EAF2]">
+                    {adminTickets.map((t) => (
+                      <tr key={t.id} className="hover:bg-[#F5F8FC]/60">
+                        <td className="p-3 font-mono font-semibold text-[#102C49] whitespace-nowrap">
+                          {t.ticket_number}
                         </td>
-                        <td className="p-3 flex gap-2">
+                        <td className="p-3 text-[#142A43] max-w-xs truncate">{t.subject}</td>
+                        <td className="p-3 text-[#65758A]">
+                          {t.customer_name} ({t.customer_email})
+                        </td>
+                        <td className="p-3 font-semibold text-[#102C49]">{t.status}</td>
+                        <td className="p-3 font-mono text-[#65758A] whitespace-nowrap">
+                          {formatIST(t.created_at)}
+                        </td>
+                        <td className="p-3">
                           <Button
                             size="sm"
-                            variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
-                            onClick={() =>
+                            variant="danger"
+                            onClick={() => {
+                              if (!window.confirm(`Delete ticket ${t.ticket_number} (${t.subject})?`)) return;
                               act(async () => {
-                                await apiFetch(`/api/admin/users/${u.id}`, {
-                                  method: 'PATCH',
-                                  body: JSON.stringify({
-                                    accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
-                                  }),
+                                await apiFetch(`/api/admin/tickets/${t.id}`, {
+                                  method: 'DELETE',
                                   authMode: 'staff',
                                 });
-                              }, `Account status updated for ${u.full_name}.`)
-                            }
+                              }, `Deleted ticket ${t.ticket_number}.`);
+                            }}
                           >
-                            {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+                            <Trash2 className="w-3 h-3" />
+                            Delete
                           </Button>
                         </td>
                       </tr>
                     ))}
+                    {adminTickets.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="p-6 text-center text-[#65758A]">
+                          No tickets in database.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
