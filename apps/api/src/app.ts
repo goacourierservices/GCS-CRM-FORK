@@ -11,6 +11,8 @@ import { staffRoutes } from './routes/staff.js';
 import { managementRoutes } from './routes/management.js';
 import { adminRoutes } from './routes/admin.js';
 import { attachmentRoutes } from './routes/attachments.js';
+import { runSlaAndLifecycleSweep } from './services/slaService.js';
+import { processDueNotifications } from './services/notificationService.js';
 
 export interface CreateAppOptions {
   getDb: (cEnv?: unknown) => DbClient | Promise<DbClient>;
@@ -130,6 +132,20 @@ export function createApiApp(options: CreateAppOptions) {
     } catch {
       return c.json({ status: 'degraded', error: 'Database unavailable' }, 503);
     }
+  });
+
+  app.get('/api/cron/sla-sweep', async (c) => {
+    const env = c.get('env');
+    if (env.CRON_SECRET) {
+      const auth = c.req.header('Authorization') || '';
+      if (auth !== `Bearer ${env.CRON_SECRET}`) {
+        return c.json({ error: 'Unauthorized cron trigger.' }, 401);
+      }
+    }
+    const db = c.get('db');
+    const sweep = await runSlaAndLifecycleSweep(db, env);
+    const emailsProcessed = await processDueNotifications(db, env);
+    return c.json({ ok: true, ...sweep, emailsProcessed });
   });
 
   app.route('/api/public', publicRoutes);

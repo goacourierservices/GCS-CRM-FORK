@@ -16,6 +16,7 @@ export interface AppEnv {
   NEON_REALTIME_SECRET?: string;
   SEED_DEMO_DATA?: string;
   CORS_ORIGIN?: string;
+  CRON_SECRET?: string;
   JWT_SECRET: string;
   ATTACHMENT_SIGNING_SECRET: string;
   EMAIL_SERVICE_URL?: string;
@@ -88,6 +89,10 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
     nonEmpty(raw?.APP_URL) ||
     nonEmpty(proc.APP_URL) ||
     nonEmpty(proc.API_URL) ||
+    (nonEmpty(proc.VERCEL_PROJECT_PRODUCTION_URL)
+      ? `https://${nonEmpty(proc.VERCEL_PROJECT_PRODUCTION_URL)}`
+      : undefined) ||
+    (nonEmpty(proc.VERCEL_URL) ? `https://${nonEmpty(proc.VERCEL_URL)}` : undefined) ||
     nonEmpty(proc.RENDER_EXTERNAL_URL) ||
     'http://localhost:3000';
 
@@ -114,6 +119,7 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
     NEON_REALTIME_SECRET: nonEmpty(raw?.NEON_REALTIME_SECRET) || nonEmpty(proc.NEON_REALTIME_SECRET),
     SEED_DEMO_DATA: nonEmpty(raw?.SEED_DEMO_DATA) || nonEmpty(proc.SEED_DEMO_DATA),
     CORS_ORIGIN: nonEmpty(raw?.CORS_ORIGIN) || nonEmpty(proc.CORS_ORIGIN),
+    CRON_SECRET: nonEmpty(raw?.CRON_SECRET) || nonEmpty(proc.CRON_SECRET),
     JWT_SECRET:
       explicitJwt ||
       (isProd
