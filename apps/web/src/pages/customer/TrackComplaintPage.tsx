@@ -529,7 +529,7 @@ export function TrackComplaintPage() {
                 Updated {formatIST(ticket.updatedAt)}
               </span>
             </div>
-            <ol className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <ol className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
               {PROGRESSION_STAGES.map((stage, idx) => {
                 const isCompleted = idx < currentStageIdx || ticket.status === 'CLOSED';
                 const isCurrent = idx === currentStageIdx && ticket.status !== 'CLOSED';
@@ -826,8 +826,8 @@ export function TrackComplaintPage() {
                     placeholder="Write a reply or provide requested information..."
                     className="rounded-xl border-[#D5E1EE]"
                   />
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <label className="inline-flex items-center gap-3 cursor-pointer">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-3 cursor-pointer min-w-0">
                       <input
                         type="file"
                         multiple
@@ -835,11 +835,11 @@ export function TrackComplaintPage() {
                         onChange={(e) => setReplyFiles(Array.from(e.target.files || []))}
                         className="sr-only"
                       />
-                      <span className="inline-flex items-center gap-2 rounded-xl border border-[#D4E2F2] bg-[#F2F7FD] px-3.5 py-2 text-xs font-semibold text-[#102C49] hover:border-[#0B66E4] hover:bg-[#EAF3FC] transition-colors">
+                      <span className="inline-flex items-center gap-2 rounded-xl border border-[#D4E2F2] bg-[#F2F7FD] px-3.5 py-2 text-xs font-semibold text-[#102C49] hover:border-[#0B66E4] hover:bg-[#EAF3FC] transition-colors shrink-0">
                         <Paperclip className="w-3.5 h-3.5 text-[#0B66E4]" />
                         Choose Files
                       </span>
-                      <span className="text-xs text-[#65758A] truncate max-w-[200px]">
+                      <span className="text-xs text-[#65758A] truncate">
                         {replyFiles.length > 0
                           ? replyFiles.map((f) => f.name).join(', ')
                           : 'No file chosen'}
@@ -847,7 +847,7 @@ export function TrackComplaintPage() {
                     </label>
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#0B66E4] hover:bg-[#0954BD] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#0B66E4] hover:bg-[#0954BD] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer shrink-0"
                     >
                       <Send className="w-3.5 h-3.5" />
                       Send Reply

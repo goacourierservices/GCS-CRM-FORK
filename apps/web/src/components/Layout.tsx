@@ -481,21 +481,23 @@ export function StaffLayout({ children }: { children: React.ReactNode }) {
               </div>
               <div className="text-left leading-tight">
                 <div className="text-xs font-bold text-[#0B1F35] whitespace-nowrap">{user?.fullName}</div>
-                <div className="text-[11px] text-[#65758A] whitespace-nowrap">{user?.roleName}</div>
+                <div className="text-[11px] text-[#65758A] whitespace-nowrap">
+                  {user?.designation || user?.departmentName || 'Staff Operations'}
+                </div>
               </div>
             </Link>
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-[#0B1F35] hover:text-[#0B66E4] font-semibold px-3.5 py-2 rounded-xl border border-[#D4E2F2] bg-white hover:border-[#0B66E4] whitespace-nowrap transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 text-[#0B1F35] hover:text-[#0B66E4] font-semibold px-3 sm:px-3.5 py-2 rounded-xl border border-[#D4E2F2] bg-white hover:border-[#0B66E4] whitespace-nowrap transition-colors shadow-2xs"
             >
-              <span className="hidden md:inline">Customer Portal</span>
+              <span className="hidden lg:inline">Customer Portal</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3.5 sm:p-5 lg:p-7 max-w-[1440px] w-full mx-auto min-w-0">{children}</main>
       </div>
     </div>
   );

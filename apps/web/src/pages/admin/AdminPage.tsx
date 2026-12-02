@@ -87,7 +87,6 @@ interface EditUserForm {
   email: string;
   phone: string;
   designation: string;
-  roleId: string;
   branchId: string;
   departmentId: string;
   accountStatus: 'ACTIVE' | 'DEACTIVATED';
@@ -101,7 +100,6 @@ export function AdminPage() {
   const [err, setErr] = useState<string | null>(null);
 
   const [users, setUsers] = useState<Array<Record<string, string | null>>>([]);
-  const [roles, setRoles] = useState<Array<{ id: string; code: string; name: string }>>([]);
   const [cfg, setCfg] = useState<AdminConfigPayload | null>(null);
   const [adminTickets, setAdminTickets] = useState<AdminTicketRow[]>([]);
   const [notifications, setNotifications] = useState<Array<Record<string, string | number | null>>>([]);
@@ -115,7 +113,6 @@ export function AdminPage() {
   const [newDesignation, setNewDesignation] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showNewPwd, setShowNewPwd] = useState(false);
-  const [newRoleId, setNewRoleId] = useState('');
   const [newBranchId, setNewBranchId] = useState('');
   const [newDeptId, setNewDeptId] = useState('');
 
@@ -143,10 +140,9 @@ export function AdminPage() {
 
   const load = async () => {
     const [uRes, cRes, tRes, nRes, aRes] = await Promise.all([
-      apiFetch<{ users: Array<Record<string, string | null>>; roles: Array<{ id: string; code: string; name: string }> }>(
-        '/api/admin/users',
-        { authMode: 'staff' }
-      ).catch(() => ({ users: [], roles: [] })),
+      apiFetch<{ users: Array<Record<string, string | null>> }>('/api/admin/users', { authMode: 'staff' }).catch(() => ({
+        users: [],
+      })),
       apiFetch<AdminConfigPayload>('/api/admin/config', { authMode: 'staff' }).catch(() => null),
       apiFetch<{ tickets: AdminTicketRow[] }>('/api/admin/tickets', { authMode: 'staff' }).catch(() => ({
         tickets: [],
@@ -159,8 +155,6 @@ export function AdminPage() {
       })),
     ]);
     setUsers(uRes.users);
-    setRoles(uRes.roles);
-    if (uRes.roles.length && !newRoleId) setNewRoleId(uRes.roles[0].id);
     setCfg(cRes);
     setAdminTickets(tRes.tickets);
     if (tRes.tickets.length && !tRes.tickets.some((t) => t.id === keepTicketId)) {
@@ -196,7 +190,8 @@ export function AdminPage() {
         String(u.employee_id || '').toLowerCase().includes(q) ||
         String(u.full_name || '').toLowerCase().includes(q) ||
         String(u.email || '').toLowerCase().includes(q) ||
-        String(u.role_name || '').toLowerCase().includes(q)
+        String(u.designation || '').toLowerCase().includes(q) ||
+        String(u.department_name || '').toLowerCase().includes(q)
       );
     });
   }, [users, userSearch, userStatusFilter]);
@@ -205,11 +200,9 @@ export function AdminPage() {
     const total = users.length;
     const active = users.filter((u) => u.account_status === 'ACTIVE').length;
     const deactivated = users.filter((u) => u.account_status === 'DEACTIVATED').length;
-    const managers = users.filter((u) =>
-      ['SUPER_ADMIN', 'SUPPORT_MANAGER', 'BRANCH_MANAGER'].includes(String(u.role_code || ''))
-    ).length;
-    return { total, active, managers, deactivated };
-  }, [users]);
+    const departments = cfg?.departments.length ?? 0;
+    return { total, active, departments, deactivated };
+  }, [users, cfg]);
 
   return (
     <StaffLayout>
@@ -225,7 +218,7 @@ export function AdminPage() {
                 System Administration
               </h1>
               <p className="text-sm text-[#65758A] mt-0.5">
-                Manage employee accounts, branches, categories, SLAs, holidays, email templates, and audit logs.
+                Manage employee accounts, departments, branches, categories, SLAs, holidays, email templates, and audit logs.
               </p>
             </div>
           </div>
@@ -240,9 +233,9 @@ export function AdminPage() {
           <div className="rounded-xl bg-[#FDECEF] border border-[#F6C4CC] p-3.5 text-sm text-[#9E1724] shadow-2xs">{err}</div>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {[
-            { id: 'users', label: 'Users & Roles', icon: Users },
+            { id: 'users', label: 'Employees', icon: Users },
             { id: 'data', label: 'Dummy Data & Tickets', icon: Database },
             { id: 'org', label: 'Branches, Categories & Partners', icon: Store },
             { id: 'sla', label: 'SLAs & Holidays', icon: Calendar },
@@ -273,7 +266,7 @@ export function AdminPage() {
         {tab === 'users' && (
           <div className="space-y-5">
             {/* 4 Pastel KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
               <div className="rounded-2xl border border-[#CFE1FA] bg-gradient-to-br from-[#EDF4FE] to-[#E5F0FD] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(16,44,73,0.04)]">
                 <div className="w-11 h-11 rounded-full bg-white/90 text-[#0B66E4] flex items-center justify-center shrink-0 shadow-2xs">
                   <Users className="w-5 h-5" />
@@ -300,13 +293,13 @@ export function AdminPage() {
 
               <div className="rounded-2xl border border-[#F6E1AC] bg-gradient-to-br from-[#FFF9EB] to-[#FEF4DA] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(154,99,12,0.04)]">
                 <div className="w-11 h-11 rounded-full bg-white/90 text-[#D99525] flex items-center justify-center shrink-0 shadow-2xs">
-                  <Briefcase className="w-5 h-5" />
+                  <Layers className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
-                    {userStats.managers}
+                    {userStats.departments}
                   </div>
-                  <div className="text-xs font-medium text-[#475569] mt-1">Admins &amp; Managers</div>
+                  <div className="text-xs font-medium text-[#475569] mt-1">Departments</div>
                 </div>
               </div>
 
@@ -342,7 +335,7 @@ export function AdminPage() {
                   </button>
                 </div>
                 <form
-                  className="grid sm:grid-cols-3 gap-3"
+                  className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
                   onSubmit={(e) => {
                     e.preventDefault();
                     act(async () => {
@@ -354,7 +347,6 @@ export function AdminPage() {
                           email: editUser.email,
                           phone: editUser.phone || null,
                           designation: editUser.designation || null,
-                          roleId: editUser.roleId,
                           branchId: editUser.branchId || null,
                           departmentId: editUser.departmentId || null,
                           accountStatus: editUser.accountStatus,
@@ -406,25 +398,11 @@ export function AdminPage() {
                   <div>
                     <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Designation</label>
                     <Input
-                      list="gcs-designations"
+                      type="text"
                       value={editUser.designation}
                       onChange={(e) => setEditUser({ ...editUser, designation: e.target.value })}
-                      placeholder="e.g. Booking Executive"
+                      placeholder="Type designation (e.g. Booking Executive)"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Role</label>
-                    <Select
-                      required
-                      value={editUser.roleId}
-                      onChange={(e) => setEditUser({ ...editUser, roleId: e.target.value })}
-                    >
-                      {roles.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </Select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-[#65758A] mb-1">Branch</label>
@@ -470,7 +448,7 @@ export function AdminPage() {
                       <option value="DEACTIVATED">DEACTIVATED</option>
                     </Select>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div className="md:col-span-2 xl:col-span-2">
                     <label className="block text-[11px] font-semibold text-[#65758A] mb-1">
                       Set / Reset Password (leave blank to keep current)
                     </label>
@@ -513,16 +491,6 @@ export function AdminPage() {
               </Card>
             )}
 
-            <datalist id="gcs-designations">
-              <option value="Packing Executive" />
-              <option value="Booking Executive" />
-              <option value="Support Executive" />
-              <option value="Branch Manager" />
-              <option value="Support Manager" />
-              <option value="Administrator" />
-              <option value="Accounts Executive" />
-            </datalist>
-
             <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
               <div className="px-5 py-3.5 bg-gradient-to-r from-[#E6F0FD] via-[#EEF5FE] to-[#F5F9FF] border-b border-[#DCE8F6] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
@@ -534,7 +502,7 @@ export function AdminPage() {
                 </span>
               </div>
               <form
-                className="p-5 grid sm:grid-cols-3 gap-4"
+                className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
                 onSubmit={(e) => {
                   e.preventDefault();
                   act(async () => {
@@ -547,7 +515,6 @@ export function AdminPage() {
                         phone: newPhone || null,
                         designation: newDesignation || null,
                         password: newPassword,
-                        roleId: newRoleId,
                         branchId: newBranchId || null,
                         departmentId: newDeptId || null,
                       }),
@@ -660,33 +627,12 @@ export function AdminPage() {
                   <div className="relative">
                     <Briefcase className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <Input
-                      list="gcs-designations"
+                      type="text"
                       value={newDesignation}
                       onChange={(e) => setNewDesignation(e.target.value)}
-                      placeholder="e.g. Booking Executive"
+                      placeholder="Type designation (e.g. Packing Executive)"
                       className="pl-9 rounded-xl border-[#D4E2F2]"
                     />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
-                    Role <span className="text-[#C8202F]">*</span>
-                  </label>
-                  <div className="relative">
-                    <Users className="w-4 h-4 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <Select
-                      required
-                      value={newRoleId}
-                      onChange={(e) => setNewRoleId(e.target.value)}
-                      className="pl-9 rounded-xl border-[#D4E2F2]"
-                    >
-                      {roles.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </Select>
                   </div>
                 </div>
 
@@ -732,10 +678,10 @@ export function AdminPage() {
                   </div>
                 </div>
 
-                <div className="sm:col-span-3 pt-1">
+                <div className="md:col-span-2 xl:col-span-3 pt-1">
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#0A5CD6] to-[#1A79EC] hover:from-[#094EB5] hover:to-[#0A5CD6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(11,92,214,0.22)] transition-all cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0A5CD6] to-[#1A79EC] hover:from-[#094EB5] hover:to-[#0A5CD6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(11,92,214,0.22)] transition-all cursor-pointer"
                   >
                     <UserPlus className="w-4 h-4" />
                     Create Employee
@@ -745,19 +691,19 @@ export function AdminPage() {
             </Card>
 
             <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#E3EAF2] flex flex-wrap items-center justify-between gap-3">
+              <div className="px-4 sm:px-5 py-4 border-b border-[#E3EAF2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h2 className="font-bold text-sm text-[#0B1F35] font-display flex items-center gap-2">
                   <Users className="w-4 h-4 text-[#0B66E4]" />
                   <span>Employee Accounts ({filteredUsers.length})</span>
                 </h2>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="relative">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:flex-none">
                     <Search className="w-3.5 h-3.5 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search employee (ID, name, email)..."
-                      className="h-9 w-56 sm:w-64 rounded-xl border border-[#D4E2F2] bg-[#F6F9FD] pl-8 pr-3 text-xs text-[#142A43] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#0B66E4] focus:outline-none"
+                      className="h-9 w-full sm:w-56 md:w-64 rounded-xl border border-[#D4E2F2] bg-[#F6F9FD] pl-8 pr-3 text-xs text-[#142A43] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#0B66E4] focus:outline-none"
                     />
                   </div>
                   <div className="relative">
@@ -766,7 +712,7 @@ export function AdminPage() {
                       aria-label="Filter accounts by status"
                       value={userStatusFilter}
                       onChange={(e) => setUserStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'DEACTIVATED')}
-                      className="h-9 rounded-xl border border-[#D4E2F2] bg-white pl-8 pr-3 text-xs font-semibold text-[#102C49] focus:border-[#0B66E4] focus:outline-none cursor-pointer"
+                      className="h-9 w-full sm:w-auto rounded-xl border border-[#D4E2F2] bg-white pl-8 pr-3 text-xs font-semibold text-[#102C49] focus:border-[#0B66E4] focus:outline-none cursor-pointer"
                     >
                       <option value="ALL">All Status</option>
                       <option value="ACTIVE">Active</option>
@@ -776,18 +722,149 @@ export function AdminPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-[#E3EAF2]">
+                {filteredUsers.map((u, idx) => {
+                  const isSelf = currentUser?.id === String(u.id);
+                  const avatarClass = AVATAR_TONES[idx % AVATAR_TONES.length];
+                  return (
+                    <div key={String(u.id)} className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={cn(
+                              'w-8 h-8 rounded-full text-xs font-bold flex items-center justify-center shrink-0',
+                              avatarClass
+                            )}
+                          >
+                            {getInitials(u.full_name)}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm text-[#142A43] truncate">
+                              {u.full_name}
+                              {isSelf && <span className="ml-1.5 text-[11px] font-normal text-[#0B66E4]">(You)</span>}
+                            </div>
+                            <div className="text-[11px] font-mono text-[#65758A] truncate">{u.employee_id}</div>
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold shrink-0 ${
+                            u.account_status === 'ACTIVE'
+                              ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
+                              : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
+                          }`}
+                        >
+                          {u.account_status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs bg-[#F6F9FD] rounded-xl p-3">
+                        <div className="col-span-2 truncate">
+                          <span className="text-[#65758A]">Email: </span>
+                          <span className="font-medium text-[#142A43]">{u.email}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#65758A]">Designation: </span>
+                          <span className="font-medium text-[#142A43]">{u.designation || '\u2014'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#65758A]">Department: </span>
+                          <span className="font-medium text-[#142A43]">{u.department_name || '\u2014'}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#65758A]">Branch: </span>
+                          <span className="font-medium text-[#142A43]">{u.branch_name || '\u2014'}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="rounded-xl flex-1"
+                          onClick={() => {
+                            setShowEditPwd(false);
+                            setEditUser({
+                              id: String(u.id),
+                              employeeId: String(u.employee_id || ''),
+                              fullName: String(u.full_name || ''),
+                              email: String(u.email || ''),
+                              phone: String(u.phone || ''),
+                              designation: String(u.designation || ''),
+                              branchId: String(u.branch_id || ''),
+                              departmentId: String(u.department_id || ''),
+                              accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
+                              newPassword: '',
+                            });
+                          }}
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Adjust
+                        </Button>
+                        {!isSelf && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
+                              className="rounded-xl flex-1"
+                              onClick={() =>
+                                act(async () => {
+                                  await apiFetch(`/api/admin/users/${u.id}`, {
+                                    method: 'PATCH',
+                                    body: JSON.stringify({
+                                      accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
+                                    }),
+                                    authMode: 'staff',
+                                  });
+                                }, `Account status updated for ${u.full_name}.`)
+                              }
+                            >
+                              {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              className="rounded-xl"
+                              title="Delete employee account"
+                              onClick={() => {
+                                if (!window.confirm(`Delete employee account ${u.full_name} (${u.email})?`)) return;
+                                act(async () => {
+                                  await apiFetch(`/api/admin/users/${u.id}`, {
+                                    method: 'DELETE',
+                                    authMode: 'staff',
+                                  });
+                                  if (editUser?.id === String(u.id)) setEditUser(null);
+                                }, `Deleted employee account ${u.full_name}.`);
+                              }}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                {filteredUsers.length === 0 && (
+                  <div className="p-6 text-center text-xs text-[#65758A]">
+                    No employee accounts match your search/filter.
+                  </div>
+                )}
+              </div>
+
+              {/* Desktop / Tablet Table View */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-[#F6F9FD] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>
-                      <th className="px-4 py-3">Employee ID</th>
-                      <th className="px-4 py-3">Name &amp; Designation</th>
-                      <th className="px-4 py-3">Email</th>
-                      <th className="px-4 py-3">Department</th>
-                      <th className="px-4 py-3">Role</th>
-                      <th className="px-4 py-3">Branch</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Actions</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Employee ID</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Name</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Email</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Designation</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Department</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Branch</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap">Status</th>
+                      <th className="px-3.5 py-3 whitespace-nowrap text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3EAF2]">
@@ -796,9 +873,11 @@ export function AdminPage() {
                       const avatarClass = AVATAR_TONES[idx % AVATAR_TONES.length];
                       return (
                         <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/70 transition-colors">
-                          <td className="px-4 py-3.5 font-mono tabular-nums text-[#102C49]">{u.employee_id}</td>
-                          <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-2.5">
+                          <td className="px-3.5 py-3 font-mono tabular-nums text-[#102C49] whitespace-nowrap">
+                            {u.employee_id}
+                          </td>
+                          <td className="px-3.5 py-3 whitespace-nowrap">
+                            <div className="flex items-center gap-2">
                               <span
                                 className={cn(
                                   'w-7 h-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0',
@@ -807,24 +886,21 @@ export function AdminPage() {
                               >
                                 {getInitials(u.full_name)}
                               </span>
-                              <div>
-                                <div className="font-semibold text-[#142A43]">
-                                  {u.full_name}
-                                  {isSelf && (
-                                    <span className="ml-1.5 text-[10px] font-normal text-[#0B66E4]">(You)</span>
-                                  )}
-                                </div>
-                                {u.designation && (
-                                  <div className="text-[11px] text-[#65758A]">{u.designation}</div>
+                              <div className="font-semibold text-[#142A43]">
+                                {u.full_name}
+                                {isSelf && (
+                                  <span className="ml-1.5 text-[10px] font-normal text-[#0B66E4]">(You)</span>
                                 )}
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 text-[#65758A]">{u.email}</td>
-                          <td className="px-4 py-3.5 text-[#142A43]">{u.department_name || '\u2014'}</td>
-                          <td className="px-4 py-3.5 text-[#142A43]">{u.role_name}</td>
-                          <td className="px-4 py-3.5 text-[#65758A]">{u.branch_name || '\u2014'}</td>
-                          <td className="px-4 py-3.5">
+                          <td className="px-3.5 py-3 text-[#65758A] max-w-[200px] truncate">{u.email}</td>
+                          <td className="px-3.5 py-3 text-[#142A43] whitespace-nowrap">{u.designation || '\u2014'}</td>
+                          <td className="px-3.5 py-3 text-[#142A43] whitespace-nowrap">
+                            {u.department_name || '\u2014'}
+                          </td>
+                          <td className="px-3.5 py-3 text-[#65758A] whitespace-nowrap">{u.branch_name || '\u2014'}</td>
+                          <td className="px-3.5 py-3 whitespace-nowrap">
                             <span
                               className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                                 u.account_status === 'ACTIVE'
@@ -835,71 +911,72 @@ export function AdminPage() {
                               {u.account_status}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 flex flex-wrap gap-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              className="rounded-xl"
-                              onClick={() => {
-                                setShowEditPwd(false);
-                                setEditUser({
-                                  id: String(u.id),
-                                  employeeId: String(u.employee_id || ''),
-                                  fullName: String(u.full_name || ''),
-                                  email: String(u.email || ''),
-                                  phone: String(u.phone || ''),
-                                  designation: String(u.designation || ''),
-                                  roleId: String(u.role_id || ''),
-                                  branchId: String(u.branch_id || ''),
-                                  departmentId: String(u.department_id || ''),
-                                  accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
-                                  newPassword: '',
-                                });
-                              }}
-                            >
-                              <Pencil className="w-3 h-3" />
-                              Adjust
-                            </Button>
-                            {!isSelf && (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
-                                  className="rounded-xl"
-                                  onClick={() =>
-                                    act(async () => {
-                                      await apiFetch(`/api/admin/users/${u.id}`, {
-                                        method: 'PATCH',
-                                        body: JSON.stringify({
-                                          accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
-                                        }),
-                                        authMode: 'staff',
-                                      });
-                                    }, `Account status updated for ${u.full_name}.`)
-                                  }
-                                >
-                                  {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="danger"
-                                  className="rounded-xl"
-                                  title="Delete employee account"
-                                  onClick={() => {
-                                    if (!window.confirm(`Delete employee account ${u.full_name} (${u.email})?`)) return;
-                                    act(async () => {
-                                      await apiFetch(`/api/admin/users/${u.id}`, {
-                                        method: 'DELETE',
-                                        authMode: 'staff',
-                                      });
-                                      if (editUser?.id === String(u.id)) setEditUser(null);
-                                    }, `Deleted employee account ${u.full_name}.`);
-                                  }}
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </Button>
-                              </>
-                            )}
+                          <td className="px-3.5 py-3 whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5 flex-nowrap">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="rounded-xl whitespace-nowrap"
+                                onClick={() => {
+                                  setShowEditPwd(false);
+                                  setEditUser({
+                                    id: String(u.id),
+                                    employeeId: String(u.employee_id || ''),
+                                    fullName: String(u.full_name || ''),
+                                    email: String(u.email || ''),
+                                    phone: String(u.phone || ''),
+                                    designation: String(u.designation || ''),
+                                    branchId: String(u.branch_id || ''),
+                                    departmentId: String(u.department_id || ''),
+                                    accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
+                                    newPassword: '',
+                                  });
+                                }}
+                              >
+                                <Pencil className="w-3 h-3" />
+                                Adjust
+                              </Button>
+                              {!isSelf && (
+                                <>
+                                  <Button
+                                    size="sm"
+                                    variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
+                                    className="rounded-xl whitespace-nowrap"
+                                    onClick={() =>
+                                      act(async () => {
+                                        await apiFetch(`/api/admin/users/${u.id}`, {
+                                          method: 'PATCH',
+                                          body: JSON.stringify({
+                                            accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
+                                          }),
+                                          authMode: 'staff',
+                                        });
+                                      }, `Account status updated for ${u.full_name}.`)
+                                    }
+                                  >
+                                    {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="danger"
+                                    className="rounded-xl shrink-0"
+                                    title="Delete employee account"
+                                    onClick={() => {
+                                      if (!window.confirm(`Delete employee account ${u.full_name} (${u.email})?`)) return;
+                                      act(async () => {
+                                        await apiFetch(`/api/admin/users/${u.id}`, {
+                                          method: 'DELETE',
+                                          authMode: 'staff',
+                                        });
+                                        if (editUser?.id === String(u.id)) setEditUser(null);
+                                      }, `Deleted employee account ${u.full_name}.`);
+                                    }}
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
@@ -998,13 +1075,52 @@ export function AdminPage() {
               </div>
             </Card>
 
-            <Card className="overflow-hidden">
+            <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
               <div className="px-4 py-3 border-b border-[#E3EAF2] flex items-center justify-between">
                 <h3 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
                   All Tickets ({adminTickets.length})
                 </h3>
               </div>
-              <div className="overflow-x-auto">
+
+              <div className="md:hidden divide-y divide-[#E3EAF2]">
+                {adminTickets.map((t) => (
+                  <div key={t.id} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-[#102C49]">{t.ticket_number}</span>
+                      <span className="font-semibold text-[#0B66E4]">{t.status}</span>
+                    </div>
+                    <div className="font-semibold text-[#142A43]">{t.subject}</div>
+                    <div className="text-[#65758A]">
+                      {t.customer_name} ({t.customer_email})
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="font-mono text-[11px] text-[#65758A]">{formatIST(t.created_at)}</span>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        className="rounded-xl"
+                        onClick={() => {
+                          if (!window.confirm(`Delete ticket ${t.ticket_number} (${t.subject})?`)) return;
+                          act(async () => {
+                            await apiFetch(`/api/admin/tickets/${t.id}`, {
+                              method: 'DELETE',
+                              authMode: 'staff',
+                            });
+                          }, `Deleted ticket ${t.ticket_number}.`);
+                        }}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {adminTickets.length === 0 && (
+                  <div className="p-6 text-center text-xs text-[#65758A]">No tickets in database.</div>
+                )}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>

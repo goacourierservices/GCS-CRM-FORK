@@ -57,8 +57,8 @@ export function ProfilePage() {
               <div className="text-[#142A43] mt-0.5">{user?.email}</div>
             </div>
             <div>
-              <div className="text-xs text-[#65758A]">Role</div>
-              <div className="font-medium text-[#142A43] mt-0.5">{user?.roleName}</div>
+              <div className="text-xs text-[#65758A]">Designation</div>
+              <div className="font-medium text-[#142A43] mt-0.5">{user?.designation || '\u2014'}</div>
             </div>
             <div>
               <div className="text-xs text-[#65758A]">Branch</div>

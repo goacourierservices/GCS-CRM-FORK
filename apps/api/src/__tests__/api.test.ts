@@ -242,12 +242,7 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     expect(usersRes.status).toBe(200);
-    const { roles } = (await usersRes.json()) as {
-      roles: Array<{ id: string; code: string }>;
-    };
-    const execRoleId = roles.find((r) => r.code === 'SUPPORT_EXECUTIVE')!.id;
-
-    // 1. Create a real employee account
+    // 1. Create a real employee account (without passing roleId)
     const createRes = await app.request('/api/admin/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
@@ -258,7 +253,6 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
         phone: '+919822998877',
         designation: 'Desk Lead',
         password: 'InitialPassword@2026',
-        roleId: execRoleId,
       }),
     });
     expect(createRes.status).toBe(201);

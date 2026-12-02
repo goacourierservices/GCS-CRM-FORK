@@ -74,7 +74,7 @@ adminRoutes.post('/users', requirePermission(PERMISSIONS.ADMIN_USERS), async (c)
     email: z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+$/, 'Valid login email is required.'),
     phone: z.string().trim().max(30).optional().nullable(),
     password: z.string().min(8).max(128),
-    roleId: z.string().uuid(),
+    roleId: z.string().uuid().optional().nullable(),
     branchId: z.string().uuid().optional().nullable(),
     departmentId: z.string().uuid().optional().nullable(),
     designation: z.string().trim().max(100).optional().nullable(),
@@ -82,6 +82,17 @@ adminRoutes.post('/users', requirePermission(PERMISSIONS.ADMIN_USERS), async (c)
   const parsed = schema.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) {
     return c.json({ error: parsed.error.issues[0]?.message || 'Invalid employee details.' }, 400);
+  }
+
+  let effectiveRoleId = parsed.data.roleId ?? null;
+  if (!effectiveRoleId) {
+    const defaultRole = await db.queryOne<{ id: string }>(
+      `SELECT id FROM roles WHERE code = 'SUPPORT_EXECUTIVE' LIMIT 1`
+    );
+    effectiveRoleId = defaultRole?.id ?? null;
+  }
+  if (!effectiveRoleId) {
+    return c.json({ error: 'Default employee role configuration is missing.' }, 500);
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -97,7 +108,7 @@ adminRoutes.post('/users', requirePermission(PERMISSIONS.ADMIN_USERS), async (c)
         parsed.data.email,
         parsed.data.phone ?? null,
         passwordHash,
-        parsed.data.roleId,
+        effectiveRoleId,
         parsed.data.branchId ?? null,
         parsed.data.departmentId ?? null,
         parsed.data.designation ?? null,
