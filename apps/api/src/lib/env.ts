@@ -2,30 +2,128 @@ export interface AppEnv {
   APP_URL: string;
   APP_ENV: string;
   APP_TIMEZONE: string;
+  APP_PORT: number;
   DATABASE_URL?: string;
+  PGLITE_DIR?: string;
+  UPLOADS_DIR?: string;
+  SEED_DEMO_DATA?: string;
+  CORS_ORIGIN?: string;
   JWT_SECRET: string;
   ATTACHMENT_SIGNING_SECRET: string;
   EMAIL_SERVICE_URL?: string;
   EMAIL_SERVICE_SECRET?: string;
+  GMAIL_SMTP_HOST: string;
+  GMAIL_SMTP_PORT: number;
+  GMAIL_SMTP_USER?: string;
+  GMAIL_SMTP_APP_PASSWORD?: string;
   GCS_SUPPORT_EMAIL: string;
+  GCS_SUPPORT_EMAIL_EXPLICIT?: boolean;
+  GCS_SUPPORT_PHONE?: string;
   GCS_MANAGEMENT_EMAIL: string;
+  GCS_MANAGEMENT_EMAIL_EXPLICIT?: boolean;
+  HAS_EXPLICIT_JWT_SECRET?: boolean;
+  HAS_EXPLICIT_ATTACHMENT_SECRET?: boolean;
 }
 
-export function getEnvDefaults(raw?: Partial<AppEnv>): AppEnv {
+export type AppEnvInput = Partial<{
+  [K in keyof AppEnv]: AppEnv[K] | string;
+}>;
+
+let ephemeralJwtSecret: string | undefined;
+let ephemeralAttachmentSecret: string | undefined;
+
+function generateEphemeralHexSecret(): string {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function getEphemeralJwtSecret(): string {
+  if (!ephemeralJwtSecret) {
+    ephemeralJwtSecret = generateEphemeralHexSecret();
+  }
+  return ephemeralJwtSecret;
+}
+
+function getEphemeralAttachmentSecret(): string {
+  if (!ephemeralAttachmentSecret) {
+    ephemeralAttachmentSecret = generateEphemeralHexSecret();
+  }
+  return ephemeralAttachmentSecret;
+}
+
+function readProcEnv(): Record<string, string | undefined> {
+  return typeof process !== 'undefined' && process.env ? process.env : {};
+}
+
+function parsePort(value: unknown, fallback: number): number {
+  const n = typeof value === 'number' ? value : Number(String(value ?? '').trim());
+  return Number.isInteger(n) && n >= 1 && n <= 65535 ? n : fallback;
+}
+
+function nonEmpty(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
+  const proc = readProcEnv();
+  const appEnv = nonEmpty(raw?.APP_ENV) || nonEmpty(proc.APP_ENV) || 'development';
+  const isProd = appEnv === 'production';
+
+  const explicitJwt = nonEmpty(raw?.JWT_SECRET) || nonEmpty(proc.JWT_SECRET);
+  const explicitAttachment =
+    nonEmpty(raw?.ATTACHMENT_SIGNING_SECRET) || nonEmpty(proc.ATTACHMENT_SIGNING_SECRET);
+
+  const rawAppUrl =
+    nonEmpty(raw?.APP_URL) ||
+    nonEmpty(proc.APP_URL) ||
+    nonEmpty(proc.API_URL) ||
+    'http://localhost:3000';
+
+  const explicitSupportEmail =
+    nonEmpty(raw?.GCS_SUPPORT_EMAIL) || nonEmpty(proc.GCS_SUPPORT_EMAIL);
+  const explicitManagementEmail =
+    nonEmpty(raw?.GCS_MANAGEMENT_EMAIL) || nonEmpty(proc.GCS_MANAGEMENT_EMAIL);
+
   return {
-    APP_URL: raw?.APP_URL || process.env.APP_URL || 'http://localhost:5173',
-    APP_ENV: raw?.APP_ENV || process.env.APP_ENV || 'development',
-    APP_TIMEZONE: raw?.APP_TIMEZONE || process.env.APP_TIMEZONE || 'Asia/Kolkata',
-    DATABASE_URL: raw?.DATABASE_URL || process.env.DATABASE_URL || undefined,
-    JWT_SECRET: raw?.JWT_SECRET || process.env.JWT_SECRET || 'dev-only-jwt-secret-change-in-production-32chars',
+    APP_URL: rawAppUrl.replace(/\/$/, ''),
+    APP_ENV: appEnv,
+    APP_TIMEZONE: nonEmpty(raw?.APP_TIMEZONE) || nonEmpty(proc.APP_TIMEZONE) || 'Asia/Kolkata',
+    APP_PORT: parsePort(raw?.APP_PORT ?? proc.APP_PORT, 3000),
+    DATABASE_URL: nonEmpty(raw?.DATABASE_URL) || nonEmpty(proc.DATABASE_URL),
+    PGLITE_DIR: nonEmpty(raw?.PGLITE_DIR) || nonEmpty(proc.PGLITE_DIR),
+    UPLOADS_DIR: nonEmpty(raw?.UPLOADS_DIR) || nonEmpty(proc.UPLOADS_DIR),
+    SEED_DEMO_DATA: nonEmpty(raw?.SEED_DEMO_DATA) || nonEmpty(proc.SEED_DEMO_DATA),
+    CORS_ORIGIN: nonEmpty(raw?.CORS_ORIGIN) || nonEmpty(proc.CORS_ORIGIN),
+    JWT_SECRET:
+      explicitJwt ||
+      (isProd
+        ? getEphemeralJwtSecret()
+        : 'dev-only-jwt-secret-change-in-production-32chars'),
     ATTACHMENT_SIGNING_SECRET:
-      raw?.ATTACHMENT_SIGNING_SECRET ||
-      process.env.ATTACHMENT_SIGNING_SECRET ||
-      'dev-only-attachment-secret-change-in-prod-32c',
-    EMAIL_SERVICE_URL: raw?.EMAIL_SERVICE_URL || process.env.EMAIL_SERVICE_URL || undefined,
-    EMAIL_SERVICE_SECRET: raw?.EMAIL_SERVICE_SECRET || process.env.EMAIL_SERVICE_SECRET || 'dev-email-service-secret',
-    GCS_SUPPORT_EMAIL: raw?.GCS_SUPPORT_EMAIL || process.env.GCS_SUPPORT_EMAIL || 'support@goacourierservices.com',
-    GCS_MANAGEMENT_EMAIL:
-      raw?.GCS_MANAGEMENT_EMAIL || process.env.GCS_MANAGEMENT_EMAIL || 'management@goacourierservices.com',
+      explicitAttachment ||
+      (isProd
+        ? getEphemeralAttachmentSecret()
+        : 'dev-only-attachment-secret-change-in-prod-32c'),
+    EMAIL_SERVICE_URL: nonEmpty(raw?.EMAIL_SERVICE_URL) || nonEmpty(proc.EMAIL_SERVICE_URL),
+    EMAIL_SERVICE_SECRET:
+      nonEmpty(raw?.EMAIL_SERVICE_SECRET) ||
+      nonEmpty(proc.EMAIL_SERVICE_SECRET) ||
+      'dev-email-service-secret',
+    GMAIL_SMTP_HOST:
+      nonEmpty(raw?.GMAIL_SMTP_HOST) || nonEmpty(proc.GMAIL_SMTP_HOST) || 'smtp.gmail.com',
+    GMAIL_SMTP_PORT: parsePort(raw?.GMAIL_SMTP_PORT ?? proc.GMAIL_SMTP_PORT, 587),
+    GMAIL_SMTP_USER: nonEmpty(raw?.GMAIL_SMTP_USER) || nonEmpty(proc.GMAIL_SMTP_USER),
+    GMAIL_SMTP_APP_PASSWORD:
+      nonEmpty(raw?.GMAIL_SMTP_APP_PASSWORD) || nonEmpty(proc.GMAIL_SMTP_APP_PASSWORD),
+    GCS_SUPPORT_EMAIL: explicitSupportEmail || 'support@goacourierservices.com',
+    GCS_SUPPORT_EMAIL_EXPLICIT: Boolean(explicitSupportEmail),
+    GCS_SUPPORT_PHONE: nonEmpty(raw?.GCS_SUPPORT_PHONE) || nonEmpty(proc.GCS_SUPPORT_PHONE),
+    GCS_MANAGEMENT_EMAIL: explicitManagementEmail || 'management@goacourierservices.com',
+    GCS_MANAGEMENT_EMAIL_EXPLICIT: Boolean(explicitManagementEmail),
+    HAS_EXPLICIT_JWT_SECRET: Boolean(explicitJwt),
+    HAS_EXPLICIT_ATTACHMENT_SECRET: Boolean(explicitAttachment),
   };
 }

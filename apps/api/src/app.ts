@@ -24,7 +24,55 @@ export function createApiApp(options: CreateAppOptions) {
   const sharedLimiter = options.rateLimiter ?? new RateLimiter();
 
   app.use('*', cors({
-    origin: (origin) => origin || '*',
+    origin: (origin, c) => {
+      const env = options.getEnv(c.env);
+      const allowedList = (env.CORS_ORIGIN || '')
+        .split(',')
+        .map((s) => s.trim().replace(/\/$/, ''))
+        .filter(Boolean);
+
+      let appOrigin: string | null = null;
+      try {
+        appOrigin = new URL(env.APP_URL).origin;
+      } catch {
+        appOrigin = null;
+      }
+
+      const requestHost = (c.req.header('x-forwarded-host') || c.req.header('host') || '')
+        .split(',')[0]
+        ?.trim();
+      const requestProto =
+        c.req.header('x-forwarded-proto')?.split(',')[0]?.trim() ||
+        (env.APP_URL.startsWith('https://') ? 'https' : 'http');
+      const requestOrigin = requestHost ? `${requestProto}://${requestHost}` : null;
+
+      if (!origin) {
+        return appOrigin || requestOrigin || null;
+      }
+
+      const cleanOrigin = origin.replace(/\/$/, '');
+      let originHost: string | null = null;
+      try {
+        originHost = new URL(cleanOrigin).host;
+      } catch {
+        return null;
+      }
+
+      const matchesSelf =
+        cleanOrigin === appOrigin ||
+        cleanOrigin === requestOrigin ||
+        Boolean(requestHost && originHost === requestHost);
+
+      if (allowedList.length > 0) {
+        return allowedList.includes(cleanOrigin) || matchesSelf ? origin : null;
+      }
+
+      if (env.APP_ENV === 'production') {
+        return matchesSelf ? origin : null;
+      }
+
+      return origin;
+    },
     allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
@@ -46,7 +94,9 @@ export function createApiApp(options: CreateAppOptions) {
     await next();
 
     c.header('X-Content-Type-Options', 'nosniff');
-    c.header('X-Frame-Options', 'DENY');
+    if (c.req.path.startsWith('/api/')) {
+      c.header('X-Frame-Options', 'DENY');
+    }
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
   });
 
@@ -57,9 +107,21 @@ export function createApiApp(options: CreateAppOptions) {
   });
 
   app.get('/api/health', async (c) => {
+    const env = c.get('env');
     try {
       await c.get('db').queryOne('SELECT 1 AS ok');
-      return c.json({ status: 'ok', service: 'gcs-helpdesk-api', timezone: c.get('env').APP_TIMEZONE });
+      return c.json({
+        status: 'ok',
+        service: 'gcs-helpdesk-api',
+        env: env.APP_ENV,
+        timezone: env.APP_TIMEZONE,
+        database: env.DATABASE_URL ? 'postgresql' : 'embedded-pglite',
+        email: env.EMAIL_SERVICE_URL
+          ? 'email-service-http'
+          : env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD
+            ? 'gmail-smtp-direct'
+            : 'local-audit-log',
+      });
     } catch {
       return c.json({ status: 'degraded', error: 'Database unavailable' }, 503);
     }

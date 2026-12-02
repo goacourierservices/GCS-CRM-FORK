@@ -92,16 +92,20 @@ export function AdminPage() {
     <StaffLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#0f2942]">System Administration</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-bold text-[#102C49] font-display tracking-tight">System Administration</h1>
+          <p className="text-sm text-[#65758A] mt-0.5">
             Manage employee accounts, branches, categories, SLAs, holidays, email templates, and audit logs.
           </p>
         </div>
 
-        {msg && <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">{msg}</div>}
-        {err && <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">{err}</div>}
+        {msg && (
+          <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-sm text-[#0E6E4A]">{msg}</div>
+        )}
+        {err && (
+          <div className="rounded-lg bg-[#FDECEF] border border-[#F6C4CC] p-3 text-sm text-[#9E1724]">{err}</div>
+        )}
 
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#E3EAF2] w-fit">
           {[
             { id: 'users', label: 'Users & Roles' },
             { id: 'org', label: 'Branches, Categories & Partners' },
@@ -111,9 +115,12 @@ export function AdminPage() {
           ].map((t) => (
             <button
               key={t.id}
+              type="button"
               onClick={() => setTab(t.id as typeof tab)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
-                tab === t.id ? 'bg-[#0f2942] text-white' : 'bg-white border border-slate-200 text-slate-700'
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                tab === t.id
+                  ? 'bg-[#102C49] text-white'
+                  : 'text-[#65758A] hover:bg-[#F5F8FC] hover:text-[#102C49]'
               }`}
             >
               {t.label}
@@ -123,9 +130,10 @@ export function AdminPage() {
 
         {tab === 'users' && (
           <div className="space-y-5">
-            <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-sm text-[#0f2942] flex items-center gap-1.5">
-                <UserPlus className="w-4 h-4" /> Create Employee Account
+            <Card className="p-5 space-y-4">
+              <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#1675D1]" />
+                <span>Create Employee Account</span>
               </h2>
               <form
                 className="grid sm:grid-cols-3 gap-3"
@@ -152,92 +160,131 @@ export function AdminPage() {
                   }, 'Employee account created.');
                 }}
               >
-                <Input required value={newEmpId} onChange={(e) => setNewEmpId(e.target.value)} placeholder="Employee ID (GCS-EXE-009)" />
-                <Input required value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Full Name" />
-                <Input type="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="Email" />
-                <Input type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Initial Password (min 8)" />
+                <Input
+                  required
+                  value={newEmpId}
+                  onChange={(e) => setNewEmpId(e.target.value)}
+                  placeholder="Employee ID (GCS-EXE-009)"
+                />
+                <Input
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Full Name"
+                />
+                <Input
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="Email"
+                />
+                <Input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Initial Password (min 8)"
+                />
                 <Select required value={newRoleId} onChange={(e) => setNewRoleId(e.target.value)}>
                   {roles.map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
                   ))}
                 </Select>
                 <Select value={newBranchId} onChange={(e) => setNewBranchId(e.target.value)}>
                   <option value="">All / No Specific Branch</option>
                   {cfg?.branches.map((b) => (
-                    <option key={b.id} value={b.id}>{b.name}</option>
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
                   ))}
                 </Select>
                 <Select value={newDeptId} onChange={(e) => setNewDeptId(e.target.value)}>
                   <option value="">Department (Optional)</option>
                   {cfg?.departments.map((d) => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
                   ))}
                 </Select>
-                <Button type="submit" size="sm">Create Employee</Button>
+                <div>
+                  <Button type="submit" size="md">
+                    Create Employee
+                  </Button>
+                </div>
               </form>
             </Card>
 
-            <Card className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th className="p-3">Employee ID</th>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Email</th>
-                    <th className="p-3">Role</th>
-                    <th className="p-3">Branch</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {users.map((u) => (
-                    <tr key={String(u.id)}>
-                      <td className="p-3 font-mono">{u.employee_id}</td>
-                      <td className="p-3 font-semibold">{u.full_name}</td>
-                      <td className="p-3">{u.email}</td>
-                      <td className="p-3">{u.role_name}</td>
-                      <td className="p-3">{u.branch_name || '—'}</td>
-                      <td className="p-3">
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-semibold ${
-                            u.account_status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
-                          }`}
-                        >
-                          {u.account_status}
-                        </span>
-                      </td>
-                      <td className="p-3 flex gap-2">
-                        <Button
-                          size="sm"
-                          variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
-                          onClick={() =>
-                            act(async () => {
-                              await apiFetch(`/api/admin/users/${u.id}`, {
-                                method: 'PATCH',
-                                body: JSON.stringify({
-                                  accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
-                                }),
-                                authMode: 'staff',
-                              });
-                            }, `Account status updated for ${u.full_name}.`)
-                          }
-                        >
-                          {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
-                        </Button>
-                      </td>
+            <Card className="overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
+                    <tr>
+                      <th className="p-3">Employee ID</th>
+                      <th className="p-3">Name</th>
+                      <th className="p-3">Email</th>
+                      <th className="p-3">Role</th>
+                      <th className="p-3">Branch</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#E3EAF2]">
+                    {users.map((u) => (
+                      <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/60">
+                        <td className="p-3 font-mono tabular-nums text-[#102C49]">{u.employee_id}</td>
+                        <td className="p-3 font-semibold text-[#142A43]">{u.full_name}</td>
+                        <td className="p-3 text-[#65758A]">{u.email}</td>
+                        <td className="p-3 text-[#142A43]">{u.role_name}</td>
+                        <td className="p-3 text-[#65758A]">{u.branch_name || '\u2014'}</td>
+                        <td className="p-3">
+                          <span
+                            className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                              u.account_status === 'ACTIVE'
+                                ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
+                                : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
+                            }`}
+                          >
+                            {u.account_status}
+                          </span>
+                        </td>
+                        <td className="p-3 flex gap-2">
+                          <Button
+                            size="sm"
+                            variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
+                            onClick={() =>
+                              act(async () => {
+                                await apiFetch(`/api/admin/users/${u.id}`, {
+                                  method: 'PATCH',
+                                  body: JSON.stringify({
+                                    accountStatus: u.account_status === 'ACTIVE' ? 'DEACTIVATED' : 'ACTIVE',
+                                  }),
+                                  authMode: 'staff',
+                                });
+                              }, `Account status updated for ${u.full_name}.`)
+                            }
+                          >
+                            {u.account_status === 'ACTIVE' ? 'Deactivate' : 'Reactivate'}
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Card>
           </div>
         )}
 
         {tab === 'org' && cfg && (
           <div className="grid md:grid-cols-2 gap-5">
-            <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-sm text-[#0f2942]">Branches ({cfg.branches.length})</h2>
+            <Card className="p-5 space-y-4">
+              <h2 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
+                Branches ({cfg.branches.length})
+              </h2>
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
@@ -253,21 +300,37 @@ export function AdminPage() {
                   }, 'Branch added.');
                 }}
               >
-                <Input required value={branchCode} onChange={(e) => setBranchCode(e.target.value)} placeholder="Code (GOA-PNJ)" className="w-32" />
-                <Input required value={branchName} onChange={(e) => setBranchName(e.target.value)} placeholder="Branch Name" />
-                <Button type="submit" size="sm">Add</Button>
+                <Input
+                  required
+                  value={branchCode}
+                  onChange={(e) => setBranchCode(e.target.value)}
+                  placeholder="Code (GOA-PNJ)"
+                  className="w-36"
+                />
+                <Input
+                  required
+                  value={branchName}
+                  onChange={(e) => setBranchName(e.target.value)}
+                  placeholder="Branch Name"
+                />
+                <Button type="submit" size="sm">
+                  Add
+                </Button>
               </form>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="divide-y divide-[#E3EAF2] border-t border-[#E3EAF2] text-xs">
                 {cfg.branches.map((b) => (
-                  <span key={b.id} className="rounded bg-slate-100 px-2.5 py-1 text-xs font-medium">
-                    {b.name} ({b.code})
-                  </span>
+                  <div key={b.id} className="py-2 flex items-center justify-between">
+                    <span className="font-semibold text-[#142A43]">{b.name}</span>
+                    <span className="font-mono text-[#65758A]">{b.code}</span>
+                  </div>
                 ))}
               </div>
             </Card>
 
-            <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-sm text-[#0f2942]">Complaint Categories ({cfg.categories.length})</h2>
+            <Card className="p-5 space-y-4">
+              <h2 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
+                Complaint Categories ({cfg.categories.length})
+              </h2>
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
@@ -282,14 +345,21 @@ export function AdminPage() {
                   }, 'Category added.');
                 }}
               >
-                <Input required value={catName} onChange={(e) => setCatName(e.target.value)} placeholder="New Category Name" />
-                <Button type="submit" size="sm">Add</Button>
+                <Input
+                  required
+                  value={catName}
+                  onChange={(e) => setCatName(e.target.value)}
+                  placeholder="New Category Name"
+                />
+                <Button type="submit" size="sm">
+                  Add
+                </Button>
               </form>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="divide-y divide-[#E3EAF2] border-t border-[#E3EAF2] text-xs">
                 {cfg.categories.map((c) => (
-                  <span key={c.id} className="rounded bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-medium">
+                  <div key={c.id} className="py-2 font-medium text-[#142A43]">
                     {c.name}
-                  </span>
+                  </div>
                 ))}
               </div>
             </Card>
@@ -299,21 +369,21 @@ export function AdminPage() {
         {tab === 'sla' && cfg && (
           <div className="grid md:grid-cols-2 gap-5">
             <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-sm text-[#0f2942]">SLA Policies (Working Minutes)</h2>
-              <div className="space-y-2 text-xs">
+              <h2 className="font-bold text-sm text-[#102C49] font-display">SLA Policies (Working Minutes)</h2>
+              <div className="divide-y divide-[#E3EAF2] text-xs tabular-nums">
                 {cfg.slaPolicies.map((s) => (
-                  <div key={s.priority} className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <strong>{s.priority}</strong>
-                    <span>
-                      First Response: {s.first_response_minutes}m &bull; Investigation: {s.investigation_review_minutes}m
+                  <div key={s.priority} className="flex items-center justify-between py-2.5">
+                    <strong className="text-[#102C49]">{s.priority}</strong>
+                    <span className="font-mono text-[#65758A]">
+                      First Response: {s.first_response_minutes}m &middot; Investigation: {s.investigation_review_minutes}m
                     </span>
                   </div>
                 ))}
               </div>
             </Card>
 
-            <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-sm text-[#0f2942]">Holiday Calendar</h2>
+            <Card className="p-5 space-y-4">
+              <h2 className="font-bold text-sm text-[#102C49] font-display">Holiday Calendar</h2>
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
@@ -329,21 +399,37 @@ export function AdminPage() {
                   }, 'Holiday added.');
                 }}
               >
-                <Input type="date" required value={holidayDate} onChange={(e) => setHolidayDate(e.target.value)} className="w-40" />
-                <Input required value={holidayName} onChange={(e) => setHolidayName(e.target.value)} placeholder="Holiday Name" />
-                <Button type="submit" size="sm">Add</Button>
+                <Input
+                  type="date"
+                  required
+                  value={holidayDate}
+                  onChange={(e) => setHolidayDate(e.target.value)}
+                  className="w-40"
+                />
+                <Input
+                  required
+                  value={holidayName}
+                  onChange={(e) => setHolidayName(e.target.value)}
+                  placeholder="Holiday Name"
+                />
+                <Button type="submit" size="sm">
+                  Add
+                </Button>
               </form>
-              <div className="space-y-1 text-xs">
+              <div className="divide-y divide-[#E3EAF2] text-xs tabular-nums">
                 {cfg.holidays.map((h) => (
-                  <div key={h.id} className="flex justify-between py-1 border-b border-slate-100">
-                    <span><strong>{h.holiday_date}</strong> — {h.name}</span>
+                  <div key={h.id} className="flex justify-between py-2">
+                    <span className="text-[#142A43]">
+                      <strong className="font-mono text-[#102C49]">{h.holiday_date}</strong> &mdash; {h.name}
+                    </span>
                     <button
+                      type="button"
                       onClick={() =>
                         act(async () => {
                           await apiFetch(`/api/admin/holidays/${h.id}`, { method: 'DELETE', authMode: 'staff' });
                         }, 'Holiday removed.')
                       }
-                      className="text-red-600 hover:underline cursor-pointer"
+                      className="text-[#C8202F] font-semibold hover:underline cursor-pointer"
                     >
                       Remove
                     </button>
@@ -356,9 +442,11 @@ export function AdminPage() {
 
         {tab === 'emails' && (
           <div className="space-y-5">
-            <Card className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-sm text-[#0f2942]">Email Notification Queue &amp; Delivery Logs</h2>
+            <Card className="p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold text-sm text-[#102C49] font-display">
+                  Email Notification Queue &amp; Delivery Logs
+                </h2>
                 <Button
                   size="sm"
                   variant="outline"
@@ -373,27 +461,29 @@ export function AdminPage() {
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>
-                      <th className="p-2.5">Ticket</th>
-                      <th className="p-2.5">Event</th>
-                      <th className="p-2.5">Recipient</th>
-                      <th className="p-2.5">Status</th>
-                      <th className="p-2.5">Attempts</th>
-                      <th className="p-2.5">Created</th>
-                      <th className="p-2.5">Action</th>
+                      <th className="p-3">Ticket</th>
+                      <th className="p-3">Event</th>
+                      <th className="p-3">Recipient</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3 text-right">Attempts</th>
+                      <th className="p-3">Created</th>
+                      <th className="p-3">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                     {notifications.map((n) => (
-                      <tr key={String(n.id)}>
-                        <td className="p-2.5 font-mono">{n.ticket_number || '—'}</td>
-                        <td className="p-2.5">{n.event_type}</td>
-                        <td className="p-2.5">{n.recipient_email}</td>
-                        <td className="p-2.5 font-semibold">{n.status}</td>
-                        <td className="p-2.5">{n.attempt_count}</td>
-                        <td className="p-2.5">{formatIST(String(n.created_at))}</td>
-                        <td className="p-2.5">
+                      <tr key={String(n.id)} className="hover:bg-[#F5F8FC]/60">
+                        <td className="p-3 font-mono text-[#102C49]">{n.ticket_number || '\u2014'}</td>
+                        <td className="p-3 text-[#142A43]">{n.event_type}</td>
+                        <td className="p-3 text-[#65758A]">{n.recipient_email}</td>
+                        <td className="p-3 font-semibold text-[#102C49]">{n.status}</td>
+                        <td className="p-3 text-right font-mono">{n.attempt_count}</td>
+                        <td className="p-3 font-mono text-[#65758A] whitespace-nowrap">
+                          {formatIST(String(n.created_at))}
+                        </td>
+                        <td className="p-3">
                           <Button
                             size="sm"
                             variant="outline"
@@ -417,19 +507,23 @@ export function AdminPage() {
             </Card>
 
             {cfg && (
-              <Card className="p-5 space-y-3">
-                <h2 className="font-semibold text-sm text-[#0f2942]">Editable Email Templates</h2>
+              <Card className="p-5 space-y-4">
+                <h2 className="font-bold text-sm text-[#102C49] font-display">Editable Email Templates</h2>
                 <div className="space-y-3">
                   {cfg.emailTemplates.slice(0, 4).map((tpl) => (
-                    <TemplateEditor key={tpl.key} tpl={tpl} onSave={(sub, body) =>
-                      act(async () => {
-                        await apiFetch(`/api/admin/email-templates/${tpl.key}`, {
-                          method: 'PUT',
-                          body: JSON.stringify({ subjectTemplate: sub, bodyTemplate: body }),
-                          authMode: 'staff',
-                        });
-                      }, `Template ${tpl.name} saved.`)
-                    } />
+                    <TemplateEditor
+                      key={tpl.key}
+                      tpl={tpl}
+                      onSave={(sub, body) =>
+                        act(async () => {
+                          await apiFetch(`/api/admin/email-templates/${tpl.key}`, {
+                            method: 'PUT',
+                            body: JSON.stringify({ subjectTemplate: sub, bodyTemplate: body }),
+                            authMode: 'staff',
+                          });
+                        }, `Template ${tpl.name} saved.`)
+                      }
+                    />
                   ))}
                 </div>
               </Card>
@@ -438,29 +532,34 @@ export function AdminPage() {
         )}
 
         {tab === 'audit' && (
-          <Card className="p-5 space-y-3">
-            <h2 className="font-semibold text-sm text-[#0f2942] flex items-center gap-1.5">
-              <ShieldAlert className="w-4 h-4" /> Security &amp; Activity Audit Logs
+          <Card className="p-5 space-y-4">
+            <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#1675D1]" />
+              <span>Security &amp; Activity Audit Logs</span>
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                   <tr>
-                    <th className="p-2.5">Time (IST)</th>
-                    <th className="p-2.5">Actor</th>
-                    <th className="p-2.5">Action</th>
-                    <th className="p-2.5">Entity</th>
-                    <th className="p-2.5">IP</th>
+                    <th className="p-3">Time (IST)</th>
+                    <th className="p-3">Actor</th>
+                    <th className="p-3">Action</th>
+                    <th className="p-3">Entity</th>
+                    <th className="p-3">IP</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                   {auditLogs.map((l) => (
-                    <tr key={String(l.id)}>
-                      <td className="p-2.5 whitespace-nowrap">{formatIST(String(l.created_at))}</td>
-                      <td className="p-2.5">{String(l.actor_name || l.actor_type)}</td>
-                      <td className="p-2.5 font-mono font-semibold text-[#0f2942]">{String(l.action)}</td>
-                      <td className="p-2.5">{String(l.entity_type)} ({String(l.entity_id || '—')})</td>
-                      <td className="p-2.5 font-mono">{String(l.ip_address || '—')}</td>
+                    <tr key={String(l.id)} className="hover:bg-[#F5F8FC]/60">
+                      <td className="p-3 font-mono text-[#65758A] whitespace-nowrap">
+                        {formatIST(String(l.created_at))}
+                      </td>
+                      <td className="p-3 text-[#142A43]">{String(l.actor_name || l.actor_type)}</td>
+                      <td className="p-3 font-mono font-semibold text-[#102C49]">{String(l.action)}</td>
+                      <td className="p-3 text-[#65758A]">
+                        {String(l.entity_type)} ({String(l.entity_id || '\u2014')})
+                      </td>
+                      <td className="p-3 font-mono text-[#65758A]">{String(l.ip_address || '\u2014')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -483,8 +582,10 @@ function TemplateEditor({
   const [subject, setSubject] = useState(tpl.subject_template);
   const [body, setBody] = useState(tpl.body_template);
   return (
-    <div className="rounded-lg border border-slate-200 p-3 space-y-2 text-xs">
-      <div className="font-semibold text-[#0f2942]">{tpl.name} ({tpl.key})</div>
+    <div className="rounded-lg border border-[#E3EAF2] bg-[#F5F8FC]/40 p-4 space-y-2.5 text-xs">
+      <div className="font-bold text-[#102C49]">
+        {tpl.name} <span className="font-mono font-normal text-[#65758A]">({tpl.key})</span>
+      </div>
       <Input value={subject} onChange={(e) => setSubject(e.target.value)} />
       <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
       <Button size="sm" variant="outline" onClick={() => onSave(subject, body)}>

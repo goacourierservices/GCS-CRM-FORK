@@ -1,68 +1,167 @@
-import { mkdirSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { exec } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
 import { createApiApp } from './app.js';
 import { PGliteAdapter } from './db/pgliteAdapter.js';
 import { PgAdapter } from './db/pgAdapter.js';
 import { runMigrations } from './db/migrate.js';
 import { getEnvDefaults } from './lib/env.js';
+import { loadEnvFiles } from './lib/loadEnv.js';
 import { LocalFileStorage } from './lib/storage.js';
 import { runSlaAndLifecycleSweep } from './services/slaService.js';
 import { processDueNotifications } from './services/notificationService.js';
 import type { DbClient } from './db/types.js';
 import { seedDemoData } from './db/seedDemo.js';
 
+const execAsync = promisify(exec);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, '../../..');
+const loadedEnvFiles = loadEnvFiles(ROOT_DIR);
 const env = getEnvDefaults();
 
-async function initDb(): Promise<DbClient> {
-  if (env.DATABASE_URL) {
-    console.log('[GCS API] Connecting to PostgreSQL via DATABASE_URL...');
-    const pg = new PgAdapter(env.DATABASE_URL);
-    await runMigrations(pg);
-    return pg;
+function shouldSeedDemo(): boolean {
+  if (env.SEED_DEMO_DATA !== undefined) {
+    return env.SEED_DEMO_DATA.toLowerCase() === 'true';
   }
-
-  const pgliteDir = resolve(ROOT_DIR, 'data/pglite');
-  mkdirSync(pgliteDir, { recursive: true });
-  console.log(`[GCS API] Starting embedded PostgreSQL (PGlite) at ${pgliteDir}...`);
-  const pglite = await PGliteAdapter.create(pgliteDir);
-  await runMigrations(pglite);
-  return pglite;
+  return env.APP_ENV === 'development';
 }
 
-async function main() {
-  const db = await initDb();
-  if (env.APP_ENV === 'development') {
-    await seedDemoData(db);
+async function initDb(): Promise<DbClient> {
+  let db: DbClient;
+  if (env.DATABASE_URL) {
+    try {
+      console.log('[GCS API] Connecting to PostgreSQL via DATABASE_URL...');
+      const pg = new PgAdapter(env.DATABASE_URL);
+      await runMigrations(pg);
+      db = pg;
+      if (shouldSeedDemo()) {
+        await seedDemoData(db);
+      }
+      return db;
+    } catch (err) {
+      console.warn(
+        '[GCS API] External PostgreSQL unavailable — falling back to embedded PGlite:',
+        err instanceof Error ? err.message : err
+      );
+    }
   }
 
-  const uploadsDir = resolve(ROOT_DIR, 'data/uploads');
+  try {
+    const pgliteDir = env.PGLITE_DIR ? resolve(ROOT_DIR, env.PGLITE_DIR) : resolve(ROOT_DIR, 'data/pglite');
+    mkdirSync(pgliteDir, { recursive: true });
+    console.log(`[GCS API] Starting embedded PostgreSQL (PGlite) at ${pgliteDir}...`);
+    const pglite = await PGliteAdapter.create(pgliteDir);
+    await runMigrations(pglite);
+    db = pglite;
+  } catch (err) {
+    console.warn(
+      '[GCS API] Disk PGlite failed — falling back to in-memory PGlite:',
+      err instanceof Error ? err.message : err
+    );
+    const pglite = await PGliteAdapter.create();
+    await runMigrations(pglite);
+    db = pglite;
+  }
+
+  if (shouldSeedDemo()) {
+    await seedDemoData(db);
+  }
+  return db;
+}
+
+async function ensureWebDist(indexHtmlPath: string): Promise<void> {
+  if (existsSync(indexHtmlPath)) return;
+  console.log('[GCS Web] Building frontend bundle...');
+  await execAsync('npm run build --workspace=@gcs/web', { cwd: ROOT_DIR });
+  console.log('[GCS Web] Frontend bundle ready.');
+}
+
+function logEnvSummary(): void {
+  const emailMode = env.EMAIL_SERVICE_URL
+    ? 'email-service-http'
+    : env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD
+      ? 'gmail-smtp-direct'
+      : 'local-audit-log';
+
+  console.log(
+    `[GCS Env] env=${env.APP_ENV} tz=${env.APP_TIMEZONE} db=${env.DATABASE_URL ? 'postgresql' : 'embedded-pglite'} email=${emailMode}${
+      loadedEnvFiles.length > 0 ? ` loaded=${loadedEnvFiles.join(',')}` : ''
+    }`
+  );
+
+  if (env.APP_ENV === 'production') {
+    if (!env.HAS_EXPLICIT_JWT_SECRET) {
+      console.warn('[GCS Security] JWT_SECRET is not set; using an ephemeral per-process key.');
+    }
+    if (!env.HAS_EXPLICIT_ATTACHMENT_SECRET) {
+      console.warn('[GCS Security] ATTACHMENT_SIGNING_SECRET is not set; using an ephemeral per-process key.');
+    }
+    if (!env.DATABASE_URL) {
+      console.warn('[GCS Storage] DATABASE_URL is not set; running with embedded PGlite.');
+    }
+  }
+}
+
+function main() {
+  logEnvSummary();
+
+  const uploadsDir = env.UPLOADS_DIR ? resolve(ROOT_DIR, env.UPLOADS_DIR) : resolve(ROOT_DIR, 'data/uploads');
   mkdirSync(uploadsDir, { recursive: true });
   const storage = new LocalFileStorage(uploadsDir);
 
+  const dbPromise = initDb();
+  dbPromise.catch((err) => {
+    console.error('[GCS API Fatal DB Init]', err);
+    process.exit(1);
+  });
+
+  const webDistDir = resolve(ROOT_DIR, 'apps/web/dist');
+  const indexHtmlPath = resolve(webDistDir, 'index.html');
+  const webBuildPromise = ensureWebDist(indexHtmlPath).catch((err) => {
+    console.error('[GCS Web Build Error]', err);
+  });
+
   const app = createApiApp({
-    getDb: () => db,
+    getDb: () => dbPromise,
     getEnv: () => env,
     getStorage: () => storage,
   });
 
-  const port = Number(process.env.PORT || 8787);
-  serve({ fetch: app.fetch, port }, (info) => {
-    console.log(`[GCS API] Listening on http://localhost:${info.port}`);
+  const relativeDistRoot = relative(process.cwd(), webDistDir) || '.';
+  app.use('/*', async (c, next) => {
+    if (c.req.path.startsWith('/api/')) return next();
+    await webBuildPromise;
+    return next();
+  });
+  app.use('/*', serveStatic({ root: relativeDistRoot }));
+  app.get('*', async (c) => {
+    if (c.req.path.startsWith('/api/')) {
+      return c.json({ error: 'Not found' }, 404);
+    }
+    await webBuildPromise;
+    if (!existsSync(indexHtmlPath)) {
+      return c.text('Frontend build unavailable.', 503);
+    }
+    return c.html(readFileSync(indexHtmlPath, 'utf-8'));
+  });
+
+  const port = env.APP_PORT;
+  serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {
+    console.log(`[GCS API] Listening on http://0.0.0.0:${info.port}`);
   });
 
   // Periodic background SLA sweep & notification retry worker (every 60s in Node mode)
   setInterval(() => {
-    runSlaAndLifecycleSweep(db, env)
-      .then(() => processDueNotifications(db, env))
+    dbPromise
+      .then((db) =>
+        runSlaAndLifecycleSweep(db, env).then(() => processDueNotifications(db, env))
+      )
       .catch((err) => console.error('[GCS API Scheduler]', err));
   }, 60_000);
 }
 
-main().catch((err) => {
-  console.error('[GCS API Fatal]', err);
-  process.exit(1);
-});
+main();

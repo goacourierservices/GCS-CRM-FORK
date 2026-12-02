@@ -27,6 +27,7 @@ export const publicRoutes = new Hono<{ Variables: HonoVariables }>();
 
 publicRoutes.get('/config', async (c) => {
   const db = c.get('db');
+  const env = c.get('env');
 
   const [branding, attachmentCfg, categories, subcategories, settingsRows] = await Promise.all([
     db.queryOne<{ value: Record<string, unknown> }>(`SELECT value FROM system_settings WHERE key = 'branding'`),
@@ -47,8 +48,19 @@ publicRoutes.get('/config', async (c) => {
     subsByCat.set(s.category_id, arr);
   }
 
+  const brandingValue: Record<string, unknown> = { ...(branding?.value ?? {}) };
+  if (env.GCS_SUPPORT_EMAIL_EXPLICIT) {
+    brandingValue.supportEmail = env.GCS_SUPPORT_EMAIL;
+  }
+  if (env.GCS_SUPPORT_PHONE) {
+    brandingValue.supportPhone = env.GCS_SUPPORT_PHONE;
+  }
+  if (env.GCS_MANAGEMENT_EMAIL_EXPLICIT) {
+    brandingValue.managementEmail = env.GCS_MANAGEMENT_EMAIL;
+  }
+
   return c.json({
-    branding: branding?.value ?? {},
+    branding: brandingValue,
     attachments: attachmentCfg,
     ticketPolicy: settingsRows?.value ?? {},
     countryCodes: SUPPORTED_COUNTRY_CODES,
@@ -316,8 +328,10 @@ publicRoutes.post('/tickets', async (c) => {
   const branding = await db.queryOne<{ value: { supportEmail?: string; supportPhone?: string } }>(
     `SELECT value FROM system_settings WHERE key = 'branding'`
   );
-  const supportEmail = branding?.value?.supportEmail || env.GCS_SUPPORT_EMAIL;
-  const supportPhone = branding?.value?.supportPhone || '+91 832 270 0000';
+  const supportEmail =
+    (env.GCS_SUPPORT_EMAIL_EXPLICIT ? env.GCS_SUPPORT_EMAIL : branding?.value?.supportEmail) ||
+    env.GCS_SUPPORT_EMAIL;
+  const supportPhone = env.GCS_SUPPORT_PHONE || branding?.value?.supportPhone || '+91 832 270 0000';
   const createdAtIST = formatInIST(created.createdAt);
 
   await queueNotification(db, env, {

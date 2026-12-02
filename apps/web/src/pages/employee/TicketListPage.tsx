@@ -104,16 +104,20 @@ export function TicketListPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#0b2239]">Ticket Queue</h1>
-            <p className="text-xs text-slate-500 mt-0.5">Showing {tickets.length} matching complaints</p>
+            <h1 className="text-2xl font-bold text-[#102C49] font-display tracking-tight">Ticket Queue</h1>
+            <p className="text-xs text-[#65758A] mt-0.5 tabular-nums">
+              Showing {tickets.length} matching complaint{tickets.length === 1 ? '' : 's'}
+            </p>
           </div>
-          <div className="flex flex-wrap gap-1.5 bg-white p-1 rounded-xl border border-slate-200/80 shadow-2xs">
+          <div className="flex flex-wrap gap-1 bg-white p-1 rounded-xl border border-[#E3EAF2]">
             {quickTabs.map((t) => (
               <Link
                 key={t.label}
                 to={`/staff/tickets${t.params}`}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                  t.active ? 'bg-[#0b2239] text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                  t.active
+                    ? 'bg-[#102C49] text-white'
+                    : 'text-[#65758A] hover:bg-[#F5F8FC] hover:text-[#102C49]'
                 }`}
               >
                 {t.label}
@@ -131,7 +135,7 @@ export function TicketListPage() {
             className="flex flex-wrap gap-2"
           >
             <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
+              <Search className="w-4 h-4 text-[#65758A] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -219,62 +223,72 @@ export function TicketListPage() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50/90 border-b border-slate-200 text-slate-500 uppercase text-[11px] tracking-wider">
+              <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                 <tr>
-                  <th className="px-4 py-3.5">Ticket #</th>
-                  <th className="px-4 py-3.5">Date Created</th>
-                  <th className="px-4 py-3.5">Customer &amp; Subject</th>
-                  <th className="px-4 py-3.5">Tracking #</th>
-                  <th className="px-4 py-3.5">Category</th>
-                  <th className="px-4 py-3.5">Priority</th>
-                  <th className="px-4 py-3.5">Assigned</th>
-                  <th className="px-4 py-3.5">Branch</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5">Updated</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Ticket #</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Date Created</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Customer &amp; Subject</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Tracking #</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Category</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Priority</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Assigned</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Branch</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Updated</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E3EAF2]">
                 {loading ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={10} className="px-4 py-10 text-center text-[#65758A]">
                       Loading tickets...
                     </td>
                   </tr>
                 ) : tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={10} className="px-4 py-10 text-center text-[#65758A]">
                       No tickets match the selected filters.
                     </td>
                   </tr>
                 ) : (
                   tickets.map((t) => (
-                    <tr key={t.id} className="hover:bg-sky-50/35 transition">
-                      <td className="px-4 py-3.5 font-mono font-bold text-[#0b2239] whitespace-nowrap">
-                        <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#c81e2b] hover:underline">
+                    <tr key={t.id} className="hover:bg-[#F5F8FC]/80 transition-colors">
+                      <td className="px-4 py-3 font-mono font-bold text-[#102C49] whitespace-nowrap tabular-nums">
+                        <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#1675D1] hover:underline">
                           {t.ticket_number}
                         </Link>
                         {t.sla_breached && (
-                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-md border border-[#F6C4CC] bg-[#FDECEF] px-1.5 py-0.5 text-[10px] font-bold text-[#9E1724]">
                             <AlertTriangle className="w-2.5 h-2.5" /> SLA
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-500">{formatIST(t.created_at)}</td>
-                      <td className="px-4 py-3.5 max-w-[240px]">
-                        <div className="font-semibold text-slate-900 truncate">{t.customer_name}</div>
-                        <div className="text-[11px] text-slate-500 truncate">{t.subject}</div>
+                      <td className="px-4 py-3 whitespace-nowrap text-[#65758A] font-mono tabular-nums">
+                        {formatIST(t.created_at)}
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-slate-600">{t.tracking_number || '—'}</td>
-                      <td className="px-4 py-3.5 text-slate-700">{t.category_name}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-3 max-w-[240px]">
+                        <div className="font-semibold text-[#142A43] truncate">{t.customer_name}</div>
+                        <div className="text-[11px] text-[#65758A] truncate">{t.subject}</div>
+                      </td>
+                      <td className="px-4 py-3 font-mono tabular-nums text-[#65758A]">
+                        {t.tracking_number || '\u2014'}
+                      </td>
+                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">{t.category_name}</td>
+                      <td className="px-4 py-3">
                         <PriorityBadge priority={t.priority} />
                       </td>
-                      <td className="px-4 py-3.5 text-slate-700">{t.assigned_employee || <span className="text-slate-400 italic">Unassigned</span>}</td>
-                      <td className="px-4 py-3.5 text-slate-700">{t.branch_name || '—'}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">
+                        {t.assigned_employee || <span className="text-[#65758A] italic">Unassigned</span>}
+                      </td>
+                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">
+                        {t.branch_name || '\u2014'}
+                      </td>
+                      <td className="px-4 py-3">
                         <StatusBadge status={t.status} />
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-slate-500">{formatIST(t.updated_at)}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-[#65758A] font-mono tabular-nums">
+                        {formatIST(t.updated_at)}
+                      </td>
                     </tr>
                   ))
                 )}

@@ -19,16 +19,31 @@ export function ManagementPage() {
   const [partners, setPartners] = useState<Array<Record<string, string | number | null>>>([]);
   const [slaData, setSlaData] = useState<{
     summary: Array<{ priority: string; total: string; within_sla: string; breached: string }>;
-    overdueTickets: Array<{ id: string; ticket_number: string; subject: string; priority: string; status: string; due_at: string; branch_name: string | null; assigned_employee: string | null }>;
+    overdueTickets: Array<{
+      id: string;
+      ticket_number: string;
+      subject: string;
+      priority: string;
+      status: string;
+      due_at: string;
+      branch_name: string | null;
+      assigned_employee: string | null;
+    }>;
   } | null>(null);
   const [sweepMsg, setSweepMsg] = useState<string | null>(null);
 
   const loadAll = async () => {
     const [ov, br, em, pt, sl] = await Promise.all([
       apiFetch<typeof overview>('/api/management/overview', { authMode: 'staff' }),
-      apiFetch<{ branches: Array<Record<string, string | number | null>> }>('/api/management/reports/branches', { authMode: 'staff' }),
-      apiFetch<{ employees: Array<Record<string, string | number | null>> }>('/api/management/reports/employees', { authMode: 'staff' }),
-      apiFetch<{ partners: Array<Record<string, string | number | null>> }>('/api/management/reports/partners', { authMode: 'staff' }),
+      apiFetch<{ branches: Array<Record<string, string | number | null>> }>('/api/management/reports/branches', {
+        authMode: 'staff',
+      }),
+      apiFetch<{ employees: Array<Record<string, string | number | null>> }>('/api/management/reports/employees', {
+        authMode: 'staff',
+      }),
+      apiFetch<{ partners: Array<Record<string, string | number | null>> }>('/api/management/reports/partners', {
+        authMode: 'staff',
+      }),
       apiFetch<typeof slaData>('/api/management/reports/sla', { authMode: 'staff' }),
     ]);
     setOverview(ov);
@@ -73,20 +88,26 @@ export function ManagementPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#0f2942]">Management &amp; Analytics Portal</h1>
-            <p className="text-sm text-slate-600">SLA monitoring, workload-adjusted performance, and authorized exports.</p>
+            <h1 className="text-2xl font-bold text-[#102C49] font-display tracking-tight">
+              Management &amp; Analytics Portal
+            </h1>
+            <p className="text-sm text-[#65758A] mt-0.5">
+              SLA monitoring, workload-adjusted performance, and authorized exports.
+            </p>
           </div>
           <Button size="sm" variant="outline" onClick={runSweep}>
-            <Play className="w-3.5 h-3.5" />
+            <Play className="w-3.5 h-3.5 text-[#1675D1]" />
             Run SLA &amp; Lifecycle Check
           </Button>
         </div>
 
         {sweepMsg && (
-          <div className="rounded-lg bg-sky-50 border border-sky-200 p-3 text-sm text-sky-900">{sweepMsg}</div>
+          <div className="rounded-lg bg-[#EAF3FC] border border-[#C5DCF5] p-3 text-sm text-[#102C49] tabular-nums">
+            {sweepMsg}
+          </div>
         )}
 
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+        <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#E3EAF2] w-fit">
           {[
             { id: 'overview', label: 'Overview & KPIs' },
             { id: 'branches', label: 'Branch Reports' },
@@ -96,9 +117,12 @@ export function ManagementPage() {
           ].map((t) => (
             <button
               key={t.id}
+              type="button"
               onClick={() => setTab(t.id as typeof tab)}
-              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
-                tab === t.id ? 'bg-[#0f2942] text-white' : 'bg-white border border-slate-200 text-slate-700'
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                tab === t.id
+                  ? 'bg-[#102C49] text-white'
+                  : 'text-[#65758A] hover:bg-[#F5F8FC] hover:text-[#102C49]'
               }`}
             >
               {t.label}
@@ -110,65 +134,77 @@ export function ManagementPage() {
           <div className="space-y-6">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               {[
-                { label: 'Total Complaints', val: overview.kpis.totalComplaints },
-                { label: 'New', val: overview.kpis.newComplaints },
-                { label: 'Open (Non-Closed)', val: overview.kpis.openComplaints },
-                { label: 'Pending Action', val: overview.kpis.pendingComplaints },
-                { label: 'Overdue (SLA)', val: overview.kpis.overdueComplaints },
-                { label: 'Resolved / Closed', val: overview.kpis.resolvedClosed },
-                { label: 'Reopened', val: overview.kpis.reopenedComplaints },
-                { label: 'Avg Resolution (hrs)', val: overview.kpis.avgResolutionHours },
-                { label: 'Avg CSAT (1–5)', val: overview.kpis.avgSatisfaction },
-                { label: 'Flagged Feedback', val: overview.kpis.flaggedFeedbackCount },
+                { label: 'Total Complaints', val: overview.kpis.totalComplaints, alert: false },
+                { label: 'New', val: overview.kpis.newComplaints, alert: false },
+                { label: 'Open (Non-Closed)', val: overview.kpis.openComplaints, alert: false },
+                { label: 'Pending Action', val: overview.kpis.pendingComplaints, alert: false },
+                { label: 'Overdue (SLA)', val: overview.kpis.overdueComplaints, alert: overview.kpis.overdueComplaints > 0 },
+                { label: 'Resolved / Closed', val: overview.kpis.resolvedClosed, alert: false },
+                { label: 'Reopened', val: overview.kpis.reopenedComplaints, alert: false },
+                { label: 'Avg Resolution (hrs)', val: overview.kpis.avgResolutionHours, alert: false },
+                { label: 'Avg CSAT (1–5)', val: overview.kpis.avgSatisfaction, alert: false },
+                { label: 'Flagged Feedback', val: overview.kpis.flaggedFeedbackCount, alert: overview.kpis.flaggedFeedbackCount > 0 },
               ].map((k) => (
-                <Card key={k.label} className="p-4">
-                  <div className="text-xs text-slate-500">{k.label}</div>
-                  <div className="text-2xl font-bold text-[#0f2942] mt-1">{k.val}</div>
+                <Card key={k.label} className={`p-4 ${k.alert ? 'border-[#F6C4CC] bg-[#FDECEF]/30' : ''}`}>
+                  <div className="text-xs font-medium text-[#65758A]">{k.label}</div>
+                  <div
+                    className={`text-2xl font-bold mt-1 font-display tabular-nums ${
+                      k.alert ? 'text-[#C8202F]' : 'text-[#102C49]'
+                    }`}
+                  >
+                    {k.val}
+                  </div>
                 </Card>
               ))}
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
               <Card className="p-5 space-y-3">
-                <h2 className="font-semibold text-sm text-[#0f2942]">Complaints by Category</h2>
-                <table className="w-full text-xs">
-                  <thead className="border-b border-slate-200 text-slate-500">
-                    <tr>
-                      <th className="py-2 text-left">Category</th>
-                      <th className="py-2 text-right">Total</th>
-                      <th className="py-2 text-right">Open</th>
-                      <th className="py-2 text-right">Breached</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {overview.categoryBreakdown.map((c) => (
-                      <tr key={c.category_name}>
-                        <td className="py-2 font-medium">{c.category_name}</td>
-                        <td className="py-2 text-right">{c.total}</td>
-                        <td className="py-2 text-right">{c.open_count}</td>
-                        <td className="py-2 text-right text-red-600">{c.breached_count}</td>
+                <h2 className="font-bold text-sm text-[#102C49] font-display">Complaints by Category</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead className="border-b border-[#E3EAF2] text-[#65758A]">
+                      <tr>
+                        <th className="py-2.5 text-left font-semibold">Category</th>
+                        <th className="py-2.5 text-right font-semibold">Total</th>
+                        <th className="py-2.5 text-right font-semibold">Open</th>
+                        <th className="py-2.5 text-right font-semibold">Breached</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
+                      {overview.categoryBreakdown.map((c) => (
+                        <tr key={c.category_name} className="hover:bg-[#F5F8FC]/60">
+                          <td className="py-2.5 font-medium text-[#142A43]">{c.category_name}</td>
+                          <td className="py-2.5 text-right font-mono">{c.total}</td>
+                          <td className="py-2.5 text-right font-mono">{c.open_count}</td>
+                          <td className="py-2.5 text-right font-mono font-semibold text-[#C8202F]">
+                            {c.breached_count}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </Card>
 
               <Card className="p-5 space-y-3">
-                <h2 className="font-semibold text-sm text-[#0f2942]">Flagged Negative Feedback</h2>
+                <h2 className="font-bold text-sm text-[#102C49] font-display">Flagged Negative Feedback</h2>
                 {overview.flaggedFeedback.length === 0 ? (
-                  <p className="text-xs text-slate-500">No flagged feedback to review.</p>
+                  <p className="text-xs text-[#65758A] py-4">No flagged feedback to review.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {overview.flaggedFeedback.map((f) => (
-                      <div key={f.id} className="rounded border border-red-200 bg-red-50/40 p-3 text-xs">
+                      <div key={f.id} className="rounded-lg border border-[#F6C4CC] bg-[#FDECEF]/40 p-3 text-xs space-y-1">
                         <div className="flex justify-between font-semibold">
-                          <span>{f.ticket_number}</span>
-                          <span className="inline-flex items-center gap-1 text-amber-700">
-                            <Star className="w-3 h-3 fill-amber-400" /> {f.rating}/5
+                          <span className="font-mono text-[#102C49] tabular-nums">{f.ticket_number}</span>
+                          <span className="inline-flex items-center gap-1 text-[#9A630C] tabular-nums">
+                            <Star className="w-3 h-3 fill-[#D99525] text-[#D99525]" /> {f.rating}/5
                           </span>
                         </div>
-                        <div className="text-slate-600">Resolved confirmed: {f.resolved_confirmed ? 'Yes' : 'No'}</div>
-                        {f.comments && <div className="mt-1 text-slate-800">{f.comments}</div>}
+                        <div className="text-[#65758A]">
+                          Resolved confirmed: {f.resolved_confirmed ? 'Yes' : 'No'}
+                        </div>
+                        {f.comments && <div className="text-[#142A43]">{f.comments}</div>}
                       </div>
                     ))}
                   </div>
@@ -181,7 +217,7 @@ export function ManagementPage() {
         {tab === 'branches' && (
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold text-[#0f2942]">Branch-wise Complaint Report</h2>
+              <h2 className="font-bold text-sm text-[#102C49] font-display">Branch-wise Complaint Report</h2>
               {hasPerm('report:export') && (
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => downloadExport('branches', 'csv')}>
@@ -198,27 +234,27 @@ export function ManagementPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                   <tr>
-                    <th className="p-2.5">Branch</th>
-                    <th className="p-2.5 text-right">Total</th>
-                    <th className="p-2.5 text-right">Open</th>
-                    <th className="p-2.5 text-right">Overdue</th>
-                    <th className="p-2.5 text-right">Resolved/Closed</th>
-                    <th className="p-2.5 text-right">Avg Res (hrs)</th>
-                    <th className="p-2.5 text-right">CSAT</th>
+                    <th className="p-3">Branch</th>
+                    <th className="p-3 text-right">Total</th>
+                    <th className="p-3 text-right">Open</th>
+                    <th className="p-3 text-right">Overdue</th>
+                    <th className="p-3 text-right">Resolved/Closed</th>
+                    <th className="p-3 text-right">Avg Res (hrs)</th>
+                    <th className="p-3 text-right">CSAT</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                   {branches.map((b) => (
-                    <tr key={String(b.branch_id)}>
-                      <td className="p-2.5 font-semibold">{b.branch_name}</td>
-                      <td className="p-2.5 text-right">{b.total_tickets}</td>
-                      <td className="p-2.5 text-right">{b.open_tickets}</td>
-                      <td className="p-2.5 text-right text-red-600">{b.overdue_tickets}</td>
-                      <td className="p-2.5 text-right">{b.resolved_tickets}</td>
-                      <td className="p-2.5 text-right">{b.avg_resolution_hours || '—'}</td>
-                      <td className="p-2.5 text-right">{b.avg_rating || '—'}</td>
+                    <tr key={String(b.branch_id)} className="hover:bg-[#F5F8FC]/60">
+                      <td className="p-3 font-semibold text-[#102C49]">{b.branch_name}</td>
+                      <td className="p-3 text-right font-mono">{b.total_tickets}</td>
+                      <td className="p-3 text-right font-mono">{b.open_tickets}</td>
+                      <td className="p-3 text-right font-mono font-semibold text-[#C8202F]">{b.overdue_tickets}</td>
+                      <td className="p-3 text-right font-mono">{b.resolved_tickets}</td>
+                      <td className="p-3 text-right font-mono">{b.avg_resolution_hours || '\u2014'}</td>
+                      <td className="p-3 text-right font-mono">{b.avg_rating || '\u2014'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -231,8 +267,10 @@ export function ManagementPage() {
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-semibold text-[#0f2942]">Employee Performance &amp; Workload Report</h2>
-                <p className="text-xs text-slate-500">
+                <h2 className="font-bold text-sm text-[#102C49] font-display">
+                  Employee Performance &amp; Workload Report
+                </h2>
+                <p className="text-xs text-[#65758A]">
                   Workload Score weights ticket complexity by priority (Urgent=4, High=3, Normal=2, Low=1).
                 </p>
               </div>
@@ -252,33 +290,35 @@ export function ManagementPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                   <tr>
-                    <th className="p-2.5">Employee</th>
-                    <th className="p-2.5">Branch</th>
-                    <th className="p-2.5 text-right">Assigned</th>
-                    <th className="p-2.5 text-right">Pending</th>
-                    <th className="p-2.5 text-right">Resolved</th>
-                    <th className="p-2.5 text-right">Overdue</th>
-                    <th className="p-2.5 text-right">Workload Score</th>
-                    <th className="p-2.5 text-right">First Resp (h)</th>
-                    <th className="p-2.5 text-right">Resolution (h)</th>
-                    <th className="p-2.5 text-right">CSAT</th>
+                    <th className="p-3">Employee</th>
+                    <th className="p-3">Branch</th>
+                    <th className="p-3 text-right">Assigned</th>
+                    <th className="p-3 text-right">Pending</th>
+                    <th className="p-3 text-right">Resolved</th>
+                    <th className="p-3 text-right">Overdue</th>
+                    <th className="p-3 text-right">Workload Score</th>
+                    <th className="p-3 text-right">First Resp (h)</th>
+                    <th className="p-3 text-right">Resolution (h)</th>
+                    <th className="p-3 text-right">CSAT</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                   {employees.map((e) => (
-                    <tr key={String(e.profile_id)}>
-                      <td className="p-2.5 font-semibold">{e.full_name}</td>
-                      <td className="p-2.5">{e.branch_name || '—'}</td>
-                      <td className="p-2.5 text-right">{e.assigned_count}</td>
-                      <td className="p-2.5 text-right">{e.pending_count}</td>
-                      <td className="p-2.5 text-right">{e.resolved_count}</td>
-                      <td className="p-2.5 text-right text-red-600">{e.overdue_count}</td>
-                      <td className="p-2.5 text-right font-semibold text-[#0f2942]">{e.complexity_workload_score}</td>
-                      <td className="p-2.5 text-right">{e.avg_first_response_hours || '—'}</td>
-                      <td className="p-2.5 text-right">{e.avg_resolution_hours || '—'}</td>
-                      <td className="p-2.5 text-right">{e.avg_rating || '—'}</td>
+                    <tr key={String(e.profile_id)} className="hover:bg-[#F5F8FC]/60">
+                      <td className="p-3 font-semibold text-[#102C49] whitespace-nowrap">{e.full_name}</td>
+                      <td className="p-3 text-[#65758A] whitespace-nowrap">{e.branch_name || '\u2014'}</td>
+                      <td className="p-3 text-right font-mono">{e.assigned_count}</td>
+                      <td className="p-3 text-right font-mono">{e.pending_count}</td>
+                      <td className="p-3 text-right font-mono">{e.resolved_count}</td>
+                      <td className="p-3 text-right font-mono font-semibold text-[#C8202F]">{e.overdue_count}</td>
+                      <td className="p-3 text-right font-mono font-bold text-[#102C49]">
+                        {e.complexity_workload_score}
+                      </td>
+                      <td className="p-3 text-right font-mono">{e.avg_first_response_hours || '\u2014'}</td>
+                      <td className="p-3 text-right font-mono">{e.avg_resolution_hours || '\u2014'}</td>
+                      <td className="p-3 text-right font-mono">{e.avg_rating || '\u2014'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -290,7 +330,7 @@ export function ManagementPage() {
         {tab === 'partners' && (
           <Card className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold text-[#0f2942]">Courier Partner Investigation Report</h2>
+              <h2 className="font-bold text-sm text-[#102C49] font-display">Courier Partner Investigation Report</h2>
               {hasPerm('report:export') && (
                 <div className="flex gap-2">
                   <Button size="sm" variant="outline" onClick={() => downloadExport('partners', 'csv')}>
@@ -305,97 +345,111 @@ export function ManagementPage() {
                 </div>
               )}
             </div>
-            <table className="w-full text-xs text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                <tr>
-                  <th className="p-2.5">Partner</th>
-                  <th className="p-2.5 text-right">Total Follow-ups</th>
-                  <th className="p-2.5 text-right">Pending</th>
-                  <th className="p-2.5 text-right">Responded</th>
-                  <th className="p-2.5 text-right">Resolved</th>
-                  <th className="p-2.5 text-right">Avg Response (Days)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {partners.length === 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                   <tr>
-                    <td colSpan={6} className="p-4 text-center text-slate-500">
-                      No partner follow-up records yet.
-                    </td>
+                    <th className="p-3">Partner</th>
+                    <th className="p-3 text-right">Total Follow-ups</th>
+                    <th className="p-3 text-right">Pending</th>
+                    <th className="p-3 text-right">Responded</th>
+                    <th className="p-3 text-right">Resolved</th>
+                    <th className="p-3 text-right">Avg Response (Days)</th>
                   </tr>
-                ) : (
-                  partners.map((p) => (
-                    <tr key={String(p.partner_name)}>
-                      <td className="p-2.5 font-semibold">{p.partner_name}</td>
-                      <td className="p-2.5 text-right">{p.total_followups}</td>
-                      <td className="p-2.5 text-right">{p.pending_count}</td>
-                      <td className="p-2.5 text-right">{p.responded_count}</td>
-                      <td className="p-2.5 text-right">{p.resolved_count}</td>
-                      <td className="p-2.5 text-right">{p.avg_response_days || '—'}</td>
+                </thead>
+                <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
+                  {partners.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-[#65758A]">
+                        No partner follow-up records yet.
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    partners.map((p) => (
+                      <tr key={String(p.partner_name)} className="hover:bg-[#F5F8FC]/60">
+                        <td className="p-3 font-semibold text-[#102C49]">{p.partner_name}</td>
+                        <td className="p-3 text-right font-mono">{p.total_followups}</td>
+                        <td className="p-3 text-right font-mono">{p.pending_count}</td>
+                        <td className="p-3 text-right font-mono">{p.responded_count}</td>
+                        <td className="p-3 text-right font-mono">{p.resolved_count}</td>
+                        <td className="p-3 text-right font-mono">{p.avg_response_days || '\u2014'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </Card>
         )}
 
         {tab === 'sla' && slaData && (
           <div className="space-y-5">
             <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-[#0f2942]">SLA Compliance by Priority</h2>
+              <h2 className="font-bold text-sm text-[#102C49] font-display">SLA Compliance by Priority</h2>
               <div className="grid sm:grid-cols-4 gap-3">
                 {slaData.summary.map((s) => (
-                  <div key={s.priority} className="rounded-lg border border-slate-200 p-3 text-xs space-y-1">
+                  <div key={s.priority} className="rounded-lg border border-[#E3EAF2] bg-[#F5F8FC]/50 p-3.5 text-xs space-y-1.5 tabular-nums">
                     <PriorityBadge priority={s.priority} />
-                    <div className="pt-1">Total: <strong>{s.total}</strong></div>
-                    <div className="text-emerald-700">Within SLA: <strong>{s.within_sla}</strong></div>
-                    <div className="text-red-600">Breached: <strong>{s.breached}</strong></div>
+                    <div className="pt-1 text-[#142A43]">
+                      Total: <strong className="font-mono">{s.total}</strong>
+                    </div>
+                    <div className="text-[#0E6E4A]">
+                      Within SLA: <strong className="font-mono">{s.within_sla}</strong>
+                    </div>
+                    <div className="text-[#C8202F]">
+                      Breached: <strong className="font-mono">{s.breached}</strong>
+                    </div>
                   </div>
                 ))}
               </div>
             </Card>
 
             <Card className="p-5 space-y-3">
-              <h2 className="font-semibold text-[#0f2942]">Overdue Open Tickets</h2>
-              <table className="w-full text-xs text-left">
-                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
-                  <tr>
-                    <th className="p-2.5">Ticket #</th>
-                    <th className="p-2.5">Subject</th>
-                    <th className="p-2.5">Priority</th>
-                    <th className="p-2.5">Status</th>
-                    <th className="p-2.5">Branch</th>
-                    <th className="p-2.5">Assignee</th>
-                    <th className="p-2.5">Due At (IST)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {slaData.overdueTickets.length === 0 ? (
+              <h2 className="font-bold text-sm text-[#102C49] font-display">Overdue Open Tickets</h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>
-                      <td colSpan={7} className="p-4 text-center text-slate-500">
-                        All open tickets are within SLA.
-                      </td>
+                      <th className="p-3">Ticket #</th>
+                      <th className="p-3">Subject</th>
+                      <th className="p-3">Priority</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Branch</th>
+                      <th className="p-3">Assignee</th>
+                      <th className="p-3">Due At (IST)</th>
                     </tr>
-                  ) : (
-                    slaData.overdueTickets.map((t) => (
-                      <tr key={t.id}>
-                        <td className="p-2.5 font-mono font-semibold">
-                          <Link to={`/staff/tickets/${t.id}`} className="text-[#0f2942] hover:underline">
-                            {t.ticket_number}
-                          </Link>
+                  </thead>
+                  <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
+                    {slaData.overdueTickets.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="p-6 text-center text-[#65758A]">
+                          All open tickets are within SLA.
                         </td>
-                        <td className="p-2.5">{t.subject}</td>
-                        <td className="p-2.5"><PriorityBadge priority={t.priority} /></td>
-                        <td className="p-2.5"><StatusBadge status={t.status} /></td>
-                        <td className="p-2.5">{t.branch_name || '—'}</td>
-                        <td className="p-2.5">{t.assigned_employee || 'Unassigned'}</td>
-                        <td className="p-2.5 text-red-600">{formatIST(t.due_at)}</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      slaData.overdueTickets.map((t) => (
+                        <tr key={t.id} className="hover:bg-[#F5F8FC]/60">
+                          <td className="p-3 font-mono font-semibold whitespace-nowrap">
+                            <Link to={`/staff/tickets/${t.id}`} className="text-[#102C49] hover:text-[#1675D1] hover:underline">
+                              {t.ticket_number}
+                            </Link>
+                          </td>
+                          <td className="p-3 text-[#142A43]">{t.subject}</td>
+                          <td className="p-3">
+                            <PriorityBadge priority={t.priority} />
+                          </td>
+                          <td className="p-3">
+                            <StatusBadge status={t.status} />
+                          </td>
+                          <td className="p-3 text-[#65758A]">{t.branch_name || '\u2014'}</td>
+                          <td className="p-3 text-[#142A43]">{t.assigned_employee || 'Unassigned'}</td>
+                          <td className="p-3 font-mono text-[#C8202F] whitespace-nowrap">{formatIST(t.due_at)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </Card>
           </div>
         )}

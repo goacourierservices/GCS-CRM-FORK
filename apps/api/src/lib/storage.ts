@@ -51,10 +51,15 @@ export class MemoryStorage implements AttachmentStorage {
   }
 }
 
-export class R2BucketStorage implements AttachmentStorage {
-  private readonly bucket: R2Bucket;
+export interface R2BucketLike {
+  put(key: string, value: Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+}
 
-  constructor(bucket: R2Bucket) {
+export class R2BucketStorage implements AttachmentStorage {
+  private readonly bucket: R2BucketLike;
+
+  constructor(bucket: R2BucketLike) {
     this.bucket = bucket;
   }
 

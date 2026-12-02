@@ -8,7 +8,8 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently -n api,email,web -c cyan,yellow,green \"npm run dev --workspace=@gcs/api\" \"npm run dev --workspace=@gcs/email-service\" \"npm run dev --workspace=@gcs/web\"",
+    "dev": "tsx apps/api/src/node-server.ts",
+    "start": "tsx apps/api/src/node-server.ts",
     "dev:api": "npm run dev --workspace=@gcs/api",
     "dev:email": "npm run dev --workspace=@gcs/email-service",
     "dev:web": "npm run dev --workspace=@gcs/web",
@@ -22,9 +23,14 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.52.0",
+    "@types/node": "^26.6.11",
     "concurrently": "^9.1.2",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"
+  },
+  "dependencies": {
+    "@types/nodemailer": "^8.0.2",
+    "nodemailer": "^10.6.2"
   }
 }

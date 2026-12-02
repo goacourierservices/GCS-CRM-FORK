@@ -16,7 +16,11 @@ import { AdminPage } from './pages/admin/AdminPage';
 function RequireStaff({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Verifying session...</div>;
+    return (
+      <div className="min-h-screen bg-[#F5F8FC] flex items-center justify-center text-sm font-medium text-[#65758A]">
+        Verifying session...
+      </div>
+    );
   }
   if (!user) {
     return <Navigate to="/staff/login" replace />;
