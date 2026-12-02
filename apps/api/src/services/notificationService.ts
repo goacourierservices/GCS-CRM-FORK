@@ -196,7 +196,7 @@ export async function dispatchSingleNotification(
       const plainText = row.payload?.renderedBody || '';
       const info = await transporter.sendMail({
         from: `"GCS Helpdesk" <${env.GMAIL_SMTP_USER}>`,
-        replyTo: env.GCS_SUPPORT_EMAIL,
+        replyTo: env.GCS_SUPPORT_EMAIL_EXPLICIT ? env.GCS_SUPPORT_EMAIL : env.GMAIL_SMTP_USER,
         to: row.recipient_name ? `"${row.recipient_name}" <${row.recipient_email}>` : row.recipient_email,
         subject: row.subject,
         text: plainText,
