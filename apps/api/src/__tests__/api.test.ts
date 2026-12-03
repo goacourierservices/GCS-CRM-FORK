@@ -617,4 +617,77 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
     const badPublicPdfRes = await app.request(`/api/public/tickets/${ticketId}/reference-pdf?exp=9999999999&token=bad`);
     expect(badPublicPdfRes.status).toBe(403);
   });
+
+  it('newly created employee sees all tickets across company just like Super Admin', async () => {
+    const adminToken = await loginAs('admin@goacourierservices.com');
+    const [cfg, dir] = await Promise.all([
+      (await app.request('/api/public/config')).json() as Promise<{ categories: Array<{ id: string }> }>,
+      (await app.request('/api/staff/directory', { headers: { Authorization: `Bearer ${adminToken}` } })).json() as Promise<{
+        branches: Array<{ id: string; name: string }>;
+      }>,
+    ]);
+
+    // Create an unassigned ticket
+    const unassignedRes = await app.request('/api/public/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'Rohan Shirodkar',
+        phoneCountryCode: '+91',
+        phone: '9822334455',
+        email: 'rohan.shirodkar@example.com',
+        categoryId: cfg.categories[0].id,
+        subject: 'Unassigned customer inquiry',
+        description: 'Checking that every employee can inspect unassigned complaints.',
+      }),
+    });
+    expect(unassignedRes.status).toBe(201);
+    const { ticketId: unassignedTicketId } = (await unassignedRes.json()) as { ticketId: string };
+
+    // Create a brand-new employee account (default role SUPPORT_EXECUTIVE, assigned to a single branch)
+    const createEmpRes = await app.request('/api/admin/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        employeeId: 'GCS-NEW-EMP-99',
+        fullName: 'Priya Sawant',
+        email: 'priya.sawant@goacourierservices.com',
+        phone: '+919822556677',
+        designation: 'Support Executive',
+        branchId: dir.branches[0]?.id ?? null,
+        password: 'EmployeePass@2026',
+      }),
+    });
+    expect(createEmpRes.status).toBe(201);
+
+    const empToken = await loginAs('priya.sawant@goacourierservices.com', 'EmployeePass@2026');
+
+    const [adminDashRes, empDashRes, adminListRes, empListRes, empDetailRes] = await Promise.all([
+      app.request('/api/staff/dashboard', { headers: { Authorization: `Bearer ${adminToken}` } }),
+      app.request('/api/staff/dashboard', { headers: { Authorization: `Bearer ${empToken}` } }),
+      app.request('/api/staff/tickets', { headers: { Authorization: `Bearer ${adminToken}` } }),
+      app.request('/api/staff/tickets', { headers: { Authorization: `Bearer ${empToken}` } }),
+      app.request(`/api/staff/tickets/${unassignedTicketId}`, { headers: { Authorization: `Bearer ${empToken}` } }),
+    ]);
+
+    expect(adminDashRes.status).toBe(200);
+    expect(empDashRes.status).toBe(200);
+    expect(adminListRes.status).toBe(200);
+    expect(empListRes.status).toBe(200);
+    expect(empDetailRes.status).toBe(200);
+
+    const adminDash = (await adminDashRes.json()) as { counts: { total: number; new: number } };
+    const empDash = (await empDashRes.json()) as { counts: { total: number; new: number } };
+    expect(empDash.counts.total).toBe(adminDash.counts.total);
+    expect(empDash.counts.new).toBe(adminDash.counts.new);
+
+    const adminList = (await adminListRes.json()) as { tickets: Array<{ id: string }> };
+    const empList = (await empListRes.json()) as { tickets: Array<{ id: string }> };
+    expect(empList.tickets.map((t) => t.id)).toEqual(adminList.tickets.map((t) => t.id));
+    expect(empList.tickets.some((t) => t.id === unassignedTicketId)).toBe(true);
+
+    const detailBody = (await empDetailRes.json()) as { ticket: { id: string; customer_name: string } };
+    expect(detailBody.ticket.id).toBe(unassignedTicketId);
+    expect(detailBody.ticket.customer_name).toBe('Rohan Shirodkar');
+  });
 });

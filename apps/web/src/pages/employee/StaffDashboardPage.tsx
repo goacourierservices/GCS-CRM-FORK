@@ -103,7 +103,7 @@ export function StaffDashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [myTickets, setMyTickets] = useState<TicketSummary[]>([]);
   const [allTickets, setAllTickets] = useState<TicketSummary[]>([]);
-  const [queueMode, setQueueMode] = useState<'mine' | 'branch' | 'all'>('mine');
+  const [queueMode, setQueueMode] = useState<'mine' | 'branch' | 'all'>('all');
   const [timeframe, setTimeframe] = useState<'7d' | '30d' | 'all'>('30d');
   const [searchQ, setSearchQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -322,9 +322,9 @@ export function StaffDashboardPage() {
 
               <div className="inline-flex rounded-full border border-[#C8DAEE] bg-[#F4F8FD] p-0.5 text-xs">
                 {[
+                  { id: 'all', label: 'All' },
                   { id: 'mine', label: 'Mine' },
                   { id: 'branch', label: 'Branch' },
-                  { id: 'all', label: 'All' },
                 ].map((opt) => (
                   <button
                     key={opt.id}

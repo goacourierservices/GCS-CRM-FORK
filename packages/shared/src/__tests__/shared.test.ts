@@ -105,6 +105,8 @@ describe('Status Transitions & RBAC (SRS 2 & 10)', () => {
 
   it('enforces role permissions accurately', () => {
     expect(hasPermission(ROLES.SUPPORT_EXECUTIVE, PERMISSIONS.ADMIN_USERS)).toBe(false);
+    expect(hasPermission(ROLES.SUPPORT_EXECUTIVE, PERMISSIONS.TICKET_VIEW_ALL)).toBe(true);
+    expect(hasPermission(ROLES.BRANCH_MANAGER, PERMISSIONS.TICKET_VIEW_ALL)).toBe(true);
     expect(hasPermission(ROLES.SUPPORT_MANAGER, PERMISSIONS.TICKET_ASSIGN)).toBe(true);
     expect(hasPermission(ROLES.SUPER_ADMIN, PERMISSIONS.ADMIN_USERS)).toBe(true);
   });

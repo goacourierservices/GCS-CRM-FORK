@@ -39,11 +39,11 @@ WITH rp AS (
   FROM roles r
   JOIN permissions p ON (
     (r.code = 'SUPPORT_EXECUTIVE' AND p.code IN (
-      'ticket:view_assigned','ticket:view_branch','ticket:status_update','ticket:resolve',
+      'ticket:view_all','ticket:view_assigned','ticket:view_branch','ticket:status_update','ticket:resolve',
       'investigation:add','partner_followup:add','internal_note:add','public_comment:add'
     )) OR
     (r.code = 'BRANCH_MANAGER' AND p.code IN (
-      'ticket:view_branch','ticket:view_assigned','ticket:assign','ticket:status_update','ticket:escalate',
+      'ticket:view_all','ticket:view_branch','ticket:view_assigned','ticket:assign','ticket:status_update','ticket:escalate',
       'ticket:resolve','ticket:close','ticket:reopen_closed','investigation:add','partner_followup:add',
       'internal_note:add','public_comment:add','report:view','report:export'
     )) OR
