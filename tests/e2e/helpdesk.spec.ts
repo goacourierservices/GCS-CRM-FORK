@@ -95,22 +95,42 @@ test('Full End-to-End Flow: Landing -> 4-Step Complaint -> Staff Resolution -> C
   await page.getByRole('button', { name: /Submit resolution & notify customer/i }).click();
   await expect(page.getByText(/Ticket resolved/i)).toBeVisible();
 
-  // 4. Customer tracks ticket via OTP verification
+  // 4. Customer tracks ticket via OTP verification (OTP is sent by email and NEVER shown in UI)
   await page.goto(`/track?ticket=${encodeURIComponent(ticketNumber)}`, { waitUntil: 'networkidle' });
   const trackContact = page.getByPlaceholder('you@example.com or 98230 45678');
   await trackContact.fill('meera.e2e@example.com');
   await expect(trackContact).toHaveValue('meera.e2e@example.com');
   await page.getByRole('button', { name: /Send OTP verification code/i }).click();
 
-  const devOtpEl = page.getByText(/Development OTP Preview:/);
-  await expect(devOtpEl).toBeVisible();
-  const devOtpText = await devOtpEl.textContent();
-  const otpMatch = devOtpText?.match(/(\d{6})/);
-  expect(otpMatch).toBeTruthy();
+  await expect(page.getByText(/A 6-digit verification code has been sent by email/i)).toBeVisible();
+  await expect(page.getByText(/Development OTP Preview/i)).toHaveCount(0);
+
+  // Simulate reading the customer's email inbox via queued OTP_VERIFICATION notification
+  const adminLoginRes = await page.request.post('/api/auth/login', {
+    data: { email: 'admin@goacourierservices.com', password: 'GcsHelpdesk@2026' },
+  });
+  expect(adminLoginRes.ok()).toBe(true);
+  const { token: adminJwt } = (await adminLoginRes.json()) as { token: string };
+  const notifRes = await page.request.get('/api/admin/notifications', {
+    headers: { Authorization: `Bearer ${adminJwt}` },
+  });
+  expect(notifRes.ok()).toBe(true);
+  const { notifications } = (await notifRes.json()) as {
+    notifications: Array<{
+      event_type: string;
+      ticket_number: string | null;
+      payload: { otpCode?: string } | null;
+    }>;
+  };
+  const otpNotif = notifications.find(
+    (n) => n.event_type === 'OTP_VERIFICATION' && n.ticket_number === ticketNumber
+  );
+  const otpCode = otpNotif?.payload?.otpCode || '';
+  expect(otpCode).toMatch(/^\d{6}$/);
 
   const otpInput = page.getByPlaceholder('123456');
-  await otpInput.fill(otpMatch![1]);
-  await expect(otpInput).toHaveValue(otpMatch![1]);
+  await otpInput.fill(otpCode);
+  await expect(otpInput).toHaveValue(otpCode);
   await page.getByRole('button', { name: /Verify and view ticket/i }).click();
 
   // Customer sees resolution, NEVER sees internal note

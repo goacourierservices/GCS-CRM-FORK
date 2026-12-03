@@ -80,6 +80,10 @@ function renderTemplate(template: string, vars: Record<string, string>): string 
 
 const BACKOFF_MINUTES = [1, 5, 15, 60, 180];
 
+export function hasEmailProviderConfigured(env: AppEnv): boolean {
+  return Boolean(env.EMAIL_SERVICE_URL || (env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD));
+}
+
 /**
  * Queues a notification record idempotently and attempts asynchronous/non-blocking delivery.
  * Ticket creation NEVER depends on email delivery succeeding (SRS Section 5.5).
@@ -88,7 +92,7 @@ export async function queueNotification(
   db: DbClient,
   env: AppEnv,
   input: QueueNotificationInput
-): Promise<{ notificationId: string | null }> {
+): Promise<{ notificationId: string | null; sent: boolean; error?: string; unconfigured?: boolean }> {
   const tpl =
     input.customSubject && input.customBody
       ? null
@@ -136,20 +140,24 @@ export async function queueNotification(
   );
 
   if (!inserted) {
-    return { notificationId: null };
+    return { notificationId: null, sent: false };
   }
 
   // Best-effort immediate dispatch (errors are caught and recorded for bounded retry)
-  await dispatchSingleNotification(db, env, inserted.id).catch(() => undefined);
+  const dispatchResult = await dispatchSingleNotification(db, env, inserted.id).catch((err) => ({
+    sent: false,
+    error: err instanceof Error ? err.message : 'Unknown email dispatch error',
+    unconfigured: !hasEmailProviderConfigured(env) && env.APP_ENV === 'production',
+  }));
 
-  return { notificationId: inserted.id };
+  return { notificationId: inserted.id, ...dispatchResult };
 }
 
 export async function dispatchSingleNotification(
   db: DbClient,
   env: AppEnv,
   notificationId: string
-): Promise<{ sent: boolean; error?: string }> {
+): Promise<{ sent: boolean; error?: string; unconfigured?: boolean }> {
   const row = await db.queryOne<{
     id: string;
     recipient_email: string;
@@ -181,35 +189,45 @@ export async function dispatchSingleNotification(
       ? row.payload.attachments.filter((att) => att?.filename && att?.contentBase64)
       : [];
 
-    if (env.EMAIL_SERVICE_URL) {
-      const baseUrl = env.EMAIL_SERVICE_URL.endsWith('/')
-        ? env.EMAIL_SERVICE_URL
-        : `${env.EMAIL_SERVICE_URL}/`;
-      const sendUrl = new URL('send', baseUrl).toString();
-      const response = await fetch(sendUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Email-Service-Secret': env.EMAIL_SERVICE_SECRET || '',
-          'X-Idempotency-Key': row.idempotency_key,
-        },
-        body: JSON.stringify({
-          to: row.recipient_email,
-          toName: row.recipient_name,
-          subject: row.subject,
-          text: plainText,
-          idempotencyKey: row.idempotency_key,
-          ...(attachments.length > 0 ? { attachments } : {}),
-        }),
-      });
+    let delivered = false;
+    let serviceError: Error | null = null;
 
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Email service HTTP ${response.status}: ${errText.slice(0, 300)}`);
+    if (env.EMAIL_SERVICE_URL) {
+      try {
+        const baseUrl = env.EMAIL_SERVICE_URL.endsWith('/')
+          ? env.EMAIL_SERVICE_URL
+          : `${env.EMAIL_SERVICE_URL}/`;
+        const sendUrl = new URL('send', baseUrl).toString();
+        const response = await fetch(sendUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Email-Service-Secret': env.EMAIL_SERVICE_SECRET || '',
+            'X-Idempotency-Key': row.idempotency_key,
+          },
+          body: JSON.stringify({
+            to: row.recipient_email,
+            toName: row.recipient_name,
+            subject: row.subject,
+            text: plainText,
+            idempotencyKey: row.idempotency_key,
+            ...(attachments.length > 0 ? { attachments } : {}),
+          }),
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`Email service HTTP ${response.status}: ${errText.slice(0, 300)}`);
+        }
+        const resJson = (await response.json()) as { messageId?: string };
+        providerMessageId = resJson.messageId || providerMessageId;
+        delivered = true;
+      } catch (err) {
+        serviceError = err instanceof Error ? err : new Error('Email service request failed');
       }
-      const resJson = (await response.json()) as { messageId?: string };
-      providerMessageId = resJson.messageId || providerMessageId;
-    } else if (env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD) {
+    }
+
+    if (!delivered && env.GMAIL_SMTP_USER && env.GMAIL_SMTP_APP_PASSWORD) {
       const transporter = await getDirectSmtpTransporter(env);
       const info = await transporter.sendMail({
         from: `"GCS Helpdesk" <${env.GMAIL_SMTP_USER}>`,
@@ -229,6 +247,17 @@ export async function dispatchSingleNotification(
           : {}),
       });
       providerMessageId = info.messageId || providerMessageId;
+      delivered = true;
+    } else if (!delivered && serviceError) {
+      throw serviceError;
+    }
+
+    if (!delivered) {
+      if (env.APP_ENV === 'development' || env.APP_ENV === 'test') {
+        console.info(`[GCS Email Dev Sink] To: ${row.recipient_email} | Subject: ${row.subject}`);
+      } else {
+        throw new Error('Email delivery service is not configured on the server.');
+      }
     }
 
     await db.execute(
@@ -258,7 +287,11 @@ export async function dispatchSingleNotification(
        VALUES ($1, $2, $3, $4)`,
       [row.id, attemptNumber, isPermanent ? 'FAILED_PERMANENT' : 'RETRYING', message]
     );
-    return { sent: false, error: message };
+    return {
+      sent: false,
+      error: message,
+      unconfigured: !hasEmailProviderConfigured(env),
+    };
   }
 }
 

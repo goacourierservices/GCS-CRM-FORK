@@ -476,8 +476,8 @@ publicRoutes.post('/track/request-otp', async (c) => {
   );
 
   if (isEmail) {
-    // Send OTP to registered email (free Gmail SMTP)
-    await queueNotification(db, env, {
+    // Send OTP to registered email (Gmail SMTP / Email Service)
+    const emailDispatch = await queueNotification(db, env, {
       ticketId: row.ticket_id,
       eventType: 'OTP_VERIFICATION',
       templateKey: 'OTP_VERIFICATION',
@@ -491,13 +491,32 @@ publicRoutes.post('/track/request-otp', async (c) => {
       },
     });
 
+    if (!emailDispatch.sent) {
+      await db.execute(`DELETE FROM otp_challenges WHERE id = $1`, [challenge!.id]);
+      await recordAuditLog(db, {
+        actorType: 'SYSTEM',
+        action: 'TRACK_OTP_EMAIL_FAILED',
+        entityType: 'ticket',
+        entityId: row.ticket_id,
+        ipAddress: ip,
+        details: { error: emailDispatch.error, unconfigured: emailDispatch.unconfigured },
+      });
+      return c.json(
+        {
+          error: emailDispatch.unconfigured
+            ? 'Email verification service is not configured yet. Please contact support or verify via your registered WhatsApp number.'
+            : 'Unable to send verification email right now. Please try again shortly.',
+        },
+        emailDispatch.unconfigured ? 503 : 502
+      );
+    }
+
     const maskedEmail = row.customer_email.replace(/(^.).*(@.*$)/, '$1***$2');
     return c.json({
       challengeId: challenge!.id,
       channel: 'EMAIL',
       maskedDestination: maskedEmail,
       expiresInSeconds: 600,
-      ...(env.APP_ENV === 'development' || env.APP_ENV === 'test' ? { devOtpPreview: otp } : {}),
     });
   }
 
@@ -544,7 +563,6 @@ publicRoutes.post('/track/request-otp', async (c) => {
     channel: 'WHATSAPP',
     maskedDestination: maskPhoneNumber(row.full_phone),
     expiresInSeconds: 600,
-    ...(env.APP_ENV === 'development' || env.APP_ENV === 'test' ? { devOtpPreview: otp } : {}),
   });
 });
 

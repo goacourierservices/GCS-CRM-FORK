@@ -153,12 +153,14 @@ describe('Deployment environment variable support', () => {
     expect(env.APP_URL).toBe('https://gcs-helpdesk.onrender.com');
   });
 
-  it('prefers VERCEL_PROJECT_PRODUCTION_URL over localhost APP_URL on Vercel deployments', () => {
+  it('prefers VERCEL_PROJECT_PRODUCTION_URL over localhost APP_URL and infers production on Vercel deployments', () => {
+    delete process.env.APP_ENV;
     process.env.VERCEL = '1';
     process.env.APP_URL = 'http://localhost:8787';
     process.env.VERCEL_PROJECT_PRODUCTION_URL = 'gcs-crm-fork.vercel.app';
 
     const env = getEnvDefaults();
+    expect(env.APP_ENV).toBe('production');
     expect(env.APP_URL).toBe('https://gcs-crm-fork.vercel.app');
   });
 

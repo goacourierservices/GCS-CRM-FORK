@@ -129,8 +129,8 @@ export function TrackComplaintPage() {
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [otpChannel, setOtpChannel] = useState<'EMAIL' | 'WHATSAPP' | null>(null);
   const [maskedDest, setMaskedDest] = useState<string | null>(null);
-  const [devOtpPreview, setDevOtpPreview] = useState<string | null>(null);
   const [otp, setOtp] = useState('');
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
   const [ticketData, setTicketData] = useState<TrackedTicketData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -158,16 +158,15 @@ export function TrackComplaintPage() {
     }
   }, []);
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const requestOtpCode = async (isResend = false) => {
     setError(null);
+    setResendNotice(null);
     setLoading(true);
     try {
       const res = await apiFetch<{
         challengeId: string;
         channel?: 'EMAIL' | 'WHATSAPP';
         maskedDestination: string;
-        devOtpPreview?: string;
       }>('/api/public/track/request-otp', {
         method: 'POST',
         body: JSON.stringify({ ticketNumber, contact }),
@@ -175,12 +174,24 @@ export function TrackComplaintPage() {
       setChallengeId(res.challengeId);
       setOtpChannel(res.channel ?? (contact.includes('@') ? 'EMAIL' : 'WHATSAPP'));
       setMaskedDest(res.maskedDestination);
-      setDevOtpPreview(res.devOtpPreview || null);
+      setOtp('');
+      if (isResend) {
+        setResendNotice(
+          res.channel === 'WHATSAPP'
+            ? `A new 6-digit verification code was sent on WhatsApp to ${res.maskedDestination}.`
+            : `A new 6-digit verification code was emailed to ${res.maskedDestination}.`
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to send verification code.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await requestOtpCode(false);
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
@@ -376,24 +387,31 @@ export function TrackComplaintPage() {
                   <form className="space-y-4" onSubmit={handleVerifyOtp}>
                     <div className="rounded-xl bg-[#EAF3FC] border border-[#C5DCF5] p-3.5 text-sm text-[#0B4A99] flex items-start gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-[#0B5ED7] shrink-0 mt-0.5" />
-                      <span>
-                        {otpChannel === 'WHATSAPP' ? (
-                          <>
-                            A 6-digit verification code has been sent on <strong>WhatsApp</strong> to{' '}
-                            <strong className="tabular-nums">{maskedDest}</strong>.
-                          </>
-                        ) : (
-                          <>
-                            A 6-digit verification code has been sent by email to <strong>{maskedDest}</strong>.
-                          </>
-                        )}
-                      </span>
+                      <div className="space-y-1">
+                        <div>
+                          {otpChannel === 'WHATSAPP' ? (
+                            <>
+                              A 6-digit verification code has been sent on <strong>WhatsApp</strong> to{' '}
+                              <strong className="tabular-nums">{maskedDest}</strong>.
+                            </>
+                          ) : (
+                            <>
+                              A 6-digit verification code has been sent by email to <strong>{maskedDest}</strong>.
+                            </>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#5C7089]">
+                          {otpChannel === 'WHATSAPP'
+                            ? 'Check your WhatsApp messages for the code. It expires in 10 minutes.'
+                            : 'Check your email inbox (and spam or junk folder) for the code. It expires in 10 minutes.'}
+                        </p>
+                      </div>
                     </div>
 
-                    {devOtpPreview && (
-                      <div className="rounded-xl bg-[#FEF6E6] border border-[#F4DDA9] p-3 text-xs text-[#9A630C]">
-                        Development OTP Preview:{' '}
-                        <strong className="font-mono text-sm tabular-nums">{devOtpPreview}</strong>
+                    {resendNotice && (
+                      <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-xs text-[#0E6E4A] flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-[#159B69] shrink-0" />
+                        <span>{resendNotice}</span>
                       </div>
                     )}
 
@@ -421,9 +439,23 @@ export function TrackComplaintPage() {
                         variant="outline"
                         size="lg"
                         className="rounded-full"
+                        disabled={loading}
+                        onClick={() => requestOtpCode(true)}
+                      >
+                        Resend OTP
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="lg"
+                        className="rounded-full"
+                        disabled={loading}
                         onClick={() => {
                           setChallengeId(null);
                           setOtpChannel(null);
+                          setMaskedDest(null);
+                          setResendNotice(null);
+                          setError(null);
                           setOtp('');
                         }}
                       >

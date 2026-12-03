@@ -101,6 +101,16 @@ export function createEmailServiceApp(configOrGetter: EmailServiceConfig | (() =
     }
 
     const { transporter, useRealSmtp } = getTransporter(config);
+    const isProdRuntime =
+      (process.env.APP_ENV || '').trim() === 'production' ||
+      (Boolean(process.env.VERCEL) && process.env.NODE_ENV !== 'test');
+    if (!useRealSmtp && isProdRuntime) {
+      return c.json(
+        { error: 'Email SMTP credentials are not configured on the email service.' },
+        503
+      );
+    }
+
     const fromAddress = config.smtpUser || 'no-reply@goacourierservices.com';
     const normalizedText = normalizeEmailLineBreaks(body.text);
     const mailAttachments = Array.isArray(body.attachments)

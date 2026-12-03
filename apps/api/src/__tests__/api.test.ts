@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApiApp } from '../createApp.js';
 import { PGliteAdapter } from '../db/pgliteAdapter.js';
 import { runMigrations } from '../db/migrate.js';
@@ -169,47 +169,69 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
     });
     expect(badOtpReq.status).toBe(404);
 
-    // Valid email OTP request & verify
+    // Valid email OTP request & verify (OTP MUST NOT be returned in HTTP response)
     const otpReq = await app.request('/api/public/track/request-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ticketNumber, contact: 'sameer@example.com' }),
     });
     expect(otpReq.status).toBe(200);
-    const { challengeId, channel: emailChannel, devOtpPreview } = (await otpReq.json()) as {
-      challengeId: string;
-      channel: string;
-      devOtpPreview: string;
-    };
-    expect(emailChannel).toBe('EMAIL');
+    const emailOtpRes = (await otpReq.json()) as Record<string, unknown>;
+    const challengeId = emailOtpRes.challengeId as string;
+    expect(emailOtpRes.channel).toBe('EMAIL');
+    expect('devOtpPreview' in emailOtpRes).toBe(false);
 
-    // Valid mobile OTP request routes to WhatsApp
-    const waOtpReq = await app.request('/api/public/track/request-otp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ticketNumber, contact: '9822112233' }),
-    });
-    expect(waOtpReq.status).toBe(200);
-    const waPayload = (await waOtpReq.json()) as {
-      challengeId: string;
-      channel: string;
-      maskedDestination: string;
-      devOtpPreview: string;
-    };
-    expect(waPayload.channel).toBe('WHATSAPP');
-    expect(waPayload.maskedDestination).toBe('+91 ******2233');
+    const emailNotif = await db.queryOne<{
+      recipient_email: string;
+      status: string;
+      payload: { otpCode?: string; renderedBody?: string };
+    }>(`SELECT recipient_email, status, payload FROM notifications WHERE idempotency_key = $1`, [
+      `otp-${challengeId}`,
+    ]);
+    expect(emailNotif?.recipient_email).toBe('sameer@example.com');
+    expect(emailNotif?.status).toBe('SENT');
+    const emailOtpCode = emailNotif?.payload?.otpCode || '';
+    expect(emailOtpCode).toMatch(/^\d{6}$/);
+    expect(emailNotif?.payload?.renderedBody).toContain(emailOtpCode);
+
+    // Valid mobile OTP request routes to WhatsApp without leaking OTP in HTTP payload
+    const waLogSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    let waOtpCode = '';
+    let waPayload: { challengeId: string; channel: string; maskedDestination: string };
+    try {
+      const waOtpReq = await app.request('/api/public/track/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticketNumber, contact: '9822112233' }),
+      });
+      expect(waOtpReq.status).toBe(200);
+      const waRaw = (await waOtpReq.json()) as Record<string, unknown>;
+      expect('devOtpPreview' in waRaw).toBe(false);
+      waPayload = waRaw as { challengeId: string; channel: string; maskedDestination: string };
+      expect(waPayload.channel).toBe('WHATSAPP');
+      expect(waPayload.maskedDestination).toBe('+91 ******2233');
+
+      const waCall = waLogSpy.mock.calls.find((args) =>
+        String(args[0] ?? '').includes('[GCS WhatsApp Dev Sink]')
+      );
+      const match = String(waCall?.[0] ?? '').match(/OTP:\s*(\d{6})/);
+      waOtpCode = match?.[1] ?? '';
+      expect(waOtpCode).toMatch(/^\d{6}$/);
+    } finally {
+      waLogSpy.mockRestore();
+    }
 
     const waVerify = await app.request('/api/public/track/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ challengeId: waPayload.challengeId, otp: waPayload.devOtpPreview }),
+      body: JSON.stringify({ challengeId: waPayload.challengeId, otp: waOtpCode }),
     });
     expect(waVerify.status).toBe(200);
 
     const otpVerify = await app.request('/api/public/track/verify-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ challengeId, otp: devOtpPreview }),
+      body: JSON.stringify({ challengeId, otp: emailOtpCode }),
     });
     expect(otpVerify.status).toBe(200);
     const { token: custToken } = (await otpVerify.json()) as { token: string };
@@ -689,5 +711,45 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
     const detailBody = (await empDetailRes.json()) as { ticket: { id: string; customer_name: string } };
     expect(detailBody.ticket.id).toBe(unassignedTicketId);
     expect(detailBody.ticket.customer_name).toBe('Rohan Shirodkar');
+  });
+
+  it('rejects email OTP in production when no email delivery provider is configured', async () => {
+    const prodEnv = getEnvDefaults({
+      APP_ENV: 'production',
+      JWT_SECRET: 'prod-jwt-secret-min-32-characters-long',
+      ATTACHMENT_SIGNING_SECRET: 'prod-att-secret-min-32-characters-long',
+    });
+    const prodApp = createApiApp({
+      getDb: () => db,
+      getEnv: () => prodEnv,
+      getStorage: () => new MemoryStorage(),
+    });
+
+    const cfg = (await (await prodApp.request('/api/public/config')).json()) as { categories: Array<{ id: string }> };
+    const ticketRes = await prodApp.request('/api/public/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'Prod Check Customer',
+        phoneCountryCode: '+91',
+        phone: '9822001122',
+        email: 'prod.check@example.com',
+        categoryId: cfg.categories[0].id,
+        subject: 'Production OTP email check',
+        description: 'Testing production OTP email requirement when SMTP is absent.',
+      }),
+    });
+    expect(ticketRes.status).toBe(201);
+    const { ticketNumber } = (await ticketRes.json()) as { ticketNumber: string };
+
+    const otpRes = await prodApp.request('/api/public/track/request-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticketNumber, contact: 'prod.check@example.com' }),
+    });
+    expect(otpRes.status).toBe(503);
+    const errBody = (await otpRes.json()) as Record<string, unknown>;
+    expect('devOtpPreview' in errBody).toBe(false);
+    expect(String(errBody.error)).toContain('Email verification service is not configured');
   });
 });

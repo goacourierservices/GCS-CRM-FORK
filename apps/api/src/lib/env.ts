@@ -94,7 +94,9 @@ export function isLocalhostUrl(url: string | undefined): boolean {
 
 export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
   const proc = readProcEnv();
-  const appEnv = nonEmpty(raw?.APP_ENV) || nonEmpty(proc.APP_ENV) || 'development';
+  const inferredProd = Boolean(nonEmpty(proc.VERCEL)) || nonEmpty(proc.NODE_ENV) === 'production';
+  const appEnv =
+    nonEmpty(raw?.APP_ENV) || nonEmpty(proc.APP_ENV) || (inferredProd ? 'production' : 'development');
   const isProd = appEnv === 'production';
 
   const explicitJwt = nonEmpty(raw?.JWT_SECRET) || nonEmpty(proc.JWT_SECRET);
