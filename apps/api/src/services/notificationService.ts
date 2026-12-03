@@ -2,6 +2,12 @@ import { normalizeEmailLineBreaks, wrapHelpdeskEmailHtml } from '@gcs/shared';
 import type { DbClient } from '../db/types.js';
 import type { AppEnv } from '../lib/env.js';
 
+export interface EmailAttachmentPayload {
+  filename: string;
+  contentBase64: string;
+  contentType?: string;
+}
+
 type SmtpTransporter = {
   sendMail(options: {
     from: string;
@@ -10,6 +16,11 @@ type SmtpTransporter = {
     subject: string;
     text: string;
     html: string;
+    attachments?: Array<{
+      filename: string;
+      content: Uint8Array;
+      contentType?: string;
+    }>;
   }): Promise<{ messageId?: string }>;
 };
 
@@ -45,6 +56,20 @@ export interface QueueNotificationInput {
   recipientName?: string | null;
   idempotencyKey: string;
   variables: Record<string, string>;
+  attachments?: EmailAttachmentPayload[];
+  extraBody?: string;
+}
+
+function base64ToUint8Array(base64: string): Uint8Array {
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(base64, 'base64'));
+  }
+  const binary = atob(base64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
 }
 
 function renderTemplate(template: string, vars: Record<string, string>): string {
@@ -70,11 +95,16 @@ export async function queueNotification(
   const subject = tpl
     ? renderTemplate(tpl.subject_template, input.variables)
     : `GCS Helpdesk Notification – ${input.variables.ticketNumber || ''}`;
-  const body = tpl
+  const renderedTemplate = tpl
     ? renderTemplate(normalizeEmailLineBreaks(tpl.body_template), input.variables)
     : JSON.stringify(input.variables, null, 2);
+  const body = input.extraBody ? `${renderedTemplate}\n\n${input.extraBody}` : renderedTemplate;
 
-  const payload = { ...input.variables, renderedBody: body };
+  const payload = {
+    ...input.variables,
+    renderedBody: body,
+    ...(input.attachments && input.attachments.length > 0 ? { attachments: input.attachments } : {}),
+  };
 
   const inserted = await db.queryOne<{ id: string }>(
     `INSERT INTO notifications (
@@ -116,7 +146,7 @@ export async function dispatchSingleNotification(
     recipient_email: string;
     recipient_name: string | null;
     subject: string;
-    payload: { renderedBody?: string };
+    payload: { renderedBody?: string; attachments?: EmailAttachmentPayload[] };
     idempotency_key: string;
     attempt_count: number;
     max_attempts: number;
@@ -138,6 +168,9 @@ export async function dispatchSingleNotification(
   try {
     let providerMessageId = `local-dev-${row.id}`;
     const plainText = normalizeEmailLineBreaks(row.payload?.renderedBody || '');
+    const attachments = Array.isArray(row.payload?.attachments)
+      ? row.payload.attachments.filter((att) => att?.filename && att?.contentBase64)
+      : [];
 
     if (env.EMAIL_SERVICE_URL) {
       const baseUrl = env.EMAIL_SERVICE_URL.endsWith('/')
@@ -157,6 +190,7 @@ export async function dispatchSingleNotification(
           subject: row.subject,
           text: plainText,
           idempotencyKey: row.idempotency_key,
+          ...(attachments.length > 0 ? { attachments } : {}),
         }),
       });
 
@@ -175,6 +209,15 @@ export async function dispatchSingleNotification(
         subject: row.subject,
         text: plainText,
         html: wrapHelpdeskEmailHtml(row.subject, plainText),
+        ...(attachments.length > 0
+          ? {
+              attachments: attachments.map((att) => ({
+                filename: att.filename,
+                content: base64ToUint8Array(att.contentBase64),
+                contentType: att.contentType || 'application/pdf',
+              })),
+            }
+          : {}),
       });
       providerMessageId = info.messageId || providerMessageId;
     }

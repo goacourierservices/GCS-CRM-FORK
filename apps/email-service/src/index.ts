@@ -84,6 +84,11 @@ export function createEmailServiceApp(configOrGetter: EmailServiceConfig | (() =
       subject?: string;
       text?: string;
       idempotencyKey?: string;
+      attachments?: Array<{
+        filename: string;
+        contentBase64: string;
+        contentType?: string;
+      }>;
     } | null;
 
     if (!body?.to || !body?.subject || !body?.text) {
@@ -98,12 +103,23 @@ export function createEmailServiceApp(configOrGetter: EmailServiceConfig | (() =
     const { transporter, useRealSmtp } = getTransporter(config);
     const fromAddress = config.smtpUser || 'no-reply@goacourierservices.com';
     const normalizedText = normalizeEmailLineBreaks(body.text);
+    const mailAttachments = Array.isArray(body.attachments)
+      ? body.attachments
+          .filter((att) => att?.filename && att?.contentBase64)
+          .map((att) => ({
+            filename: att.filename,
+            content: Buffer.from(att.contentBase64, 'base64'),
+            contentType: att.contentType || 'application/pdf',
+          }))
+      : undefined;
+
     const info = await transporter.sendMail({
       from: `"${config.senderName}" <${fromAddress}>`,
       to: body.toName ? `"${body.toName}" <${body.to}>` : body.to,
       subject: body.subject,
       text: normalizedText,
       html: wrapEmailHtml(body.subject, normalizedText),
+      ...(mailAttachments && mailAttachments.length > 0 ? { attachments: mailAttachments } : {}),
     });
 
     const result = {
@@ -120,7 +136,9 @@ export function createEmailServiceApp(configOrGetter: EmailServiceConfig | (() =
     }
 
     if (!useRealSmtp) {
-      console.log(`[GCS Email Dev Sink] To: ${body.to} | Subject: ${body.subject} | MessageId: ${result.messageId}`);
+      console.log(
+        `[GCS Email Dev Sink] To: ${body.to} | Subject: ${body.subject} | Attachments: ${mailAttachments?.length ?? 0} | MessageId: ${result.messageId}`
+      );
     }
 
     return c.json({ ok: true, ...result });

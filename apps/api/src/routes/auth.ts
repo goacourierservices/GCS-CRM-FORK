@@ -162,6 +162,134 @@ authRoutes.get('/me', requireEmployeeAuth, async (c) => {
   });
 });
 
+authRoutes.patch('/me', requireEmployeeAuth, async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const body = await c.req.json().catch(() => null);
+
+  const schema = z.object({
+    fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(120).optional(),
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[^\s@]+@[^\s@]+$/, 'Valid login email is required.')
+      .max(254)
+      .optional(),
+    phone: z.string().trim().max(30).optional().nullable(),
+    designation: z.string().trim().max(100).optional().nullable(),
+    departmentId: z.string().uuid().optional().nullable(),
+  });
+
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message || 'Invalid profile update fields.' }, 400);
+  }
+
+  if (parsed.data.email) {
+    const conflict = await db.queryOne<{ id: string }>(
+      `SELECT id FROM profiles WHERE LOWER(email) = $1 AND id != $2`,
+      [parsed.data.email, emp.id]
+    );
+    if (conflict) {
+      return c.json({ error: 'That email address is already registered to another staff account.' }, 400);
+    }
+  }
+
+  if (parsed.data.departmentId) {
+    const dept = await db.queryOne<{ id: string }>(
+      `SELECT id FROM departments WHERE id = $1 AND is_active = TRUE`,
+      [parsed.data.departmentId]
+    );
+    if (!dept) {
+      return c.json({ error: 'Selected department is not active.' }, 400);
+    }
+  }
+
+  const normalizedPhone = parsed.data.phone === undefined ? undefined : parsed.data.phone?.trim() || null;
+  const normalizedDesignation =
+    parsed.data.designation === undefined ? undefined : parsed.data.designation?.trim() || null;
+
+  await db.execute(
+    `UPDATE profiles
+     SET full_name = COALESCE($2, full_name),
+         email = COALESCE($3, email),
+         phone = CASE WHEN $4::boolean THEN $5 ELSE phone END,
+         designation = CASE WHEN $6::boolean THEN $7 ELSE designation END,
+         department_id = CASE WHEN $8::boolean THEN $9 ELSE department_id END,
+         updated_at = NOW()
+     WHERE id = $1`,
+    [
+      emp.id,
+      parsed.data.fullName ?? null,
+      parsed.data.email ?? null,
+      parsed.data.phone !== undefined,
+      normalizedPhone ?? null,
+      parsed.data.designation !== undefined,
+      normalizedDesignation ?? null,
+      parsed.data.departmentId !== undefined,
+      parsed.data.departmentId ?? null,
+    ]
+  );
+
+  await recordAuditLog(db, {
+    actorType: 'EMPLOYEE',
+    actorId: emp.id,
+    actorName: parsed.data.fullName ?? emp.fullName,
+    action: 'PROFILE_SELF_UPDATED',
+    entityType: 'profile',
+    entityId: emp.id,
+    ipAddress: c.get('clientIp'),
+    details: {
+      fullNameChanged: parsed.data.fullName !== undefined,
+      emailChanged: parsed.data.email !== undefined,
+      phoneUpdated: parsed.data.phone !== undefined,
+      designationUpdated: parsed.data.designation !== undefined,
+      departmentUpdated: parsed.data.departmentId !== undefined,
+    },
+  });
+
+  const updated = await db.queryOne<{
+    employee_id: string;
+    full_name: string;
+    email: string;
+    designation: string | null;
+    phone: string | null;
+    branch_id: string | null;
+    department_id: string | null;
+    branch_name: string | null;
+    department_name: string | null;
+    last_login_at: string | null;
+  }>(
+    `SELECT p.employee_id, p.full_name, p.email, p.designation, p.phone,
+            p.branch_id, p.department_id, b.name AS branch_name, d.name AS department_name, p.last_login_at
+     FROM profiles p
+     LEFT JOIN branches b ON b.id = p.branch_id
+     LEFT JOIN departments d ON d.id = p.department_id
+     WHERE p.id = $1`,
+    [emp.id]
+  );
+
+  return c.json({
+    user: {
+      id: emp.id,
+      employeeId: updated?.employee_id ?? emp.employeeId,
+      fullName: updated?.full_name ?? emp.fullName,
+      email: updated?.email ?? emp.email,
+      roleCode: emp.roleCode,
+      roleName: emp.roleName,
+      branchId: updated?.branch_id ?? emp.branchId,
+      departmentId: updated?.department_id ?? emp.departmentId,
+      designation: updated?.designation ?? null,
+      phone: updated?.phone ?? null,
+      branchName: updated?.branch_name ?? null,
+      departmentName: updated?.department_name ?? null,
+      lastLoginAt: updated?.last_login_at ?? null,
+      permissions: ROLE_PERMISSIONS[emp.roleCode] ?? [],
+    },
+  });
+});
+
 authRoutes.post('/change-password', requireEmployeeAuth, async (c) => {
   const emp = c.get('employee')!;
   const db = c.get('db');

@@ -18,6 +18,11 @@ import {
 import type { AuthEmployee, HonoVariables } from '../types.js';
 import { requireEmployeeAuth, requirePermission } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/auditService.js';
+import {
+  generateTicketClosurePdf,
+  loadTicketClosureData,
+  sendTicketClosurePdfEmail,
+} from '../services/closurePdfService.js';
 import { queueNotification } from '../services/notificationService.js';
 import { calculateSlaDeadlines } from '../services/slaService.js';
 import {
@@ -625,18 +630,10 @@ staffRoutes.patch('/tickets/:id/status', requirePermission(PERMISSIONS.TICKET_ST
       },
     });
   } else if (targetStatus === 'CLOSED') {
-    await queueNotification(db, env, {
-      ticketId,
-      eventType: 'TICKET_CLOSED',
-      templateKey: 'TICKET_CLOSED',
-      recipientEmail: ticket.customer_email,
-      recipientName: ticket.customer_name,
+    await sendTicketClosurePdfEmail(db, env, ticketId, {
       idempotencyKey: `close-${ticketId}-${Date.now()}`,
-      variables: {
-        customerName: ticket.customer_name,
-        ticketNumber: ticket.ticket_number,
-        trackUrl: `${env.APP_URL}/track?ticket=${encodeURIComponent(ticket.ticket_number)}`,
-      },
+      detachFromTicket: false,
+      closureReason: parsed.data.reason || parsed.data.remarks || 'Formally closed by support staff.',
     });
   } else if (targetStatus === 'REOPENED') {
     await queueNotification(db, env, {
@@ -1103,4 +1100,118 @@ staffRoutes.post('/tickets/:id/resolve', requirePermission(PERMISSIONS.TICKET_RE
   });
 
   return c.json({ ok: true, status: 'RESOLVED' });
+});
+
+staffRoutes.get('/tickets/:id/closure-pdf', async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const env = c.get('env');
+  const ticketId = c.req.param('id')!;
+
+  const ticket = await loadPermittedTicket(emp, ticketId, db);
+  if (!ticket) return c.json({ error: 'Ticket not found or access denied.' }, 404);
+  if (!['RESOLVED', 'CLOSED'].includes(ticket.status)) {
+    return c.json({ error: 'Closure summary PDF is available once a ticket is resolved or closed.' }, 400);
+  }
+
+  const data = await loadTicketClosureData(db, ticketId);
+  if (!data) return c.json({ error: 'Ticket not found.' }, 404);
+
+  const pdf = generateTicketClosurePdf(data, {
+    timeZone: env.APP_TIMEZONE,
+    supportEmail: env.GCS_SUPPORT_EMAIL,
+    supportPhone: env.GCS_SUPPORT_PHONE,
+    closureReason:
+      ticket.status === 'CLOSED'
+        ? 'Ticket formally closed.'
+        : 'Ticket resolved and prepared for formal closure.',
+  });
+
+  return new Response(new Uint8Array(pdf.bytes), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${pdf.filename}"`,
+    },
+  });
+});
+
+staffRoutes.delete('/tickets/:id', requirePermission(PERMISSIONS.TICKET_RESOLVE), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const env = c.get('env');
+  const storage = c.get('storage');
+  const ticketId = c.req.param('id')!;
+
+  const ticket = await loadPermittedTicket(emp, ticketId, db);
+  if (!ticket) return c.json({ error: 'Ticket not found or access denied.' }, 404);
+
+  if (!['RESOLVED', 'CLOSED'].includes(ticket.status)) {
+    return c.json({ error: 'Only resolved or closed tickets can be deleted.' }, 400);
+  }
+
+  const sendPdfRequested = c.req.query('sendClosurePdf') !== 'false';
+  let closurePdfSent = false;
+
+  if (sendPdfRequested) {
+    const existingClosedPdf = await db.queryOne<{
+      id: string;
+      payload: { attachments?: unknown[] } | null;
+    }>(
+      `SELECT id, payload
+       FROM notifications
+       WHERE ticket_id = $1 AND event_type = 'TICKET_CLOSED'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [ticketId]
+    );
+
+    if (!existingClosedPdf?.payload?.attachments?.length) {
+      const pdfRes = await sendTicketClosurePdfEmail(db, env, ticketId, {
+        idempotencyKey: `close-pdf-${ticketId}`,
+        detachFromTicket: true,
+        closureReason: `Ticket ${ticket.ticket_number} closed and removed after resolution by ${emp.fullName}.`,
+        closedAt: ticket.closed_at || new Date(),
+        ticketDeleted: true,
+      });
+      closurePdfSent = pdfRes.sent;
+    }
+  }
+
+  const attachmentRows = await db.query<{ storage_key: string }>(
+    `SELECT storage_key FROM attachments WHERE ticket_id = $1`,
+    [ticketId]
+  );
+
+  await db.transaction(async (tx) => {
+    await tx.execute(
+      `UPDATE notifications SET ticket_id = NULL WHERE ticket_id = $1 AND event_type = 'TICKET_CLOSED'`,
+      [ticketId]
+    );
+    await tx.execute(`DELETE FROM tickets WHERE id = $1`, [ticketId]);
+    await tx.execute(
+      `DELETE FROM customers c WHERE NOT EXISTS (SELECT 1 FROM tickets tk WHERE tk.customer_id = c.id)`
+    );
+    await recordAuditLog(tx, {
+      actorType: 'EMPLOYEE',
+      actorId: emp.id,
+      actorName: emp.fullName,
+      action: 'TICKET_DELETED',
+      entityType: 'ticket',
+      entityId: ticketId,
+      ipAddress: c.get('clientIp'),
+      details: {
+        ticketNumber: ticket.ticket_number,
+        previousStatus: ticket.status,
+        closurePdfSent,
+      },
+    });
+  });
+
+  if (storage.delete) {
+    for (const att of attachmentRows) {
+      await storage.delete(att.storage_key).catch(() => undefined);
+    }
+  }
+
+  return c.json({ ok: true, deletedTicketNumber: ticket.ticket_number, closurePdfSent });
 });

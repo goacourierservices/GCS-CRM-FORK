@@ -5,6 +5,7 @@ import { runMigrations } from '../db/migrate.js';
 import { seedDemoData } from '../db/seedDemo.js';
 import { getEnvDefaults } from '../lib/env.js';
 import { MemoryStorage } from '../lib/storage.js';
+import { getResolvedRetentionCutoff, runSlaAndLifecycleSweep } from '../services/slaService.js';
 
 describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', () => {
   let db: PGliteAdapter;
@@ -323,5 +324,211 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
     expect(remainingRes.status).toBe(200);
     const { tickets } = (await remainingRes.json()) as { tickets: Array<{ id: string }> };
     expect(tickets).toHaveLength(1);
+  });
+
+  it('supports staff self-profile update and rejects duplicate email', async () => {
+    const execToken = await loginAs('sneha@goacourierservices.com');
+    const dirRes = await app.request('/api/staff/directory', { headers: { Authorization: `Bearer ${execToken}` } });
+    const dir = (await dirRes.json()) as { departments: Array<{ id: string; name: string }> };
+    const dept = dir.departments[0];
+
+    const dupEmailRes = await app.request('/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${execToken}` },
+      body: JSON.stringify({ email: 'manager@goacourierservices.com' }),
+    });
+    expect(dupEmailRes.status).toBe(400);
+
+    const updateRes = await app.request('/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${execToken}` },
+      body: JSON.stringify({
+        fullName: 'Sneha Fernandes Updated',
+        phone: '+91 98230 99887',
+        designation: 'Senior Resolution Specialist',
+        departmentId: dept.id,
+      }),
+    });
+    expect(updateRes.status).toBe(200);
+    const updatedBody = (await updateRes.json()) as {
+      user: { fullName: string; phone: string | null; designation: string | null; departmentId: string | null };
+    };
+    expect(updatedBody.user.fullName).toBe('Sneha Fernandes Updated');
+    expect(updatedBody.user.phone).toBe('+91 98230 99887');
+    expect(updatedBody.user.designation).toBe('Senior Resolution Specialist');
+    expect(updatedBody.user.departmentId).toBe(dept.id);
+
+    const meRes = await app.request('/api/auth/me', { headers: { Authorization: `Bearer ${execToken}` } });
+    expect(meRes.status).toBe(200);
+    const meBody = (await meRes.json()) as { user: { fullName: string; designation: string } };
+    expect(meBody.user.fullName).toBe('Sneha Fernandes Updated');
+    expect(meBody.user.designation).toBe('Senior Resolution Specialist');
+
+    // Restore original name cleanly
+    await app.request('/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${execToken}` },
+      body: JSON.stringify({ fullName: 'Sneha Fernandes' }),
+    });
+  });
+
+  it('downloads closure PDF, deletes resolved tickets manually, and auto-deletes prior-month resolved tickets after the 2nd with closure PDF', async () => {
+    const mgrToken = await loginAs('manager@goacourierservices.com');
+    const cfg = (await (await app.request('/api/public/config')).json()) as { categories: Array<{ id: string }> };
+
+    // Verify calendar cutoff boundary in Asia/Kolkata:
+    // March 2026 tickets remain on 2 Apr 2026 IST, and expire on 3 Apr 2026 IST.
+    const april2 = new Date('2026-04-02T12:00:00+05:30');
+    const april3 = new Date('2026-04-03T00:05:00+05:30');
+    const marchTicket = new Date('2026-03-31T23:55:00+05:30');
+    expect(marchTicket.getTime()).toBeGreaterThanOrEqual(getResolvedRetentionCutoff(april2, 'Asia/Kolkata').getTime());
+    expect(marchTicket.getTime()).toBeLessThan(getResolvedRetentionCutoff(april3, 'Asia/Kolkata').getTime());
+
+    // Year boundary: Dec 2026 ticket stays on 2 Jan 2027 IST and expires on 3 Jan 2027 IST.
+    const decTicket = new Date('2026-12-20T15:00:00+05:30');
+    expect(decTicket.getTime()).toBeGreaterThanOrEqual(
+      getResolvedRetentionCutoff(new Date('2027-01-02T23:00:00+05:30'), 'Asia/Kolkata').getTime()
+    );
+    expect(decTicket.getTime()).toBeLessThan(
+      getResolvedRetentionCutoff(new Date('2027-01-03T01:00:00+05:30'), 'Asia/Kolkata').getTime()
+    );
+
+    const createTicket = async (customerEmail: string, subject: string) => {
+      const res = await app.request('/api/public/tickets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: 'Kavita Kamat',
+          phoneCountryCode: '+91',
+          phone: '9822445566',
+          email: customerEmail,
+          categoryId: cfg.categories[0].id,
+          subject,
+          description: 'Testing manual deletion and monthly archival closure PDF flow.',
+        }),
+      });
+      expect(res.status).toBe(201);
+      return (await res.json()) as { ticketId: string; ticketNumber: string };
+    };
+
+    // 1. Unresolved ticket cannot be deleted via staff route
+    const manual = await createTicket('kavita.manual@example.com', 'Manual delete test');
+    const earlyDel = await app.request(`/api/staff/tickets/${manual.ticketId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    });
+    expect(earlyDel.status).toBe(400);
+
+    // Assign & resolve manual ticket
+    const dir = (await (await app.request('/api/staff/directory', { headers: { Authorization: `Bearer ${mgrToken}` } })).json()) as {
+      employees: Array<{ id: string; full_name: string }>;
+    };
+    const sneha = dir.employees.find((e) => e.full_name.includes('Sneha'))!;
+    await app.request(`/api/staff/tickets/${manual.ticketId}/assign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mgrToken}` },
+      body: JSON.stringify({ assignedTo: sneha.id }),
+    });
+    const resolveManual = await app.request(`/api/staff/tickets/${manual.ticketId}/resolve`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mgrToken}` },
+      body: JSON.stringify({
+        resolutionCategory: 'Shipment delivered',
+        resolutionDescription: 'Delivered and signed at Margao desk.',
+        actionTaken: 'Confirmed recipient signature.',
+      }),
+    });
+    expect(resolveManual.status).toBe(200);
+
+    // Download closure PDF directly
+    const pdfRes = await app.request(`/api/staff/tickets/${manual.ticketId}/closure-pdf`, {
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    });
+    expect(pdfRes.status).toBe(200);
+    expect(pdfRes.headers.get('content-type')).toContain('application/pdf');
+    const pdfTextHead = new TextDecoder().decode((await pdfRes.arrayBuffer()).slice(0, 8));
+    expect(pdfTextHead.startsWith('%PDF-')).toBe(true);
+
+    // Delete resolved ticket manually -> sends closure PDF & removes ticket
+    const manualDel = await app.request(`/api/staff/tickets/${manual.ticketId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    });
+    expect(manualDel.status).toBe(200);
+    const manualDelBody = (await manualDel.json()) as { ok: boolean; closurePdfSent: boolean };
+    expect(manualDelBody.ok).toBe(true);
+    expect(manualDelBody.closurePdfSent).toBe(true);
+
+    const afterManualGet = await app.request(`/api/staff/tickets/${manual.ticketId}`, {
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    });
+    expect(afterManualGet.status).toBe(404);
+
+    const manualClosureNotif = await db.queryOne<{
+      status: string;
+      payload: { attachments?: Array<{ filename: string; contentBase64: string }> };
+    }>(
+      `SELECT status, payload FROM notifications WHERE idempotency_key = $1`,
+      [`close-pdf-${manual.ticketId}`]
+    );
+    expect(manualClosureNotif?.status).toBe('SENT');
+    expect(manualClosureNotif?.payload?.attachments?.[0]?.filename).toBe(`${manual.ticketNumber}-closure-summary.pdf`);
+
+    // 2. Auto-delete March resolved ticket on 3 Apr 2026 while preserving April resolved ticket
+    const marchResolved = await createTicket('kavita.march@example.com', 'March resolved ticket');
+    const aprilResolved = await createTicket('kavita.april@example.com', 'April resolved ticket');
+    for (const id of [marchResolved.ticketId, aprilResolved.ticketId]) {
+      await app.request(`/api/staff/tickets/${id}/assign`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mgrToken}` },
+        body: JSON.stringify({ assignedTo: sneha.id }),
+      });
+      await app.request(`/api/staff/tickets/${id}/resolve`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mgrToken}` },
+        body: JSON.stringify({
+          resolutionCategory: 'Issue clarified',
+          resolutionDescription: 'Verified and closed out cleanly.',
+          actionTaken: 'Updated shipment status.',
+        }),
+      });
+    }
+
+    await db.execute(`UPDATE tickets SET resolved_at = $2::timestamptz WHERE id = $1`, [
+      marchResolved.ticketId,
+      '2026-03-18T10:00:00+05:30',
+    ]);
+    await db.execute(`UPDATE tickets SET resolved_at = $2::timestamptz WHERE id = $1`, [
+      aprilResolved.ticketId,
+      '2026-04-01T11:00:00+05:30',
+    ]);
+
+    const env = getEnvDefaults({ APP_ENV: 'test', JWT_SECRET: 'test-jwt-secret-min-32-characters-long' });
+    const sweepOnApril2 = await runSlaAndLifecycleSweep(db, env, {
+      now: new Date('2026-04-02T18:00:00+05:30'),
+    });
+    expect(sweepOnApril2.autoDeleted).toBe(0);
+
+    const sweepOnApril3 = await runSlaAndLifecycleSweep(db, env, {
+      now: new Date('2026-04-03T09:30:00+05:30'),
+    });
+    expect(sweepOnApril3.autoDeleted).toBeGreaterThanOrEqual(1);
+
+    const marchStillThere = await db.queryOne(`SELECT id FROM tickets WHERE id = $1`, [marchResolved.ticketId]);
+    const aprilStillThere = await db.queryOne(`SELECT id FROM tickets WHERE id = $1`, [aprilResolved.ticketId]);
+    expect(marchStillThere).toBeNull();
+    expect(aprilStillThere).not.toBeNull();
+
+    const marchPdfNotif = await db.queryOne<{
+      status: string;
+      payload: { attachments?: Array<{ filename: string; contentBase64: string }> };
+    }>(
+      `SELECT status, payload FROM notifications WHERE idempotency_key = $1`,
+      [`close-pdf-${marchResolved.ticketId}`]
+    );
+    expect(marchPdfNotif?.status).toBe('SENT');
+    expect(marchPdfNotif?.payload?.attachments?.[0]?.filename).toBe(
+      `${marchResolved.ticketNumber}-closure-summary.pdf`
+    );
   });
 });

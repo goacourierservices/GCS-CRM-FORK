@@ -44,9 +44,10 @@ export default {
     if (!bindings.DATABASE_URL) return;
     const db = new NeonAdapter(bindings.DATABASE_URL);
     const env = getEnvDefaults(bindings);
+    const storage = bindings.ATTACHMENTS_BUCKET ? new R2BucketStorage(bindings.ATTACHMENTS_BUCKET) : fallbackMemStorage;
     ctx.waitUntil(
       (async () => {
-        await runSlaAndLifecycleSweep(db, env);
+        await runSlaAndLifecycleSweep(db, env, { storage });
         await processDueNotifications(db, env);
       })()
     );

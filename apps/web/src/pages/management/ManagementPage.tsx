@@ -105,10 +105,11 @@ export function ManagementPage() {
       newlyBreached: number;
       escalated: number;
       autoClosed: number;
+      autoDeleted?: number;
       emailsProcessed: number;
     }>('/api/management/sla-sweep', { method: 'POST', authMode: 'staff' });
     setSweepMsg(
-      `SLA sweep complete: ${res.newlyBreached} newly breached, ${res.escalated} escalated, ${res.autoClosed} auto-closed, ${res.emailsProcessed} emails processed.`
+      `SLA sweep complete: ${res.newlyBreached} newly breached, ${res.escalated} escalated, ${res.autoClosed} auto-closed, ${res.autoDeleted ?? 0} monthly auto-deleted, ${res.emailsProcessed} emails processed.`
     );
     await loadAll();
   };

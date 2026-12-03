@@ -6,9 +6,66 @@ import {
   type TicketPriority,
 } from '@gcs/shared';
 import type { DbClient } from '../db/types.js';
+import type { AttachmentStorage } from '../lib/storage.js';
 import { recordAuditLog } from './auditService.js';
+import { sendTicketClosurePdfEmail } from './closurePdfService.js';
 import { queueNotification } from './notificationService.js';
 import type { AppEnv } from '../lib/env.js';
+
+function getZonedDateParts(
+  date: Date,
+  timeZone: string
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hour12: false,
+  }).formatToParts(date);
+  const pick = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const rawHour = pick('hour');
+  return {
+    year: pick('year'),
+    month: pick('month'),
+    day: pick('day'),
+    hour: rawHour === 24 ? 0 : rawHour,
+    minute: pick('minute'),
+    second: pick('second'),
+  };
+}
+
+function zonedWallClockToUtc(year: number, month: number, day: number, timeZone: string): Date {
+  let utcMs = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+  for (let i = 0; i < 2; i++) {
+    const p = getZonedDateParts(new Date(utcMs), timeZone);
+    const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, 0);
+    const target = Date.UTC(year, month - 1, day, 0, 0, 0, 0);
+    utcMs += target - asUtc;
+  }
+  return new Date(utcMs);
+}
+
+/**
+ * Tickets resolved in a calendar month are retained through the 2nd of the following month
+ * in `timeZone` (Asia/Kolkata by default), and deleted automatically from the 3rd onward.
+ */
+export function getResolvedRetentionCutoff(now: Date, timeZone = 'Asia/Kolkata'): Date {
+  const { year, month, day } = getZonedDateParts(now, timeZone);
+  let cutoffYear = year;
+  let cutoffMonth = month;
+  if (day <= 2) {
+    cutoffMonth -= 1;
+    if (cutoffMonth < 1) {
+      cutoffMonth = 12;
+      cutoffYear -= 1;
+    }
+  }
+  return zonedWallClockToUtc(cutoffYear, cutoffMonth, 1, timeZone);
+}
 
 export async function loadBusinessHoursConfig(db: DbClient): Promise<BusinessHoursConfig> {
   const setting = await db.queryOne<{
@@ -51,18 +108,26 @@ export async function calculateSlaDeadlines(
 
 /**
  * Runs SLA overdue detection, notifies assigned employee + managers,
- * escalates prolonged unresolved tickets, and closes stale RESOLVED tickets
- * only when there is no recent customer activity (SRS Sections 13 & 15).
+ * escalates prolonged unresolved tickets, closes stale RESOLVED tickets
+ * only when there is no recent customer activity (SRS Sections 13 & 15),
+ * and automatically removes prior-month resolved tickets after the 2nd of the next month
+ * after emailing the customer a closure PDF.
  */
-export async function runSlaAndLifecycleSweep(db: DbClient, env: AppEnv): Promise<{
+export async function runSlaAndLifecycleSweep(
+  db: DbClient,
+  env: AppEnv,
+  options?: { now?: Date; storage?: AttachmentStorage }
+): Promise<{
   newlyBreached: number;
   escalated: number;
   autoClosed: number;
+  autoDeleted: number;
 }> {
-  const now = new Date();
+  const now = options?.now ?? new Date();
   let newlyBreached = 0;
   let escalated = 0;
   let autoClosed = 0;
+  let autoDeleted = 0;
 
   // 1. Detect newly overdue tickets (exclude RESOLVED/CLOSED)
   const overdueTickets = await db.query<{
@@ -225,20 +290,93 @@ export async function runSlaAndLifecycleSweep(db: DbClient, env: AppEnv): Promis
     });
     autoClosed++;
 
-    await queueNotification(db, env, {
-      ticketId: t.id,
-      eventType: 'TICKET_CLOSED',
-      templateKey: 'TICKET_CLOSED',
-      recipientEmail: t.customer_email,
-      recipientName: t.customer_name,
-      idempotencyKey: `auto-close-${t.id}`,
-      variables: {
-        customerName: t.customer_name,
-        ticketNumber: t.ticket_number,
-        trackUrl: `${env.APP_URL}/track?ticket=${encodeURIComponent(t.ticket_number)}`,
-      },
+    await sendTicketClosurePdfEmail(db, env, t.id, {
+      idempotencyKey: `close-pdf-${t.id}`,
+      detachFromTicket: false,
+      closureReason: `Automatically closed after ${autoCloseDays} calendar days without pending response or open follow-up.`,
     });
   }
 
-  return { newlyBreached, escalated, autoClosed };
+  // 4. Automatically delete tickets resolved in earlier months after the 2nd of the next month
+  const retentionCutoff = getResolvedRetentionCutoff(now, env.APP_TIMEZONE || 'Asia/Kolkata');
+  const expiredResolved = await db.query<{
+    id: string;
+    ticket_number: string;
+    status: string;
+    resolved_at: string | null;
+    closed_at: string | null;
+  }>(
+    `SELECT t.id, t.ticket_number, t.status, t.resolved_at, t.closed_at
+     FROM tickets t
+     WHERE t.status IN ('RESOLVED', 'CLOSED')
+       AND COALESCE(t.resolved_at, t.closed_at) IS NOT NULL
+       AND COALESCE(t.resolved_at, t.closed_at) < $1::timestamptz
+     ORDER BY COALESCE(t.resolved_at, t.closed_at) ASC
+     LIMIT 50`,
+    [retentionCutoff.toISOString()]
+  );
+
+  for (const t of expiredResolved) {
+    const existingClosedPdf = await db.queryOne<{
+      id: string;
+      payload: { attachments?: unknown[] } | null;
+    }>(
+      `SELECT id, payload
+       FROM notifications
+       WHERE ticket_id = $1 AND event_type = 'TICKET_CLOSED'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [t.id]
+    );
+
+    if (!existingClosedPdf?.payload?.attachments?.length) {
+      await sendTicketClosurePdfEmail(db, env, t.id, {
+        idempotencyKey: `close-pdf-${t.id}`,
+        detachFromTicket: true,
+        closureReason: 'Automatically closed and archived after the 2nd of the following month.',
+        closedAt: t.closed_at || now,
+        ticketDeleted: true,
+      });
+    }
+
+    const attachmentRows = await db.query<{ storage_key: string }>(
+      `SELECT storage_key FROM attachments WHERE ticket_id = $1`,
+      [t.id]
+    );
+
+    await db.transaction(async (tx) => {
+      await tx.execute(
+        `UPDATE notifications SET ticket_id = NULL WHERE ticket_id = $1 AND event_type = 'TICKET_CLOSED'`,
+        [t.id]
+      );
+      await tx.execute(`DELETE FROM tickets WHERE id = $1`, [t.id]);
+      await tx.execute(
+        `DELETE FROM customers c WHERE NOT EXISTS (SELECT 1 FROM tickets tk WHERE tk.customer_id = c.id)`
+      );
+      await recordAuditLog(tx, {
+        actorType: 'SYSTEM',
+        actorName: 'Monthly Retention Policy',
+        action: 'TICKET_AUTO_DELETED',
+        entityType: 'ticket',
+        entityId: t.id,
+        details: {
+          ticketNumber: t.ticket_number,
+          previousStatus: t.status,
+          resolvedAt: t.resolved_at,
+          closedAt: t.closed_at,
+          retentionCutoffUtc: retentionCutoff.toISOString(),
+        },
+      });
+    });
+
+    if (options?.storage?.delete) {
+      for (const att of attachmentRows) {
+        await options.storage.delete(att.storage_key).catch(() => undefined);
+      }
+    }
+
+    autoDeleted++;
+  }
+
+  return { newlyBreached, escalated, autoClosed, autoDeleted };
 }

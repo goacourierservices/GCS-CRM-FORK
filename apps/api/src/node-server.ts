@@ -180,7 +180,7 @@ function main() {
   setInterval(() => {
     dbPromise
       .then((db) =>
-        runSlaAndLifecycleSweep(db, env).then(() => processDueNotifications(db, env))
+        runSlaAndLifecycleSweep(db, env, { storage }).then(() => processDueNotifications(db, env))
       )
       .catch((err) => console.error('[GCS API Scheduler]', err));
   }, 60_000);

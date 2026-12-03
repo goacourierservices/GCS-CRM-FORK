@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, RotateCcw, Search } from 'lucide-react';
+import { AlertTriangle, RotateCcw, Search, Trash2 } from 'lucide-react';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@gcs/shared';
 import { StaffLayout } from '../../components/Layout';
 import { Button, Card, Input, PriorityBadge, Select, StatusBadge } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 
 interface TicketRow {
   id: string;
@@ -32,9 +33,23 @@ interface Directory {
 
 export function TicketListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { hasPerm } = useAuth();
   const [tickets, setTickets] = useState<TicketRow[]>([]);
   const [directory, setDirectory] = useState<Directory | null>(null);
   const [loading, setLoading] = useState(true);
+  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(() => {
+    const deleted = searchParams.get('deleted');
+    if (!deleted) return null;
+    const pdfSent = searchParams.get('pdfSent') === '1';
+    return {
+      type: 'ok',
+      text: pdfSent
+        ? `Ticket ${deleted} deleted and official closure summary PDF sent to customer.`
+        : `Ticket ${deleted} deleted.`,
+    };
+  });
+  const [confirmTarget, setConfirmTarget] = useState<TicketRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const [q, setQ] = useState(searchParams.get('q') || '');
   const [status, setStatus] = useState(searchParams.get('status') || '');
@@ -125,6 +140,70 @@ export function TicketListPage() {
             ))}
           </div>
         </div>
+
+        {banner && (
+          <div
+            className={`rounded-xl border p-3.5 text-sm ${
+              banner.type === 'ok'
+                ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
+                : 'bg-[#FEF1EC] border-[#F4C4B2] text-[#9E1724]'
+            }`}
+          >
+            {banner.text}
+          </div>
+        )}
+
+        {confirmTarget && (
+          <Card className="p-4 border-2 border-[#F4C4B2] bg-[#FEF1EC]/70 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-[#6B1D26]">
+              <strong className="text-[#9E1724]">Delete resolved ticket {confirmTarget.ticket_number}?</strong>{' '}
+              The official closure summary PDF will be emailed to the customer before removal.
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                className="rounded-full"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    const res = await apiFetch<{ deletedTicketNumber: string; closurePdfSent: boolean }>(
+                      `/api/staff/tickets/${confirmTarget.id}?sendClosurePdf=true`,
+                      { method: 'DELETE', authMode: 'staff' }
+                    );
+                    setBanner({
+                      type: 'ok',
+                      text: res.closurePdfSent
+                        ? `Ticket ${res.deletedTicketNumber} deleted and closure PDF sent to customer.`
+                        : `Ticket ${res.deletedTicketNumber} deleted.`,
+                    });
+                    setConfirmTarget(null);
+                    await loadTickets();
+                  } catch (e) {
+                    setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Unable to delete ticket.' });
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {deleting ? 'Deleting...' : 'Confirm delete'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={deleting}
+                onClick={() => setConfirmTarget(null)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        )}
 
         <Card className="p-4 space-y-3">
           <form
@@ -235,18 +314,19 @@ export function TicketListPage() {
                   <th className="px-4 py-3 whitespace-nowrap">Branch</th>
                   <th className="px-4 py-3 whitespace-nowrap">Status</th>
                   <th className="px-4 py-3 whitespace-nowrap">Updated</th>
+                  {hasPerm('ticket:resolve') && <th className="px-4 py-3 whitespace-nowrap text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3EAF2]">
                 {loading ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-[#5C7089]">
+                    <td colSpan={hasPerm('ticket:resolve') ? 11 : 10} className="px-4 py-10 text-center text-[#5C7089]">
                       Loading tickets...
                     </td>
                   </tr>
                 ) : tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-[#5C7089]">
+                    <td colSpan={hasPerm('ticket:resolve') ? 11 : 10} className="px-4 py-10 text-center text-[#5C7089]">
                       No tickets match the selected filters.
                     </td>
                   </tr>
@@ -287,6 +367,24 @@ export function TicketListPage() {
                       <td className="px-4 py-3 whitespace-nowrap text-[#5C7089] font-mono tabular-nums">
                         {formatIST(t.updated_at)}
                       </td>
+                      {hasPerm('ticket:resolve') && (
+                        <td className="px-4 py-3 whitespace-nowrap text-right">
+                          {t.status === 'RESOLVED' || t.status === 'CLOSED' ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="danger"
+                              className="rounded-xl"
+                              title="Delete resolved ticket"
+                              onClick={() => setConfirmTarget(t)}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
+                          ) : (
+                            <span className="text-[#94A3B8]">&mdash;</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   ))
                 )}

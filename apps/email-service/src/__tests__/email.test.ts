@@ -62,4 +62,40 @@ describe('Email Microservice (SRS Section 5 & 23.1)', () => {
     const retryBody = (await retry.json()) as { deduplicated?: boolean };
     expect(retryBody.deduplicated).toBe(true);
   });
+
+  it('accepts Base64 PDF attachments on /send', async () => {
+    const app = createEmailServiceApp({
+      secret: 'test-secret-123',
+      smtpHost: 'smtp.gmail.com',
+      smtpPort: 587,
+      senderName: 'GCS Helpdesk',
+    });
+
+    const pdfBase64 = Buffer.from('%PDF-1.4\n%closure\n').toString('base64');
+    const res = await app.request('/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Email-Service-Secret': 'test-secret-123',
+        'X-Idempotency-Key': 'idem-pdf-1',
+      },
+      body: JSON.stringify({
+        to: 'cust@example.com',
+        toName: 'Sameer Desai',
+        subject: 'Your Complaint Has Been Closed – GCS-2026-000001',
+        text: 'Your complaint is now closed. Please see the attached closure PDF.',
+        attachments: [
+          {
+            filename: 'GCS-2026-000001-closure-summary.pdf',
+            contentBase64: pdfBase64,
+            contentType: 'application/pdf',
+          },
+        ],
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ok: boolean; messageId?: string };
+    expect(body.ok).toBe(true);
+    expect(body.messageId).toBeTruthy();
+  });
 });

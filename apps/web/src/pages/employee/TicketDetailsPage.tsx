@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { AlertTriangle, Paperclip } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertTriangle, Download, Paperclip, Trash2 } from 'lucide-react';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@gcs/shared';
 import { StaffLayout } from '../../components/Layout';
 import { Button, Card, Input, PriorityBadge, Select, StatusBadge, Textarea, cn } from '../../components/ui';
-import { apiFetch, API_BASE, formatIST } from '../../lib/api';
+import { apiFetch, API_BASE, formatIST, getStaffToken } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
 interface TicketDetailPayload {
@@ -128,11 +128,15 @@ interface Directory {
 
 export function TicketDetailsPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { hasPerm } = useAuth();
   const [data, setData] = useState<TicketDetailPayload | null>(null);
   const [dir, setDir] = useState<Directory | null>(null);
   const [tab, setTab] = useState<'comm' | 'inv' | 'partner' | 'resolve' | 'history'>('comm');
   const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [sendPdfOnDelete, setSendPdfOnDelete] = useState(true);
+  const [deleting, setDeleting] = useState(false);
 
   // Controls
   const [assignTo, setAssignTo] = useState('');
@@ -174,12 +178,7 @@ export function TicketDetailsPage() {
   const [resDesc, setResDesc] = useState('');
   const [resAction, setResAction] = useState('');
 
-  const load = async () => {
-    if (!id) return;
-    const [detail, directory] = await Promise.all([
-      apiFetch<TicketDetailPayload>(`/api/staff/tickets/${id}`, { authMode: 'staff' }),
-      apiFetch<Directory>('/api/staff/directory', { authMode: 'staff' }),
-    ]);
+  const applyLoadedPayload = (detail: TicketDetailPayload, directory: Directory) => {
     setData(detail);
     setDir(directory);
     setAssignTo(detail.ticket.assigned_to || '');
@@ -190,8 +189,31 @@ export function TicketDetailsPage() {
     if (directory.partners.length && !pfPartner) setPfPartner(directory.partners[0].name);
   };
 
+  const load = async () => {
+    if (!id) return;
+    const [detail, directory] = await Promise.all([
+      apiFetch<TicketDetailPayload>(`/api/staff/tickets/${id}`, { authMode: 'staff' }),
+      apiFetch<Directory>('/api/staff/directory', { authMode: 'staff' }),
+    ]);
+    applyLoadedPayload(detail, directory);
+  };
+
   useEffect(() => {
-    load().catch((e) => setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Failed to load ticket.' }));
+    if (!id) return;
+    let cancelled = false;
+    Promise.all([
+      apiFetch<TicketDetailPayload>(`/api/staff/tickets/${id}`, { authMode: 'staff' }),
+      apiFetch<Directory>('/api/staff/directory', { authMode: 'staff' }),
+    ])
+      .then(([detail, directory]) => {
+        if (!cancelled) applyLoadedPayload(detail, directory);
+      })
+      .catch((e) => {
+        if (!cancelled) setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Failed to load ticket.' });
+      });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -249,10 +271,57 @@ export function TicketDetailsPage() {
 
   const { ticket } = data;
   const isClosed = ticket.status === 'CLOSED';
+  const isResolvedOrClosed = ticket.status === 'RESOLVED' || ticket.status === 'CLOSED';
+  const canDeleteResolved = hasPerm('ticket:resolve') && isResolvedOrClosed;
   const canEscalate =
     hasPerm('ticket:escalate') && !isClosed && ticket.status !== 'ESCALATED' && ticket.status !== 'RESOLVED';
   const canAwaitingPartner =
     hasPerm('ticket:status_update') && !isClosed && !['AWAITING_PARTNER', 'RESOLVED'].includes(ticket.status);
+
+  const handleDownloadClosurePdf = async () => {
+    setBanner(null);
+    try {
+      const token = getStaffToken();
+      const res = await fetch(`${API_BASE}/api/staff/tickets/${ticket.id}/closure-pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(errBody?.error || 'Failed to generate closure PDF.');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${ticket.ticket_number}-closure-summary.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Unable to download closure PDF.' });
+    }
+  };
+
+  const handleDeleteResolvedTicket = async () => {
+    setBanner(null);
+    setDeleting(true);
+    try {
+      const res = await apiFetch<{ ok: boolean; deletedTicketNumber: string; closurePdfSent: boolean }>(
+        `/api/staff/tickets/${ticket.id}?sendClosurePdf=${sendPdfOnDelete ? 'true' : 'false'}`,
+        {
+          method: 'DELETE',
+          authMode: 'staff',
+        }
+      );
+      const qs = new URLSearchParams({
+        deleted: res.deletedTicketNumber || ticket.ticket_number,
+        pdfSent: res.closurePdfSent ? '1' : '0',
+      });
+      navigate(`/staff/tickets?${qs.toString()}`);
+    } catch (e) {
+      setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Failed to delete ticket.' });
+      setDeleting(false);
+    }
+  };
 
   return (
     <StaffLayout compactSidebar hideTopBar>
@@ -340,8 +409,78 @@ export function TicketDetailsPage() {
                 Mark resolved
               </Button>
             )}
+            {isResolvedOrClosed && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={handleDownloadClosurePdf}
+              >
+                <Download className="w-3.5 h-3.5" /> Closure PDF
+              </Button>
+            )}
+            {canDeleteResolved && (
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                className="rounded-full"
+                onClick={() => setConfirmDeleteOpen((v) => !v)}
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Delete ticket
+              </Button>
+            )}
           </div>
         </Card>
+
+        {confirmDeleteOpen && canDeleteResolved && (
+          <Card className="p-4 sm:p-5 border-2 border-[#F4C4B2] bg-[#FEF1EC]/70 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="font-bold text-sm text-[#9E1724] font-display">
+                  Delete resolved ticket {ticket.ticket_number}?
+                </h2>
+                <p className="text-xs text-[#6B1D26]">
+                  This permanently deletes the ticket record (note: tickets resolved in a month are also automatically
+                  deleted after the 2nd of the next month).
+                </p>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-[#142A43] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={sendPdfOnDelete}
+                onChange={(e) => setSendPdfOnDelete(e.target.checked)}
+                className="accent-[#0B4A99]"
+              />
+              <span>Email official Ticket Closure Summary PDF (closed status &amp; ticket details) to customer before deleting</span>
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="danger"
+                className="rounded-full"
+                disabled={deleting}
+                onClick={handleDeleteResolvedTicket}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {deleting ? 'Deleting...' : 'Confirm delete'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                disabled={deleting}
+                onClick={() => setConfirmDeleteOpen(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </Card>
+        )}
 
         {banner && (
           <div
@@ -858,6 +997,28 @@ export function TicketDetailsPage() {
                     </div>
                     <div className="text-xs font-mono tabular-nums pt-1">
                       Resolved at: {formatIST(ticket.resolved_at)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="rounded-full bg-white"
+                        onClick={handleDownloadClosurePdf}
+                      >
+                        <Download className="w-3.5 h-3.5" /> Download closure PDF
+                      </Button>
+                      {canDeleteResolved && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="danger"
+                          className="rounded-full"
+                          onClick={() => setConfirmDeleteOpen(true)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete resolved ticket
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ) : (

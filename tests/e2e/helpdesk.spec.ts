@@ -59,13 +59,16 @@ test('Full End-to-End Flow: Landing -> 4-Step Complaint -> Staff Resolution -> C
   await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/staff$/);
-  await page.goto('/staff/tickets');
+  await page.goto('/staff/tickets', { waitUntil: 'networkidle' });
   await page.getByRole('link', { name: ticketNumber }).click();
+  await expect(page.getByRole('heading', { name: subject })).toBeVisible();
 
   // Manager assigns employee (NEW -> ASSIGNED)
   const employeeSelect = page.locator('select').filter({ hasText: 'Select employee...' });
   await employeeSelect.selectOption({ label: 'Sneha Fernandes (Support Executive)' });
-  await page.getByRole('button', { name: 'Assign / Reassign' }).click();
+  const assignBtn = page.getByRole('button', { name: 'Assign / Reassign' });
+  await expect(assignBtn).toBeEnabled();
+  await assignBtn.click();
   await expect(page.getByText('Ticket assigned and employee notified.')).toBeVisible();
 
   // Add secret internal note (must never leak to customer)
@@ -118,6 +121,42 @@ test('Full End-to-End Flow: Landing -> 4-Step Complaint -> Staff Resolution -> C
   await page.getByPlaceholder('Optional feedback comments...').fill('Great resolution!');
   await page.getByRole('button', { name: 'Submit feedback' }).click();
   await expect(page.getByText('Thank you for your feedback!')).toBeVisible();
+
+  // 5. Staff downloads closure PDF and deletes the resolved ticket with PDF dispatch
+  await page.goto('/staff/tickets', { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: ticketNumber }).click();
+  await expect(page.getByRole('button', { name: /Closure PDF/i })).toBeVisible();
+  await page.getByRole('button', { name: /^Delete ticket$/i }).click();
+  await expect(page.getByText(`Delete resolved ticket ${ticketNumber}?`)).toBeVisible();
+  await page.getByRole('button', { name: 'Confirm delete' }).click();
+  await expect(page).toHaveURL(/\/staff\/tickets\?deleted=/);
+  await expect(page.getByText(new RegExp(`${ticketNumber} deleted and official closure summary PDF sent`))).toBeVisible();
+});
+
+test('Staff Profile: staff member updates their own information and changes persist', async ({ page }) => {
+  await page.goto('/staff/login', { waitUntil: 'networkidle' });
+  const emailField = page.getByPlaceholder('name@goacourierservices.com');
+  await emailField.fill('sneha@goacourierservices.com');
+  await page.getByPlaceholder('Enter your password').fill('GcsHelpdesk@2026');
+  await expect(emailField).toHaveValue('sneha@goacourierservices.com');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/staff$/);
+
+  await page.goto('/staff/profile', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible();
+
+  const phoneInput = page.getByPlaceholder('e.g., +91 98220 00000');
+  const designationInput = page.getByPlaceholder('Type designation (e.g. Packing Executive)');
+  await phoneInput.fill('+91 98230 11223');
+  await designationInput.fill('Senior Parcel Desk Specialist');
+  await page.getByRole('button', { name: 'Save profile changes' }).click();
+  await expect(page.getByText('Profile information updated successfully.')).toBeVisible();
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.getByPlaceholder('e.g., +91 98220 00000')).toHaveValue('+91 98230 11223');
+  await expect(page.getByPlaceholder('Type designation (e.g. Packing Executive)')).toHaveValue(
+    'Senior Parcel Desk Specialist'
+  );
 });
 
 test('Super Admin Portal: creates real employee with Designation without Role and signs in immediately', async ({

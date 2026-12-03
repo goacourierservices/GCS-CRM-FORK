@@ -180,7 +180,8 @@ export function createApiApp(options: CreateAppOptions) {
       }
     }
     const db = c.get('db');
-    const sweep = await runSlaAndLifecycleSweep(db, env);
+    const storage = c.get('storage');
+    const sweep = await runSlaAndLifecycleSweep(db, env, { storage });
     const emailsProcessed = await processDueNotifications(db, env);
     return c.json({ ok: true, ...sweep, emailsProcessed });
   });

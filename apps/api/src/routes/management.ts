@@ -254,7 +254,8 @@ managementRoutes.get('/reports/sla', async (c) => {
 managementRoutes.post('/sla-sweep', async (c) => {
   const db = c.get('db');
   const env = c.get('env');
-  const result = await runSlaAndLifecycleSweep(db, env);
+  const storage = c.get('storage');
+  const result = await runSlaAndLifecycleSweep(db, env, { storage });
   const emailsProcessed = await processDueNotifications(db, env);
   return c.json({ ...result, emailsProcessed });
 });
