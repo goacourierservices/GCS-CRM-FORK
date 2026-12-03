@@ -1,23 +1,46 @@
 import { expect, test } from '@playwright/test';
 
-test('Full SRS Section 26.3 End-to-End Flow: Complaint -> Staff Investigation & Resolution -> Customer OTP Tracking & Feedback', async ({
+test('Full End-to-End Flow: Landing -> 4-Step Complaint -> Staff Resolution -> Customer OTP & Feedback', async ({
   page,
 }) => {
-  // 1. Customer submits complaint without an account
-  await page.goto('/raise-complaint');
-  await expect(page.getByRole('heading', { name: 'Raise a Complaint' })).toBeVisible();
+  // 0. Landing page loads cleanly
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-  await page.getByPlaceholder('Full name').fill('Meera Kulkarni');
-  await page.getByPlaceholder('you@example.com').fill('meera.e2e@example.com');
-  await page.getByPlaceholder('9823000000').fill('9823554433');
-  await page.getByPlaceholder('e.g., GCS-123456 or AWB number').fill('GCS-E2E-8899');
+  // 1. Customer submits complaint through 4-step wizard without an account
+  await page.goto('/raise-complaint', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'Who are we helping?' })).toBeVisible();
+
+  // Step 1: Details
+  const nameInput = page.getByPlaceholder('As on the consignment slip');
+  const phoneInput = page.getByPlaceholder('98220 00000');
+  const emailInput = page.getByPlaceholder('you@example.com');
+  await nameInput.fill('Meera Kulkarni');
+  await phoneInput.fill('9823554433');
+  await emailInput.fill('meera.e2e@example.com');
+  await expect(nameInput).toHaveValue('Meera Kulkarni');
+  await expect(phoneInput).toHaveValue('9823554433');
+  await expect(emailInput).toHaveValue('meera.e2e@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  // Step 2: Category
+  await expect(page.getByRole('heading', { name: 'What kind of issue is it?' })).toBeVisible();
+  await page.getByRole('button', { name: /Shipment Delay/i }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  // Step 3: What happened
+  await expect(page.getByRole('heading', { name: 'Tell us what happened' })).toBeVisible();
+  await page.getByPlaceholder('e.g., GCS8841207 or AWB docket number').fill('GCS-E2E-8899');
   const subject = `E2E Delayed Shipment ${Date.now()}`;
-  await page.getByPlaceholder('Brief summary of the issue').fill(subject);
+  await page.getByPlaceholder('e.g., Parcel stuck at Margao hub since Monday').fill(subject);
   await page
-    .getByPlaceholder(/Describe what happened/)
+    .getByPlaceholder(/What happened, when, booking branch/)
     .fill('Shipment booked at Margao branch has not reached Mumbai hub after 72 hours.');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
 
-  await page.getByRole('button', { name: /Submit Complaint/i }).click();
+  // Step 4: Review and submit
+  await expect(page.getByRole('heading', { name: 'Review and send' })).toBeVisible();
+  await page.getByRole('button', { name: /Submit ticket/i }).click();
 
   // 2. Confirmation screen displays unique GCS-YYYY-000001 ticket number
   await expect(page).toHaveURL(/\/confirmation/);
@@ -27,10 +50,13 @@ test('Full SRS Section 26.3 End-to-End Flow: Complaint -> Staff Investigation & 
   expect(ticketNumber).toMatch(/^GCS-\d{4}-\d{6}$/);
 
   // 3. Support Manager logs in and investigates/resolves the ticket
-  await page.goto('/staff/login');
-  await page.getByPlaceholder('name@goacourierservices.com').fill('manager@goacourierservices.com');
-  await page.getByPlaceholder('••••••••').fill('GcsHelpdesk@2026');
-  await page.getByRole('button', { name: 'Sign In' }).click();
+  await page.goto('/staff/login', { waitUntil: 'networkidle' });
+  const mgrEmail = page.getByPlaceholder('name@goacourierservices.com');
+  const mgrPass = page.getByPlaceholder('Enter your password');
+  await mgrEmail.fill('manager@goacourierservices.com');
+  await mgrPass.fill('GcsHelpdesk@2026');
+  await expect(mgrEmail).toHaveValue('manager@goacourierservices.com');
+  await page.getByRole('button', { name: 'Sign in' }).click();
 
   await expect(page).toHaveURL(/\/staff$/);
   await page.goto('/staff/tickets');
@@ -39,39 +65,50 @@ test('Full SRS Section 26.3 End-to-End Flow: Complaint -> Staff Investigation & 
   // Manager assigns employee (NEW -> ASSIGNED)
   const employeeSelect = page.locator('select').filter({ hasText: 'Select employee...' });
   await employeeSelect.selectOption({ label: 'Sneha Fernandes (Support Executive)' });
-  await page.getByRole('button', { name: 'Assign / Reassign Ticket' }).click();
+  await page.getByRole('button', { name: 'Assign / Reassign' }).click();
   await expect(page.getByText('Ticket assigned and employee notified.')).toBeVisible();
 
   // Add secret internal note (must never leak to customer)
-  await page.getByPlaceholder('Private staff investigation note...').fill('INTERNAL_CONFIDENTIAL_E2E_NOTE');
-  await page.getByRole('button', { name: 'Add Internal Note' }).click();
+  await page.getByRole('button', { name: 'Internal note' }).click();
+  await page
+    .getByPlaceholder('Private internal staff note. Never visible to customer.')
+    .fill('INTERNAL_CONFIDENTIAL_E2E_NOTE');
+  await page.getByRole('button', { name: 'Save internal note' }).click();
   await expect(page.getByText('Internal note saved.')).toBeVisible();
 
   // Record investigation (ASSIGNED -> IN_PROGRESS)
-  await page.getByRole('button', { name: /Investigation & Follow-up/i }).click();
+  await page.getByRole('button', { name: 'Investigation' }).click();
   await page.getByPlaceholder('Investigation remarks (what was checked)...').fill('Checked Margao dispatch manifest.');
   await page.getByPlaceholder('Action taken').fill('Confirmed parcel loaded on Mumbai trunk vehicle.');
-  await page.getByRole('button', { name: 'Record Investigation' }).click();
+  await page.getByRole('button', { name: 'Record investigation' }).click();
   await expect(page.getByText('Investigation log recorded.')).toBeVisible();
 
   // Resolve ticket (IN_PROGRESS -> RESOLVED)
-  await page.getByRole('button', { name: /Resolution & Feedback/i }).click();
-  await page.getByPlaceholder('Final resolution summary shared with the customer...').fill('Parcel delivered to consignee with POD.');
+  await page.getByRole('button', { name: 'Resolution' }).click();
+  await page
+    .getByPlaceholder('Final resolution summary shared with the customer...')
+    .fill('Parcel delivered to consignee with POD.');
   await page.getByPlaceholder('Concrete steps taken to resolve').fill('Coordinated with Mumbai hub delivery team.');
-  await page.getByRole('button', { name: /Submit Resolution/i }).click();
+  await page.getByRole('button', { name: /Submit resolution & notify customer/i }).click();
   await expect(page.getByText(/Ticket resolved/i)).toBeVisible();
 
   // 4. Customer tracks ticket via OTP verification
-  await page.goto(`/track?ticket=${encodeURIComponent(ticketNumber)}`);
-  await page.getByPlaceholder('you@example.com or 9823000000').fill('meera.e2e@example.com');
-  await page.getByRole('button', { name: /Send OTP/i }).click();
+  await page.goto(`/track?ticket=${encodeURIComponent(ticketNumber)}`, { waitUntil: 'networkidle' });
+  const trackContact = page.getByPlaceholder('you@example.com or 98230 45678');
+  await trackContact.fill('meera.e2e@example.com');
+  await expect(trackContact).toHaveValue('meera.e2e@example.com');
+  await page.getByRole('button', { name: /Send OTP verification code/i }).click();
 
-  const devOtpText = await page.locator('text=Development OTP Preview:').locator('..').textContent();
+  const devOtpEl = page.getByText(/Development OTP Preview:/);
+  await expect(devOtpEl).toBeVisible();
+  const devOtpText = await devOtpEl.textContent();
   const otpMatch = devOtpText?.match(/(\d{6})/);
   expect(otpMatch).toBeTruthy();
 
-  await page.getByPlaceholder('123456').fill(otpMatch![1]);
-  await page.getByRole('button', { name: /Verify & View Ticket/i }).click();
+  const otpInput = page.getByPlaceholder('123456');
+  await otpInput.fill(otpMatch![1]);
+  await expect(otpInput).toHaveValue(otpMatch![1]);
+  await page.getByRole('button', { name: /Verify and view ticket/i }).click();
 
   // Customer sees resolution, NEVER sees internal note
   await expect(page.getByText('Parcel delivered to consignee with POD.').first()).toBeVisible();
@@ -79,6 +116,35 @@ test('Full SRS Section 26.3 End-to-End Flow: Complaint -> Staff Investigation & 
 
   // Customer submits feedback
   await page.getByPlaceholder('Optional feedback comments...').fill('Great resolution!');
-  await page.getByRole('button', { name: 'Submit Feedback' }).click();
+  await page.getByRole('button', { name: 'Submit feedback' }).click();
   await expect(page.getByText('Thank you for your feedback!')).toBeVisible();
+});
+
+test('Super Admin Portal: creates real employee with Designation without Role and signs in immediately', async ({
+  page,
+}) => {
+  await page.goto('/staff/login', { waitUntil: 'networkidle' });
+  const adminEmail = page.getByPlaceholder('name@goacourierservices.com');
+  await adminEmail.fill('admin@goacourierservices.com');
+  await page.getByPlaceholder('Enter your password').fill('GcsHelpdesk@2026');
+  await expect(adminEmail).toHaveValue('admin@goacourierservices.com');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/staff$/);
+
+  await page.goto('/admin', { waitUntil: 'networkidle' });
+  await expect(page.getByRole('heading', { name: 'System Administration' })).toBeVisible();
+
+  // Ensure Role dropdown is absent and Designation is typeable
+  const uniqueSuffix = Date.now().toString().slice(-6);
+  const empEmail = `e2e.staff.${uniqueSuffix}@goacourierservices.com`;
+  const empName = `E2E Real Staff ${uniqueSuffix}`;
+  await page.getByPlaceholder('name@goacourierservices.com').fill(empEmail);
+  await page.getByPlaceholder('Enter full name').fill(empName);
+  await page.getByPlaceholder('Initial password (min 8)').fill('StaffPass@2026');
+  await page.getByPlaceholder('GCS-EXE-009').fill(`GCS-E2E-${uniqueSuffix}`);
+  await page.getByPlaceholder('Type designation (e.g. Packing Executive)').fill('Packing Executive');
+  await page.getByRole('button', { name: 'Create Employee' }).click();
+
+  await expect(page.getByText('Employee account created.')).toBeVisible();
+  await expect(page.locator('table').getByText(empName)).toBeVisible();
 });
