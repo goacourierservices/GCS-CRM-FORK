@@ -17,15 +17,16 @@ import {
   LogOut,
   Mail,
   Menu,
-  Package,
+  Phone,
   Search,
   Settings,
+  Ticket,
   User,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { GcsBrandLogo, GoaSkylineSilhouette } from './GcsBrandMark';
+import { GcsBrandLogo } from './GcsBrandMark';
 import { cn } from './ui';
 
 export function CustomerLayout({
@@ -39,31 +40,59 @@ export function CustomerLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const nav = [
-    { to: '/', label: 'Home', icon: Home },
-    { to: '/raise-complaint', label: 'Raise a Complaint', icon: Headset },
-    { to: '/track', label: 'Track Complaint', icon: Package },
+    { to: '/', label: 'Ticket Portal', icon: Ticket, pillCta: true },
+    { to: '/raise-complaint', label: 'Raise a Ticket', icon: Headset, pillCta: false },
+    { to: '/track', label: 'Track a Ticket', icon: Search, pillCta: false },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F8FC] text-[#142A43]">
-      <header className="sticky top-0 z-30 bg-[#0B1F35] text-white border-b border-white/10 overflow-hidden">
-        <GoaSkylineSilhouette className="hidden xl:block pointer-events-none select-none absolute right-4 bottom-0 h-14 w-auto text-[#4C89C8]/25" />
+    <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#EDF4FC] via-[#F4F8FD] to-[#EBF2FB] text-[#142A43]">
+      {/* Top Utility Bar + Clean White Main Navbar */}
+      <header className="sticky top-0 z-30 shadow-[0_4px_18px_rgba(11,31,53,0.06)]">
+        <div className="bg-[#09244D] text-slate-200 border-b border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4 text-[11px]">
+            <div className="flex items-center gap-3 sm:gap-5 overflow-x-auto whitespace-nowrap">
+              <span className="inline-flex items-center gap-1.5 text-slate-200">
+                <Clock className="w-3.5 h-3.5 text-[#9EC5ED] shrink-0" />
+                <span>Mon &ndash; Sat: 9:30 AM &ndash; 6:00 PM</span>
+              </span>
+              <span className="hidden sm:inline text-white/25" aria-hidden="true">|</span>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-slate-200">
+                <Phone className="w-3.5 h-3.5 text-[#9EC5ED] shrink-0" />
+                <span className="tabular-nums">+91 98220 33760 &nbsp;|&nbsp; +91 70661 74408</span>
+              </span>
+              <span className="hidden md:inline text-white/25" aria-hidden="true">|</span>
+              <a
+                href="mailto:info@goacourierservices.com"
+                className="hidden md:inline-flex items-center gap-1.5 text-slate-100 hover:text-white transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#9EC5ED] shrink-0" />
+                <span>info@goacourierservices.com</span>
+              </a>
+            </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 lg:gap-8">
-          <div className="flex items-center gap-5 shrink-0">
+            <Link
+              to="/staff/login"
+              className="hidden sm:inline-flex items-center gap-1.5 text-slate-200 hover:text-white font-medium whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Briefcase className="w-3 h-3 text-[#9EC5ED]" />
+              <span>Staff Portal</span>
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-white border-b border-[#DCE8F6]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1] rounded-lg"
+              className="shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B66E4] rounded-lg"
             >
-              <GcsBrandLogo variant="header" />
+              <GcsBrandLogo variant="light" />
             </Link>
-            <span className="hidden md:block h-7 w-px bg-white/15" aria-hidden="true" />
-          </div>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-2 lg:gap-3">
-            <nav className="flex items-center gap-1 lg:gap-2" aria-label="Main navigation">
+            {/* Desktop Navigation */}
+            <nav className="hidden md:flex items-center gap-2 lg:gap-4" aria-label="Main navigation">
               {nav.map((item) => {
                 const Icon = item.icon;
                 const active = location.pathname === item.to;
@@ -72,47 +101,47 @@ export function CustomerLayout({
                     key={item.to}
                     to={item.to}
                     className={cn(
-                      'inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1]',
+                      'inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B66E4]',
                       active
-                        ? 'bg-white text-[#0B1F35] shadow-xs'
-                        : 'text-slate-200 hover:text-white hover:bg-white/10'
+                        ? 'bg-gradient-to-r from-[#C8202F] to-[#DE2B3A] text-white shadow-[0_6px_16px_rgba(200,32,47,0.28)]'
+                        : 'text-[#142A43] hover:text-[#0B66E4] hover:bg-[#F2F7FD]'
                     )}
                   >
                     <Icon
                       className={cn(
                         'w-3.5 h-3.5 shrink-0',
-                        active ? 'text-[#C8202F]' : 'text-slate-300'
+                        active ? 'text-white' : 'text-[#65758A]'
                       )}
                     />
                     <span>{item.label}</span>
                   </Link>
                 );
               })}
+
+              <Link
+                to="/staff/login"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#D4E2F2] bg-[#F6F9FD] text-[13px] font-semibold text-[#102C49] hover:border-[#0B66E4] hover:text-[#0B66E4] whitespace-nowrap shrink-0 transition-colors"
+              >
+                <Briefcase className="w-3.5 h-3.5 text-[#0B66E4]" />
+                <span>Support Login</span>
+              </Link>
             </nav>
 
-            <Link
-              to="/staff/login"
-              className="ml-1 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/30 bg-[#102C49]/80 text-[13px] font-semibold text-white hover:bg-white hover:text-[#0B1F35] whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1]"
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#D4E2F2] text-[#102C49] hover:bg-[#F2F7FD] transition-colors cursor-pointer"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
             >
-              <Briefcase className="w-3.5 h-3.5 shrink-0" />
-              <span>Staff Portal</span>
-            </Link>
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-white/15 text-white hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
         </div>
 
         {/* Mobile Responsive Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0B1F35] px-4 py-3 space-y-1">
+          <div className="md:hidden border-b border-[#DCE8F6] bg-white px-4 py-3 space-y-1.5 shadow-md">
             {nav.map((item) => {
               const Icon = item.icon;
               const active = location.pathname === item.to;
@@ -122,22 +151,24 @@ export function CustomerLayout({
                   to={item.to}
                   onClick={() => setMobileMenuOpen(false)}
                   className={cn(
-                    'flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                    active ? 'bg-white text-[#0B1F35] font-semibold' : 'text-slate-200 hover:bg-white/10'
+                    'flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors',
+                    active
+                      ? 'bg-gradient-to-r from-[#C8202F] to-[#DE2B3A] text-white'
+                      : 'text-[#142A43] hover:bg-[#F2F7FD]'
                   )}
                 >
-                  <Icon className={cn('w-4 h-4', active ? 'text-[#C8202F]' : 'text-slate-300')} />
+                  <Icon className={cn('w-4 h-4', active ? 'text-white' : 'text-[#0B66E4]')} />
                   <span>{item.label}</span>
                 </Link>
               );
             })}
-            <div className="pt-2 border-t border-white/10">
+            <div className="pt-2 border-t border-[#E3EAF2]">
               <Link
                 to="/staff/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-lg border border-white/25 bg-white/10 text-sm font-semibold text-white hover:bg-white/20"
+                className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl border border-[#D4E2F2] bg-[#F6F9FD] text-sm font-semibold text-[#102C49] hover:border-[#0B66E4]"
               >
-                <Briefcase className="w-4 h-4" />
+                <Briefcase className="w-4 h-4 text-[#0B66E4]" />
                 Staff Portal
               </Link>
             </div>
@@ -149,49 +180,80 @@ export function CustomerLayout({
         {children}
       </main>
 
-      <footer className="bg-white border-t border-[#E3EAF2] text-[#65758A]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Link to="/" className="shrink-0">
-                <GcsBrandLogo variant="footer" />
-              </Link>
-              <span className="hidden sm:inline text-[#C7D5E4]" aria-hidden="true">
-                &bull;
-              </span>
-              <p className="text-xs font-medium text-[#142A43]">Every Issue Matters. Every Ticket Tracked.</p>
-            </div>
+      <footer className="relative bg-[#072146] text-white mt-auto">
+        {/* Sweeping red + navy curve separator */}
+        <div className="w-full overflow-hidden leading-none bg-transparent -mt-6 sm:-mt-8 pointer-events-none select-none" aria-hidden="true">
+          <svg viewBox="0 0 1440 48" preserveAspectRatio="none" className="w-full h-7 sm:h-10 block">
+            <path d="M0,10 C380,46 1060,46 1440,10 L1440,48 L0,48 Z" fill="#C8202F" />
+            <path d="M0,18 C380,50 1060,50 1440,18 L1440,48 L0,48 Z" fill="#072146" />
+          </svg>
+        </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-              <div className="flex items-center gap-1.5 text-[#65758A]">
-                <Clock className="w-3.5 h-3.5 text-[#1675D1]" />
-                <span>Mon&ndash;Sat, 9:30 AM &ndash; 6:00 PM IST</span>
-              </div>
-              <span className="hidden sm:inline text-[#E3EAF2]" aria-hidden="true">
-                |
-              </span>
-              <a
-                href="mailto:support@goacourierservices.com"
-                className="inline-flex items-center gap-1.5 text-[#142A43] font-medium hover:text-[#1675D1] transition-colors"
-              >
-                <Mail className="w-3.5 h-3.5 text-[#1675D1]" />
-                support@goacourierservices.com
-              </a>
-              <span className="hidden sm:inline text-[#E3EAF2]" aria-hidden="true">
-                |
-              </span>
-              <nav className="flex items-center gap-4 font-medium text-[#102C49]" aria-label="Footer navigation">
-                <Link to="/raise-complaint" className="hover:text-[#1675D1] transition-colors whitespace-nowrap">
-                  Raise a Complaint
-                </Link>
-                <Link to="/track" className="hover:text-[#1675D1] transition-colors whitespace-nowrap">
-                  Track Complaint
-                </Link>
-                <Link to="/staff/login" className="hover:text-[#1675D1] transition-colors whitespace-nowrap">
-                  Staff Portal
-                </Link>
-              </nav>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-7 items-start">
+          <div className="lg:col-span-3 space-y-2.5">
+            <Link to="/" className="inline-block">
+              <GcsBrandLogo variant="header" />
+            </Link>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Every Issue Matters. Every Ticket Tracked.
+            </p>
+          </div>
+
+          <div className="lg:col-span-3 flex items-start gap-3 text-xs">
+            <Ticket className="w-4 h-4 text-[#9EC5ED] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-white">GCS Ticket Portal</div>
+              <p className="text-slate-300 mt-1 leading-relaxed">
+                A dedicated platform to raise, track, and resolve your service tickets.
+              </p>
             </div>
+          </div>
+
+          <div className="lg:col-span-2 flex items-start gap-2.5 text-xs">
+            <Phone className="w-4 h-4 text-[#9EC5ED] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-white">Call Us</div>
+              <div className="text-slate-300 mt-1 tabular-nums">+91 98220 33760</div>
+              <div className="text-slate-300 tabular-nums">+91 70661 74408</div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-2 flex items-start gap-2.5 text-xs">
+            <Mail className="w-4 h-4 text-[#9EC5ED] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <div className="font-bold text-white">Email Us</div>
+              <a
+                href="mailto:info@goacourierservices.com"
+                className="text-slate-300 hover:text-white mt-1 block break-all transition-colors"
+              >
+                info@goacourierservices.com
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-2 flex items-start gap-2.5 text-xs">
+            <Clock className="w-4 h-4 text-[#9EC5ED] shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold text-white">Support Hours</div>
+              <div className="text-slate-300 mt-1">Mon &ndash; Sat: 9:30 AM &ndash; 6:00 PM IST</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-white/10 bg-[#051836]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-300">
+            <span>&copy; 2026 Goa Courier Services&trade;. All Rights Reserved.</span>
+            <nav className="flex items-center gap-4 font-medium text-slate-200" aria-label="Footer navigation">
+              <Link to="/raise-complaint" className="hover:text-white transition-colors">
+                Raise a Ticket
+              </Link>
+              <Link to="/track" className="hover:text-white transition-colors">
+                Track a Ticket
+              </Link>
+              <Link to="/staff/login" className="hover:text-white transition-colors">
+                Staff Portal
+              </Link>
+            </nav>
           </div>
         </div>
       </footer>
