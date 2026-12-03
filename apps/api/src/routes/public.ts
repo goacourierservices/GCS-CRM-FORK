@@ -21,7 +21,8 @@ import {
   validateAttachments,
   type UploadedFileInput,
 } from '../services/attachmentService.js';
-import { generateOtpCode, sha256Hex, signJwt } from '../lib/crypto.js';
+import { generateOtpCode, sha256Hex, signJwt, verifyAttachmentToken } from '../lib/crypto.js';
+import { generateTicketReferencePdf, loadTicketClosureData } from '../services/closurePdfService.js';
 import { requireCustomerTrackAuth } from '../middleware/auth.js';
 
 export const publicRoutes = new Hono<{ Variables: HonoVariables }>();
@@ -962,4 +963,38 @@ publicRoutes.post('/track/feedback', requireCustomerTrackAuth, async (c) => {
   );
 
   return c.json({ ok: true, flaggedForReview: flagged });
+});
+
+publicRoutes.get('/tickets/:id/reference-pdf', async (c) => {
+  const ticketId = c.req.param('id')!;
+  const token = c.req.query('token') || '';
+  const exp = Number(c.req.query('exp') || '0');
+  const env = c.get('env');
+  const db = c.get('db');
+
+  const valid = await verifyAttachmentToken(`refpdf:${ticketId}`, exp, token, env.ATTACHMENT_SIGNING_SECRET);
+  if (!valid) {
+    return c.json({ error: 'Ticket reference PDF link is invalid or expired.' }, 403);
+  }
+
+  const data = await loadTicketClosureData(db, ticketId);
+  if (!data) {
+    return c.json({ error: 'Ticket not found.' }, 404);
+  }
+
+  const pdf = generateTicketReferencePdf(data, {
+    timeZone: env.APP_TIMEZONE,
+    supportEmail: env.GCS_SUPPORT_EMAIL,
+    supportPhone: env.GCS_SUPPORT_PHONE,
+  });
+
+  const disposition = c.req.query('download') === '1' ? 'attachment' : 'inline';
+  return new Response(new Uint8Array(pdf.bytes), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `${disposition}; filename="${pdf.filename}"`,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'private, no-store',
+    },
+  });
 });

@@ -134,9 +134,10 @@ export async function loadTicketClosureData(db: DbClient, ticketId: string): Pro
   return { ticket, comments, statusHistory, feedback };
 }
 
-export function generateTicketClosurePdf(
+function buildTicketSummaryPdf(
   data: ClosureTicketData,
   options?: {
+    mode?: 'closure' | 'reference';
     closureReason?: string;
     closedAt?: Date | string;
     timeZone?: string;
@@ -146,9 +147,14 @@ export function generateTicketClosurePdf(
 ): { bytes: Uint8Array; base64: string; filename: string } {
   const tz = options?.timeZone || 'Asia/Kolkata';
   const t = data.ticket;
-  const closedAtVal = options?.closedAt || t.closed_at || new Date();
-  const closureReason =
-    options?.closureReason || 'Ticket formally closed after resolution and verification.';
+  const mode = options?.mode ?? (t.status === 'CLOSED' ? 'closure' : 'reference');
+  const isClosure = mode === 'closure';
+  const closedAtVal = options?.closedAt || t.closed_at || (isClosure ? new Date() : null);
+  const bannerReason =
+    options?.closureReason ||
+    (isClosure
+      ? 'Ticket formally closed after resolution and verification.'
+      : `Current ticket status is ${t.status.replaceAll('_', ' ')}. This summary is provided for your reference.`);
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -164,22 +170,46 @@ export function generateTicketClosurePdf(
   doc.text('Goa Courier Services — GCS Helpdesk', marginX, 34);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
-  doc.text(`Official Ticket Closure Summary • ${t.ticket_number}`, marginX, 54);
+  doc.text(
+    isClosure
+      ? `Official Ticket Closure Summary • ${t.ticket_number}`
+      : `Ticket Reference Summary • ${t.ticket_number}`,
+    marginX,
+    54
+  );
   doc.setFontSize(9);
   doc.text(`Generated: ${formatIST(new Date(), tz)}`, marginX, 70);
 
-  // Closure confirmation banner
-  doc.setFillColor(233, 248, 241); // #E9F8F1
-  doc.setDrawColor(188, 230, 211);
+  // Status banner
+  const isResolvedOrClosed = isClosure || t.status === 'RESOLVED' || t.status === 'CLOSED';
+  const isEscalated = !isClosure && t.status === 'ESCALATED';
+  if (isResolvedOrClosed) {
+    doc.setFillColor(233, 248, 241); // #E9F8F1
+    doc.setDrawColor(188, 230, 211);
+    doc.setTextColor(14, 110, 74);
+  } else if (isEscalated) {
+    doc.setFillColor(254, 241, 236);
+    doc.setDrawColor(244, 196, 178);
+    doc.setTextColor(158, 23, 36);
+  } else {
+    doc.setFillColor(234, 243, 252); // #EAF3FC
+    doc.setDrawColor(197, 220, 245);
+    doc.setTextColor(11, 74, 153);
+  }
   doc.roundedRect(marginX, 100, contentWidth, 44, 6, 6, 'FD');
-  doc.setTextColor(14, 110, 74);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.text('STATUS: TICKET CLOSED', marginX + 12, 118);
+  doc.text(
+    isClosure ? 'STATUS: TICKET CLOSED' : `STATUS: ${t.status.replaceAll('_', ' ')}`,
+    marginX + 12,
+    118
+  );
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.text(
-    `Complaint ${t.ticket_number} has been closed. ${closureReason}`,
+    isClosure
+      ? `Complaint ${t.ticket_number} has been closed. ${bannerReason}`
+      : `Complaint ${t.ticket_number} — ${bannerReason}`,
     marginX + 12,
     134,
     { maxWidth: contentWidth - 24 }
@@ -188,7 +218,7 @@ export function generateTicketClosurePdf(
   // Core ticket details table
   const detailsRows: Array<[string, string]> = [
     ['Ticket Number', t.ticket_number],
-    ['Final Status', 'CLOSED'],
+    [isClosure ? 'Final Status' : 'Current Status', isClosure ? 'CLOSED' : t.status.replaceAll('_', ' ')],
     ['Priority', t.priority],
     ['Tracking / AWB Reference', t.tracking_number || 'Not provided'],
     ['Category', t.subcategory_name ? `${t.category_name} — ${t.subcategory_name}` : t.category_name],
@@ -297,8 +327,42 @@ export function generateTicketClosurePdf(
   return {
     bytes,
     base64: uint8ArrayToBase64(bytes),
-    filename: `${t.ticket_number}-closure-summary.pdf`,
+    filename: isClosure
+      ? `${t.ticket_number}-closure-summary.pdf`
+      : `${t.ticket_number}-reference-summary.pdf`,
   };
+}
+
+export function generateTicketClosurePdf(
+  data: ClosureTicketData,
+  options?: {
+    closureReason?: string;
+    closedAt?: Date | string;
+    timeZone?: string;
+    supportEmail?: string;
+    supportPhone?: string;
+  }
+): { bytes: Uint8Array; base64: string; filename: string } {
+  return buildTicketSummaryPdf(data, { ...options, mode: 'closure' });
+}
+
+export function generateTicketReferencePdf(
+  data: ClosureTicketData,
+  options?: {
+    note?: string;
+    timeZone?: string;
+    supportEmail?: string;
+    supportPhone?: string;
+  }
+): { bytes: Uint8Array; base64: string; filename: string } {
+  const mode = data.ticket.status === 'CLOSED' ? 'closure' : 'reference';
+  return buildTicketSummaryPdf(data, {
+    mode,
+    closureReason: options?.note,
+    timeZone: options?.timeZone,
+    supportEmail: options?.supportEmail,
+    supportPhone: options?.supportPhone,
+  });
 }
 
 export async function sendTicketClosurePdfEmail(

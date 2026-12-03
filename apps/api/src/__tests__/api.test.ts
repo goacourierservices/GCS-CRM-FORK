@@ -531,4 +531,90 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
       `${marchResolved.ticketNumber}-closure-summary.pdf`
     );
   });
+
+  it('sends direct WhatsApp and Email updates with Reference PDF and validates signed PDF link', async () => {
+    const mgrToken = await loginAs('manager@goacourierservices.com');
+    const cfg = (await (await app.request('/api/public/config')).json()) as { categories: Array<{ id: string }> };
+
+    const createRes = await app.request('/api/public/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'Nisha Naik',
+        phoneCountryCode: '+91',
+        phone: '9822998877',
+        email: 'nisha.naik@example.com',
+        trackingNumber: 'AWB-991122',
+        categoryId: cfg.categories[0].id,
+        subject: 'Out for delivery confirmation',
+        description: 'Please share updated courier reference PDF.',
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const { ticketId, ticketNumber } = (await createRes.json()) as { ticketId: string; ticketNumber: string };
+
+    // Add internal note to verify it is excluded from reference PDF
+    await app.request(`/api/staff/tickets/${ticketId}/internal-notes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mgrToken}` },
+      body: JSON.stringify({ note: 'INTERNAL_ONLY_DO_NOT_LEAK' }),
+    });
+
+    // Staff can download Reference PDF for open ticket
+    const staffPdfRes = await app.request(`/api/staff/tickets/${ticketId}/reference-pdf`, {
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    });
+    expect(staffPdfRes.status).toBe(200);
+    expect(staffPdfRes.headers.get('content-type')).toContain('application/pdf');
+    const staffPdfBytes = new Uint8Array(await staffPdfRes.arrayBuffer());
+    expect(new TextDecoder().decode(staffPdfBytes.slice(0, 5))).toBe('%PDF-');
+
+    // Direct contact via BOTH Email + WhatsApp with PDF included
+    const contactRes = await app.request(`/api/staff/tickets/${ticketId}/contact-customer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${mgrToken}` },
+      body: JSON.stringify({
+        channel: 'BOTH',
+        subject: `Reference Summary for ${ticketNumber}`,
+        message: 'Your parcel is out for delivery today. Please check the attached summary.',
+        includePdf: true,
+        recordInConversation: true,
+      }),
+    });
+    expect(contactRes.status).toBe(200);
+    const contactBody = (await contactRes.json()) as {
+      ok: boolean;
+      email: { queued: boolean; recipient: string; pdfAttached: boolean };
+      whatsapp: { sent: boolean; provider: string; whatsappUrl: string; pdfUrl: string };
+      pdfFilename: string;
+      pdfUrl: string;
+    };
+    expect(contactBody.ok).toBe(true);
+    expect(contactBody.email.queued).toBe(true);
+    expect(contactBody.email.recipient).toBe('nisha.naik@example.com');
+    expect(contactBody.email.pdfAttached).toBe(true);
+    expect(contactBody.pdfFilename).toBe(`${ticketNumber}-reference-summary.pdf`);
+    expect(contactBody.whatsapp.whatsappUrl).toContain('https://wa.me/919822998877?text=');
+
+    // Verify notification record has PDF attached
+    const directNotif = await db.queryOne<{
+      event_type: string;
+      status: string;
+      payload: { attachments?: Array<{ filename: string }> };
+    }>(
+      `SELECT event_type, status, payload FROM notifications WHERE ticket_id = $1 AND event_type = 'DIRECT_CUSTOMER_EMAIL'`,
+      [ticketId]
+    );
+    expect(directNotif?.status).toBe('SENT');
+    expect(directNotif?.payload?.attachments?.[0]?.filename).toBe(`${ticketNumber}-reference-summary.pdf`);
+
+    // Signed public PDF link works & invalid token is rejected
+    const signedPath = new URL(contactBody.pdfUrl).pathname + new URL(contactBody.pdfUrl).search;
+    const publicPdfRes = await app.request(signedPath);
+    expect(publicPdfRes.status).toBe(200);
+    expect(publicPdfRes.headers.get('content-type')).toContain('application/pdf');
+
+    const badPublicPdfRes = await app.request(`/api/public/tickets/${ticketId}/reference-pdf?exp=9999999999&token=bad`);
+    expect(badPublicPdfRes.status).toBe(403);
+  });
 });

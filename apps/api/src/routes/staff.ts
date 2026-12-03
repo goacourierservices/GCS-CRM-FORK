@@ -20,6 +20,7 @@ import { requireEmployeeAuth, requirePermission } from '../middleware/auth.js';
 import { recordAuditLog } from '../services/auditService.js';
 import {
   generateTicketClosurePdf,
+  generateTicketReferencePdf,
   loadTicketClosureData,
   sendTicketClosurePdfEmail,
 } from '../services/closurePdfService.js';
@@ -31,6 +32,8 @@ import {
   validateAttachments,
   type UploadedFileInput,
 } from '../services/attachmentService.js';
+import { signAttachmentToken } from '../lib/crypto.js';
+import { buildWhatsAppClickToChatUrl, sendWhatsAppCustomerMessage } from '../services/whatsappService.js';
 import { sealStaffTicketsLiveQuery } from '../lib/realtime.js';
 
 export const staffRoutes = new Hono<{ Variables: HonoVariables }>();
@@ -1132,6 +1135,209 @@ staffRoutes.get('/tickets/:id/closure-pdf', async (c) => {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${pdf.filename}"`,
     },
+  });
+});
+
+staffRoutes.get('/tickets/:id/reference-pdf', async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const env = c.get('env');
+  const ticketId = c.req.param('id')!;
+
+  const ticket = await loadPermittedTicket(emp, ticketId, db);
+  if (!ticket) return c.json({ error: 'Ticket not found or access denied.' }, 404);
+
+  const data = await loadTicketClosureData(db, ticketId);
+  if (!data) return c.json({ error: 'Ticket not found.' }, 404);
+
+  const pdf = generateTicketReferencePdf(data, {
+    timeZone: env.APP_TIMEZONE,
+    supportEmail: env.GCS_SUPPORT_EMAIL,
+    supportPhone: env.GCS_SUPPORT_PHONE,
+  });
+
+  return new Response(new Uint8Array(pdf.bytes), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${pdf.filename}"`,
+    },
+  });
+});
+
+staffRoutes.post('/tickets/:id/contact-customer', requirePermission(PERMISSIONS.PUBLIC_COMMENT_ADD), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const env = c.get('env');
+  const ticketId = c.req.param('id')!;
+
+  const ticket = await loadPermittedTicket(emp, ticketId, db);
+  if (!ticket) return c.json({ error: 'Ticket not found or access denied.' }, 404);
+
+  const schema = z.object({
+    channel: z.enum(['EMAIL', 'WHATSAPP', 'BOTH']),
+    subject: z.string().trim().min(2).max(200).optional(),
+    message: z.string().trim().min(2, 'Message is required.').max(4000),
+    includePdf: z.boolean().default(true),
+    recordInConversation: z.boolean().default(true),
+    dispatchMode: z.enum(['API', 'LINK_ONLY']).default('API'),
+  });
+
+  const parsed = schema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message || 'Invalid message payload.' }, 400);
+  }
+
+  const { channel, subject, message, includePdf, recordInConversation, dispatchMode } = parsed.data;
+
+  let pdf: { bytes: Uint8Array; base64: string; filename: string } | null = null;
+  let pdfUrl: string | undefined;
+
+  if (includePdf) {
+    const closureData = await loadTicketClosureData(db, ticketId);
+    if (!closureData) return c.json({ error: 'Ticket not found.' }, 404);
+
+    pdf = generateTicketReferencePdf(closureData, {
+      timeZone: env.APP_TIMEZONE,
+      supportEmail: env.GCS_SUPPORT_EMAIL,
+      supportPhone: env.GCS_SUPPORT_PHONE,
+    });
+
+    const { token, exp } = await signAttachmentToken(
+      `refpdf:${ticketId}`,
+      env.ATTACHMENT_SIGNING_SECRET,
+      7 * 86_400
+    );
+    pdfUrl = `${env.APP_URL}/api/public/tickets/${ticketId}/reference-pdf?exp=${exp}&token=${encodeURIComponent(token)}`;
+  }
+
+  let emailResult: { queued: boolean; recipient: string; pdfAttached: boolean } | undefined;
+  if (channel === 'EMAIL' || channel === 'BOTH') {
+    const emailSubject = subject || `Update on Ticket ${ticket.ticket_number} – ${ticket.subject}`;
+    const emailBody = pdf
+      ? `${message}\n\n---\nAttached for your reference: ${pdf.filename}\nTrack your ticket anytime: ${env.APP_URL}/track?ticket=${encodeURIComponent(ticket.ticket_number)}`
+      : `${message}\n\n---\nTrack your ticket anytime: ${env.APP_URL}/track?ticket=${encodeURIComponent(ticket.ticket_number)}`;
+
+    const notif = await queueNotification(db, env, {
+      ticketId,
+      eventType: 'DIRECT_CUSTOMER_EMAIL',
+      templateKey: 'DIRECT_CUSTOMER_EMAIL',
+      recipientEmail: ticket.customer_email,
+      recipientName: ticket.customer_name,
+      idempotencyKey: `direct-email-${ticketId}-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
+      variables: {
+        customerName: ticket.customer_name,
+        ticketNumber: ticket.ticket_number,
+      },
+      customSubject: emailSubject,
+      customBody: emailBody,
+      attachments: pdf
+        ? [
+            {
+              filename: pdf.filename,
+              contentBase64: pdf.base64,
+              contentType: 'application/pdf',
+            },
+          ]
+        : undefined,
+    });
+
+    emailResult = {
+      queued: Boolean(notif.notificationId),
+      recipient: ticket.customer_email,
+      pdfAttached: Boolean(pdf),
+    };
+  }
+
+  let whatsappResult:
+    | {
+        sent: boolean;
+        provider: string;
+        whatsappUrl: string;
+        pdfUrl?: string;
+        pdfFilename?: string;
+        error?: string;
+      }
+    | undefined;
+
+  if (channel === 'WHATSAPP' || channel === 'BOTH') {
+    const waText =
+      pdfUrl && !message.includes(pdfUrl)
+        ? `${message}\n\nTicket Reference PDF (${pdf?.filename || 'summary.pdf'}): ${pdfUrl}`
+        : message;
+    const whatsappUrl = buildWhatsAppClickToChatUrl(ticket.customer_phone, waText);
+
+    if (dispatchMode === 'API') {
+      const apiRes = await sendWhatsAppCustomerMessage(env, {
+        toPhone: ticket.customer_phone,
+        customerName: ticket.customer_name,
+        ticketNumber: ticket.ticket_number,
+        message: waText,
+        pdfUrl,
+        pdfFilename: pdf?.filename,
+        pdfBase64: pdf?.base64,
+      });
+      whatsappResult = {
+        sent: apiRes.sent,
+        provider: apiRes.provider,
+        whatsappUrl,
+        pdfUrl,
+        pdfFilename: pdf?.filename,
+        ...(apiRes.error ? { error: apiRes.error } : {}),
+      };
+    } else {
+      whatsappResult = {
+        sent: false,
+        provider: 'click-to-chat',
+        whatsappUrl,
+        pdfUrl,
+        pdfFilename: pdf?.filename,
+      };
+    }
+  }
+
+  await db.transaction(async (tx) => {
+    if (recordInConversation) {
+      const channelLabel =
+        channel === 'BOTH' ? 'Email & WhatsApp' : channel === 'EMAIL' ? 'Email' : 'WhatsApp';
+      const noteBody = pdf
+        ? `[Sent via ${channelLabel} with ${pdf.filename}]\n${message}`
+        : `[Sent via ${channelLabel}]\n${message}`;
+      await tx.execute(
+        `INSERT INTO ticket_comments (ticket_id, sender_type, sender_profile_id, sender_name, message, communication_type)
+         VALUES ($1, 'EMPLOYEE', $2, $3, $4, 'UPDATE')`,
+        [ticketId, emp.id, emp.fullName, noteBody]
+      );
+      await tx.execute(
+        `UPDATE tickets SET first_response_at = COALESCE(first_response_at, NOW()), updated_at = NOW() WHERE id = $1`,
+        [ticketId]
+      );
+    }
+
+    await recordAuditLog(tx, {
+      actorType: 'EMPLOYEE',
+      actorId: emp.id,
+      actorName: emp.fullName,
+      action: 'CUSTOMER_CONTACTED_DIRECTLY',
+      entityType: 'ticket',
+      entityId: ticketId,
+      ipAddress: c.get('clientIp'),
+      details: {
+        channel,
+        includePdf,
+        pdfFilename: pdf?.filename ?? null,
+        emailQueued: emailResult?.queued ?? false,
+        whatsappProvider: whatsappResult?.provider ?? null,
+        whatsappSent: whatsappResult?.sent ?? false,
+      },
+    });
+  });
+
+  return c.json({
+    ok: true,
+    email: emailResult,
+    whatsapp: whatsappResult,
+    pdfFilename: pdf?.filename,
+    pdfUrl,
   });
 });
 

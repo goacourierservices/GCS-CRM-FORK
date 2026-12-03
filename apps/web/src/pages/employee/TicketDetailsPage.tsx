@@ -1,6 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, Download, Paperclip, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  Mail,
+  MessageCircle,
+  Paperclip,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@gcs/shared';
 import { StaffLayout } from '../../components/Layout';
 import { Button, Card, Input, PriorityBadge, Select, StatusBadge, Textarea, cn } from '../../components/ui';
@@ -137,6 +150,30 @@ export function TicketDetailsPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [sendPdfOnDelete, setSendPdfOnDelete] = useState(true);
   const [deleting, setDeleting] = useState(false);
+
+  // Direct customer WhatsApp / Email + Reference PDF outreach
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactChannel, setContactChannel] = useState<'WHATSAPP' | 'EMAIL' | 'BOTH'>('WHATSAPP');
+  const [contactSubject, setContactSubject] = useState('');
+  const [contactMessage, setContactMessage] = useState('');
+  const [contactIncludePdf, setContactIncludePdf] = useState(true);
+  const [contactRecordConv, setContactRecordConv] = useState(true);
+  const [contactSending, setContactSending] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+  const [copiedWa, setCopiedWa] = useState(false);
+  const [contactResult, setContactResult] = useState<{
+    email?: { queued: boolean; recipient: string; pdfAttached: boolean };
+    whatsapp?: {
+      sent: boolean;
+      provider: string;
+      whatsappUrl: string;
+      pdfUrl?: string;
+      pdfFilename?: string;
+      error?: string;
+    };
+    pdfFilename?: string;
+    pdfUrl?: string;
+  } | null>(null);
 
   // Controls
   const [assignTo, setAssignTo] = useState('');
@@ -278,26 +315,91 @@ export function TicketDetailsPage() {
   const canAwaitingPartner =
     hasPerm('ticket:status_update') && !isClosed && !['AWAITING_PARTNER', 'RESOLVED'].includes(ticket.status);
 
-  const handleDownloadClosurePdf = async () => {
+  const handleDownloadReferencePdf = async () => {
     setBanner(null);
     try {
       const token = getStaffToken();
-      const res = await fetch(`${API_BASE}/api/staff/tickets/${ticket.id}/closure-pdf`, {
+      const endpoint = isClosed
+        ? `${API_BASE}/api/staff/tickets/${ticket.id}/closure-pdf`
+        : `${API_BASE}/api/staff/tickets/${ticket.id}/reference-pdf`;
+      const res = await fetch(endpoint, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errBody?.error || 'Failed to generate closure PDF.');
+        throw new Error(errBody?.error || 'Failed to generate ticket PDF.');
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${ticket.ticket_number}-closure-summary.pdf`;
+      a.download = `${ticket.ticket_number}-${isClosed ? 'closure' : 'reference'}-summary.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (e) {
-      setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Unable to download closure PDF.' });
+      setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Unable to download ticket PDF.' });
+    }
+  };
+
+  const openContactModal = (channel: 'WHATSAPP' | 'EMAIL' | 'BOTH') => {
+    const statusLabel = ticket.status.replaceAll('_', ' ');
+    const lines = [
+      `Dear ${ticket.customer_name},`,
+      '',
+      `Here is an update from Goa Courier Services™ regarding your ticket ${ticket.ticket_number} (${ticket.subject}).`,
+      `Current Status: ${statusLabel}`,
+      ...(ticket.tracking_number ? [`Tracking / AWB: ${ticket.tracking_number}`] : []),
+      ...(ticket.resolution_summary ? [`Resolution: ${ticket.resolution_summary}`] : []),
+      '',
+      'Please find your ticket summary PDF attached/linked for your reference.',
+    ];
+    setContactChannel(channel);
+    setContactSubject(`Update on Ticket ${ticket.ticket_number} – ${ticket.subject}`);
+    setContactMessage(lines.join('\n'));
+    setContactIncludePdf(true);
+    setContactRecordConv(true);
+    setContactError(null);
+    setContactResult(null);
+    setCopiedWa(false);
+    setContactOpen(true);
+  };
+
+  const handleSendDirectContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactError(null);
+    setContactSending(true);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        email?: { queued: boolean; recipient: string; pdfAttached: boolean };
+        whatsapp?: {
+          sent: boolean;
+          provider: string;
+          whatsappUrl: string;
+          pdfUrl?: string;
+          pdfFilename?: string;
+          error?: string;
+        };
+        pdfFilename?: string;
+        pdfUrl?: string;
+      }>(`/api/staff/tickets/${ticket.id}/contact-customer`, {
+        method: 'POST',
+        body: JSON.stringify({
+          channel: contactChannel,
+          subject: contactChannel === 'WHATSAPP' ? undefined : contactSubject,
+          message: contactMessage,
+          includePdf: contactIncludePdf,
+          recordInConversation: contactRecordConv,
+          dispatchMode: 'API',
+        }),
+        authMode: 'staff',
+      });
+      setContactResult(res);
+      await load();
+    } catch (err) {
+      setContactError(err instanceof Error ? err.message : 'Failed to send customer message.');
+    } finally {
+      setContactSending(false);
     }
   };
 
@@ -409,17 +511,15 @@ export function TicketDetailsPage() {
                 Mark resolved
               </Button>
             )}
-            {isResolvedOrClosed && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="rounded-full"
-                onClick={handleDownloadClosurePdf}
-              >
-                <Download className="w-3.5 h-3.5" /> Closure PDF
-              </Button>
-            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              onClick={handleDownloadReferencePdf}
+            >
+              <Download className="w-3.5 h-3.5" /> {isClosed ? 'Closure PDF' : 'Reference PDF'}
+            </Button>
             {canDeleteResolved && (
               <Button
                 type="button"
@@ -622,31 +722,43 @@ export function TicketDetailsPage() {
                       </button>
                     </div>
 
-                    {!isClosed && (
-                      <label className="text-xs text-[#0B5ED7] font-semibold cursor-pointer hover:underline inline-flex items-center gap-1">
-                        <Paperclip className="w-3.5 h-3.5" />
-                        <span>Upload evidence</span>
-                        <input
-                          type="file"
-                          multiple
-                          accept=".jpg,.jpeg,.png,.pdf"
-                          className="hidden"
-                          onChange={(e) => {
-                            const files = Array.from(e.target.files || []);
-                            if (!files.length) return;
-                            const fd = new FormData();
-                            for (const f of files) fd.append('attachments', f);
-                            runAction(async () => {
-                              await apiFetch(`/api/staff/tickets/${ticket.id}/attachments`, {
-                                method: 'POST',
-                                body: fd,
-                                authMode: 'staff',
-                              });
-                            }, 'Evidence uploaded.');
-                          }}
-                        />
-                      </label>
-                    )}
+                    <div className="flex flex-wrap items-center gap-3">
+                      {hasPerm('public_comment:add') && (
+                        <button
+                          type="button"
+                          onClick={() => openContactModal('WHATSAPP')}
+                          className="text-xs text-[#0E6E4A] font-semibold cursor-pointer hover:underline inline-flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>WhatsApp / Email + PDF</span>
+                        </button>
+                      )}
+                      {!isClosed && (
+                        <label className="text-xs text-[#0B5ED7] font-semibold cursor-pointer hover:underline inline-flex items-center gap-1">
+                          <Paperclip className="w-3.5 h-3.5" />
+                          <span>Upload evidence</span>
+                          <input
+                            type="file"
+                            multiple
+                            accept=".jpg,.jpeg,.png,.pdf"
+                            className="hidden"
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files || []);
+                              if (!files.length) return;
+                              const fd = new FormData();
+                              for (const f of files) fd.append('attachments', f);
+                              runAction(async () => {
+                                await apiFetch(`/api/staff/tickets/${ticket.id}/attachments`, {
+                                  method: 'POST',
+                                  body: fd,
+                                  authMode: 'staff',
+                                });
+                              }, 'Evidence uploaded.');
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
                   </div>
 
                   {composerMode === 'public' && !isClosed ? (
@@ -1004,9 +1116,9 @@ export function TicketDetailsPage() {
                         size="sm"
                         variant="outline"
                         className="rounded-full bg-white"
-                        onClick={handleDownloadClosurePdf}
+                        onClick={handleDownloadReferencePdf}
                       >
-                        <Download className="w-3.5 h-3.5" /> Download closure PDF
+                        <Download className="w-3.5 h-3.5" /> Download {isClosed ? 'closure' : 'reference'} PDF
                       </Button>
                       {canDeleteResolved && (
                         <Button
@@ -1334,6 +1446,40 @@ export function TicketDetailsPage() {
                 </div>
               </dl>
 
+              {hasPerm('public_comment:add') && (
+                <div className="pt-2.5 border-t border-[#E3EAF2] space-y-2">
+                  <div className="text-[11px] font-semibold text-[#5C7089]">Direct customer outreach</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-[#BCE6D3] text-[#0E6E4A] hover:bg-[#E9F8F1] hover:border-[#159B69]"
+                      onClick={() => openContactModal('WHATSAPP')}
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => openContactModal('EMAIL')}
+                    >
+                      <Mail className="w-3.5 h-3.5" /> Email
+                    </Button>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="w-full text-[#0B4A99] border border-[#E3EAF2]"
+                    onClick={handleDownloadReferencePdf}
+                  >
+                    <FileText className="w-3.5 h-3.5" /> Download Reference PDF
+                  </Button>
+                </div>
+              )}
+
               {data.attachments.length > 0 && (
                 <div className="pt-2.5 border-t border-[#E3EAF2] space-y-1.5">
                   <div className="text-[11px] font-semibold text-[#5C7089]">Attachments</div>
@@ -1355,6 +1501,218 @@ export function TicketDetailsPage() {
           </aside>
         </div>
       </div>
+
+      {contactOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072E66]/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="direct-contact-title"
+        >
+          <Card className="w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="direct-contact-title" className="font-display font-bold text-lg text-[#0B4A99]">
+                  Send update &amp; reference PDF to customer
+                </h2>
+                <p className="text-xs text-[#5C7089] mt-0.5">
+                  {ticket.customer_name} &middot;{' '}
+                  <span className="font-mono tabular-nums">{ticket.customer_phone}</span> &middot;{' '}
+                  {ticket.customer_email}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setContactOpen(false)}
+                className="rounded-lg p-1.5 text-[#5C7089] hover:bg-[#EAF3FC] hover:text-[#0B4A99] cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="inline-flex rounded-full border border-[#C8DAEE] bg-[#F4F8FD] p-0.5 text-xs">
+              {(
+                [
+                  { id: 'WHATSAPP', label: 'WhatsApp', icon: MessageCircle },
+                  { id: 'EMAIL', label: 'Email', icon: Mail },
+                  { id: 'BOTH', label: 'Both', icon: Send },
+                ] as const
+              ).map(({ id: ch, label, icon: Icon }) => (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => {
+                    setContactChannel(ch);
+                    setContactError(null);
+                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-semibold transition-colors cursor-pointer',
+                    contactChannel === ch
+                      ? 'bg-[#0B4A99] text-white'
+                      : 'text-[#5C7089] hover:text-[#0B4A99]'
+                  )}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {contactError && (
+              <div className="rounded-xl border border-[#F4C4B2] bg-[#FEF1EC] p-3 text-xs text-[#9E1724]">
+                {contactError}
+              </div>
+            )}
+
+            <form className="space-y-3" onSubmit={handleSendDirectContact}>
+              {(contactChannel === 'EMAIL' || contactChannel === 'BOTH') && (
+                <div>
+                  <label className="block text-xs font-semibold text-[#0B4A99] mb-1">Email subject</label>
+                  <Input
+                    required
+                    minLength={2}
+                    maxLength={200}
+                    value={contactSubject}
+                    onChange={(e) => setContactSubject(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-[#0B4A99] mb-1">
+                  Message to {ticket.customer_name}
+                </label>
+                <Textarea
+                  required
+                  minLength={2}
+                  rows={6}
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  placeholder="Write your message for the customer..."
+                />
+              </div>
+
+              <div className="space-y-2 rounded-xl bg-[#F4F8FD] border border-[#C8DAEE] p-3 text-xs">
+                <label className="flex items-center gap-2 font-medium text-[#142A43] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={contactIncludePdf}
+                    onChange={(e) => setContactIncludePdf(e.target.checked)}
+                    className="accent-[#0B4A99]"
+                  />
+                  <span>
+                    Include {ticket.ticket_number}-{isClosed ? 'closure' : 'reference'}-summary.pdf (attached to email &amp; linked in WhatsApp)
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 font-medium text-[#142A43] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={contactRecordConv}
+                    onChange={(e) => setContactRecordConv(e.target.checked)}
+                    className="accent-[#0B4A99]"
+                  />
+                  <span>Also record this update in the ticket conversation timeline</span>
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleDownloadReferencePdf}
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download PDF
+                  </Button>
+                  {(contactChannel === 'EMAIL' || contactChannel === 'BOTH') && (
+                    <a
+                      href={`mailto:${encodeURIComponent(ticket.customer_email)}?subject=${encodeURIComponent(
+                        contactSubject
+                      )}&body=${encodeURIComponent(contactMessage)}`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B5ED7] hover:underline px-2 py-1"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Open Mail App
+                    </a>
+                  )}
+                </div>
+
+                <Button type="submit" variant="primary" disabled={contactSending} className="rounded-full px-5">
+                  <Send className="w-3.5 h-3.5" />
+                  {contactSending
+                    ? 'Sending...'
+                    : contactChannel === 'EMAIL'
+                      ? 'Send Email'
+                      : contactChannel === 'WHATSAPP'
+                        ? 'Prepare & Send WhatsApp'
+                        : 'Send Email & WhatsApp'}
+                </Button>
+              </div>
+            </form>
+
+            {contactResult && (
+              <div className="rounded-xl border border-[#BCE6D3] bg-[#E9F8F1] p-4 space-y-3 text-xs text-[#0E6E4A]">
+                {contactResult.email && (
+                  <div className="font-semibold">
+                    Email queued to {contactResult.email.recipient}
+                    {contactResult.email.pdfAttached ? ` with ${contactResult.pdfFilename || 'Reference PDF'} attached.` : '.'}
+                  </div>
+                )}
+
+                {contactResult.whatsapp && (
+                  <div className="space-y-2.5">
+                    <div className="font-semibold">
+                      {contactResult.whatsapp.sent && contactResult.whatsapp.provider !== 'dev-sink'
+                        ? `WhatsApp message sent to ${ticket.customer_phone}.`
+                        : `WhatsApp message prepared for ${ticket.customer_phone} — click below to open WhatsApp directly with your message & PDF link.`}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={contactResult.whatsapp.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#159B69] text-white px-4 py-2 font-semibold hover:bg-[#117E55] transition-colors"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        Open WhatsApp Chat
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const txt = contactResult.whatsapp?.pdfUrl
+                            ? `${contactMessage}\n\nTicket Reference PDF (${contactResult.pdfFilename || 'summary.pdf'}): ${contactResult.whatsapp.pdfUrl}`
+                            : contactMessage;
+                          navigator.clipboard?.writeText(txt).then(() => {
+                            setCopiedWa(true);
+                            setTimeout(() => setCopiedWa(false), 2000);
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#BCE6D3] bg-white text-[#0E6E4A] px-3.5 py-2 font-semibold hover:bg-[#F4FBF7] cursor-pointer"
+                      >
+                        {copiedWa ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedWa ? 'Copied' : 'Copy text + link'}
+                      </button>
+                      {contactResult.whatsapp.pdfUrl && (
+                        <a
+                          href={contactResult.whatsapp.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#C8DAEE] bg-white text-[#0B4A99] px-3.5 py-2 font-semibold hover:bg-[#F4F8FD]"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          Preview PDF link
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
     </StaffLayout>
   );
 }

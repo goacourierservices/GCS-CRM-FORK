@@ -58,6 +58,8 @@ export interface QueueNotificationInput {
   variables: Record<string, string>;
   attachments?: EmailAttachmentPayload[];
   extraBody?: string;
+  customSubject?: string;
+  customBody?: string;
 }
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -87,17 +89,24 @@ export async function queueNotification(
   env: AppEnv,
   input: QueueNotificationInput
 ): Promise<{ notificationId: string | null }> {
-  const tpl = await db.queryOne<{ subject_template: string; body_template: string }>(
-    `SELECT subject_template, body_template FROM email_templates WHERE key = $1`,
-    [input.templateKey]
-  );
+  const tpl =
+    input.customSubject && input.customBody
+      ? null
+      : await db.queryOne<{ subject_template: string; body_template: string }>(
+          `SELECT subject_template, body_template FROM email_templates WHERE key = $1`,
+          [input.templateKey]
+        );
 
-  const subject = tpl
-    ? renderTemplate(tpl.subject_template, input.variables)
-    : `GCS Helpdesk Notification – ${input.variables.ticketNumber || ''}`;
-  const renderedTemplate = tpl
-    ? renderTemplate(normalizeEmailLineBreaks(tpl.body_template), input.variables)
-    : JSON.stringify(input.variables, null, 2);
+  const subject =
+    input.customSubject ||
+    (tpl
+      ? renderTemplate(tpl.subject_template, input.variables)
+      : `GCS Helpdesk Notification – ${input.variables.ticketNumber || ''}`);
+  const renderedTemplate =
+    input.customBody ||
+    (tpl
+      ? renderTemplate(normalizeEmailLineBreaks(tpl.body_template), input.variables)
+      : JSON.stringify(input.variables, null, 2));
   const body = input.extraBody ? `${renderedTemplate}\n\n${input.extraBody}` : renderedTemplate;
 
   const payload = {

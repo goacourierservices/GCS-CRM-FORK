@@ -1,5 +1,4 @@
 import { Pool, type PoolClient } from 'pg';
-import { attachDatabasePool } from '@vercel/functions';
 import type { DbClient } from './types.js';
 
 function createClientWrapper(client: PoolClient | Pool): DbClient {
@@ -58,7 +57,6 @@ export class PgAdapter implements DbClient {
       max: 10,
       idleTimeoutMillis: 30_000,
     });
-    attachDatabasePool(this.pool);
     // Handle idle connection drops cleanly when Neon compute scales to zero
     this.pool.on('error', (err) => {
       console.error('[GCS PG Pool Error]', err.message);
