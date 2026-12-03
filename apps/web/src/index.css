@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-gcs-navy: #102C49;
-  --color-gcs-navy-deep: #0B1F35;
-  --color-gcs-red: #C8202F;
-  --color-gcs-blue: #1675D1;
+  --color-gcs-navy: #0B4A99;
+  --color-gcs-navy-deep: #072E66;
+  --color-gcs-red: #D83A12;
+  --color-gcs-blue: #0B5ED7;
   --color-gcs-blue-light: #EAF3FC;
-  --color-gcs-bg: #F5F8FC;
+  --color-gcs-bg: #ECF3FA;
   --color-gcs-text: #142A43;
-  --color-gcs-muted: #65758A;
-  --color-gcs-border: #E3EAF2;
+  --color-gcs-muted: #5C7089;
+  --color-gcs-border: #C8DAEE;
   --color-gcs-success: #159B69;
   --color-gcs-warning: #D99525;
   --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
@@ -19,6 +19,10 @@
 
 :root {
   color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -38,6 +42,44 @@ h1, h2, h3, h4, .font-display {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Signature Goa Courier Services diagonal parcel tape accent */
+.gcs-courier-stripe {
+  background: repeating-linear-gradient(
+    125deg,
+    #0B4A99 0px,
+    #0B4A99 16px,
+    #FFFFFF 16px,
+    #FFFFFF 22px,
+    #D83A12 22px,
+    #D83A12 38px,
+    #FFFFFF 38px,
+    #FFFFFF 44px
+  );
+}
+
+/* Hero navy directional vignette overlay */
+.gcs-hero-gradient {
+  background: linear-gradient(
+    94.6deg,
+    rgb(10, 63, 128) 0%,
+    rgba(10, 63, 128, 0.94) 33.33%,
+    rgba(10, 82, 163, 0.55) 66.67%,
+    rgba(10, 82, 163, 0) 100%
+  );
+}
+
+/* Subtle diagonal hatch for staff-only internal notes */
+.gcs-internal-hatch {
+  background-color: #FEF5F0;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(216, 58, 18, 0.045) 0px,
+    rgba(216, 58, 18, 0.045) 10px,
+    transparent 10px,
+    transparent 20px
+  );
 }
 
 @keyframes gcsFadeSlideUp {
@@ -60,6 +102,9 @@ h1, h2, h3, h4, .font-display {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .animate-gcs-enter,
   .animate-gcs-enter-delay {
     animation: none;

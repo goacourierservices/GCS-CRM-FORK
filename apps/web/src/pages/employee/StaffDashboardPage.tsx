@@ -1,23 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowRight,
-  BellRing,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  FolderKanban,
-  RefreshCw,
-  TicketCheck,
-  UserCheck,
-} from 'lucide-react';
-import { GoaSkylineSilhouette } from '../../components/GcsBrandMark';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, Clock, Search } from 'lucide-react';
 import { StaffLayout } from '../../components/Layout';
 import { Card, PriorityBadge, Select, StatusBadge, cn } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { StaffLiveSync } from '../../lib/realtime';
+import supportCoastlineImg from '../../assets/images/gcs_support_coastline.jpg';
 
 interface DashboardData {
   counts: {
@@ -51,17 +40,72 @@ interface TicketSummary {
   branch_name: string | null;
   priority: string;
   status: string;
+  due_at: string | null;
   sla_breached: boolean;
   created_at: string;
   updated_at: string;
 }
 
+function getGreetingPrefix() {
+  const hourStr = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: 'numeric',
+    hour12: false,
+  }).format(new Date());
+  const hour = Number(hourStr);
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function formatCurrentISTHeader() {
+  const formatted = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date());
+  return `${formatted} IST`;
+}
+
+function formatTicketSlaText(ticket: TicketSummary): { label: string; tone: 'ok' | 'warn' | 'breach' | 'muted' } {
+  if (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') {
+    return { label: 'Closed', tone: 'muted' };
+  }
+  if (ticket.status === 'AWAITING_CUSTOMER' || ticket.status === 'AWAITING_PARTNER') {
+    return { label: 'Paused', tone: 'muted' };
+  }
+  if (!ticket.due_at) {
+    return { label: ticket.sla_breached ? 'Overdue' : 'On track', tone: ticket.sla_breached ? 'breach' : 'ok' };
+  }
+  const diffMin = Math.round((new Date(ticket.due_at).getTime() - Date.now()) / 60_000);
+  if (diffMin < 0 || ticket.sla_breached) {
+    const abs = Math.abs(diffMin);
+    const hrs = Math.floor(abs / 60);
+    const mins = abs % 60;
+    return { label: hrs > 0 ? `Overdue ${hrs}h` : `Overdue ${mins}m`, tone: 'breach' };
+  }
+  if (diffMin <= 60) {
+    return { label: `Due in ${diffMin}m`, tone: 'breach' };
+  }
+  const hrs = Math.floor(diffMin / 60);
+  const mins = diffMin % 60;
+  return { label: `${hrs}h ${mins}m left`, tone: hrs < 2 ? 'warn' : 'ok' };
+}
+
 export function StaffDashboardPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [data, setData] = useState<DashboardData | null>(null);
   const [myTickets, setMyTickets] = useState<TicketSummary[]>([]);
   const [allTickets, setAllTickets] = useState<TicketSummary[]>([]);
-  const [queueMode, setQueueMode] = useState<'mine' | 'all'>('mine');
-  const [timeframe, setTimeframe] = useState<'7d' | '30d' | 'all'>('all');
+  const [queueMode, setQueueMode] = useState<'mine' | 'branch' | 'all'>('mine');
+  const [timeframe, setTimeframe] = useState<'7d' | '30d' | 'all'>('30d');
+  const [searchQ, setSearchQ] = useState('');
   const [loading, setLoading] = useState(true);
 
   const loadDashboard = useCallback((showLoader = false) => {
@@ -83,374 +127,371 @@ export function StaffDashboardPage() {
     loadDashboard(true);
   }, [loadDashboard]);
 
+  const branchTickets = useMemo(() => {
+    if (!user?.branchName) return allTickets;
+    return allTickets.filter((t) => t.branch_name === user.branchName);
+  }, [allTickets, user?.branchName]);
+
   const visibleTickets = useMemo(() => {
-    const source = queueMode === 'mine' && myTickets.length > 0 ? myTickets : allTickets;
-    if (timeframe === 'all') return source.slice(0, 8);
-    const days = timeframe === '7d' ? 7 : 30;
-    const cutoff = Date.now() - days * 86400_000;
-    return source.filter((t) => new Date(t.updated_at || t.created_at).getTime() >= cutoff).slice(0, 8);
-  }, [queueMode, myTickets, allTickets, timeframe]);
+    const source =
+      queueMode === 'mine' ? (myTickets.length > 0 ? myTickets : allTickets) : queueMode === 'branch' ? branchTickets : allTickets;
+    const filtered =
+      timeframe === 'all'
+        ? source
+        : source.filter((t) => {
+            const days = timeframe === '7d' ? 7 : 30;
+            return new Date(t.updated_at || t.created_at).getTime() >= Date.now() - days * 86400_000;
+          });
+    return filtered.slice(0, 6);
+  }, [queueMode, myTickets, branchTickets, allTickets, timeframe]);
 
-  const kpiCards = data
-    ? [
-        {
-          label: 'Total Tickets',
-          value: data.counts.total,
-          to: '/staff/tickets',
-          icon: FolderKanban,
-          iconTone: 'text-[#159B69] bg-[#E9F8F1]',
-        },
-        {
-          label: 'New',
-          value: data.counts.new,
-          to: '/staff/tickets?status=NEW',
-          icon: TicketCheck,
-          iconTone: 'text-[#5B2E91] bg-[#F3EEFE]',
-        },
-        {
-          label: 'In Progress',
-          value: data.counts.inProgress + data.counts.assigned,
-          to: '/staff/tickets?pending=true',
-          icon: RefreshCw,
-          iconTone: 'text-[#1675D1] bg-[#EAF3FC]',
-        },
-        {
-          label: 'Awaiting Customer',
-          value: data.counts.awaitingResponse,
-          to: '/staff/tickets?status=AWAITING_CUSTOMER',
-          icon: UserCheck,
-          iconTone: 'text-[#D99525] bg-[#FEF6E6]',
-        },
-        {
-          label: 'Escalated',
-          value: data.counts.escalated,
-          to: '/staff/tickets?status=ESCALATED',
-          icon: AlertTriangle,
-          iconTone: 'text-[#C8202F] bg-[#FDECEF]',
-        },
-        {
-          label: 'Resolved',
-          value: data.counts.resolved + data.counts.closed,
-          to: '/staff/tickets?status=RESOLVED',
-          icon: CheckCircle2,
-          iconTone: 'text-[#159B69] bg-[#E9F8F1]',
-        },
-      ]
-    : [];
+  const openCount = data
+    ? Math.max(0, data.counts.total - data.counts.resolved - data.counts.closed)
+    : 0;
 
-  // Donut Chart Segments from live counts
-  const chartSegments = useMemo(() => {
+  const statusBreakdown = useMemo(() => {
     if (!data) return [];
-    const items = [
-      { label: 'New', value: data.counts.new, color: '#1675D1', to: '/staff/tickets?status=NEW' },
-      {
-        label: 'In Progress',
-        value: data.counts.inProgress + data.counts.assigned,
-        color: '#22B573',
-        to: '/staff/tickets?pending=true',
-      },
-      {
-        label: 'Awaiting Customer',
-        value: data.counts.awaitingResponse,
-        color: '#F59E0B',
-        to: '/staff/tickets?status=AWAITING_CUSTOMER',
-      },
-      { label: 'Escalated', value: data.counts.escalated, color: '#C8202F', to: '/staff/tickets?status=ESCALATED' },
-      { label: 'Resolved', value: data.counts.resolved, color: '#0B1F35', to: '/staff/tickets?status=RESOLVED' },
-      { label: 'Closed', value: data.counts.closed, color: '#65758A', to: '/staff/tickets?status=CLOSED' },
+    const maxVal = Math.max(
+      1,
+      data.counts.inProgress,
+      data.counts.assigned,
+      data.counts.awaitingResponse,
+      data.counts.escalated,
+      data.counts.new
+    );
+    return [
+      { label: 'In progress', value: data.counts.inProgress, color: 'bg-[#0B4A99]', max: maxVal },
+      { label: 'Assigned', value: data.counts.assigned, color: 'bg-[#0B5ED7]', max: maxVal },
+      { label: 'Awaiting reply', value: data.counts.awaitingResponse, color: 'bg-[#2C7BE5]', max: maxVal },
+      { label: 'New', value: data.counts.new, color: 'bg-[#689FD8]', max: maxVal },
+      { label: 'Escalated', value: data.counts.escalated, color: 'bg-[#D83A12]', max: maxVal },
     ];
-    return items;
   }, [data]);
 
-  const totalCount = data?.counts.total || 0;
-  const radius = 50;
-  const circumference = 2 * Math.PI * radius;
+  const firstName = (user?.fullName || 'Team').split(/\s+/)[0];
+  const overdueFollowups = data?.followups.filter((f) => f.is_overdue).length ?? 0;
+  const showSlaAlert = (data?.counts.overdue ?? 0) > 0 || overdueFollowups > 0;
 
-  let cumulativeOffset = 0;
-  const donutArcs = chartSegments.map((seg) => {
-    const fraction = totalCount > 0 ? seg.value / totalCount : 0;
-    const dashLength = fraction * circumference;
-    const arc = {
-      ...seg,
-      dashArray: `${dashLength} ${Math.max(0, circumference - dashLength)}`,
-      dashOffset: -cumulativeOffset,
-    };
-    cumulativeOffset += dashLength;
-    return arc;
-  });
+  const handleHeaderSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(`/staff/tickets${searchQ.trim() ? `?q=${encodeURIComponent(searchQ.trim())}` : ''}`);
+  };
 
   return (
-    <StaffLayout>
-      <div className="space-y-6">
-        {/* Top Row: Dashboard Title + Goa Skyline Accent + Timeframe Selector */}
-        <div className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white/80 backdrop-blur-xs border border-[#DCE8F6] px-6 py-5 shadow-[0_6px_22px_rgba(16,44,73,0.04)] overflow-hidden">
-          <div className="relative z-10 flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#EAF3FD] border border-[#CFE1FA] text-[#0B66E4] flex items-center justify-center shrink-0">
-              <FolderKanban className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold text-[#0B1F35] font-display tracking-tight">Dashboard</h1>
-              <p className="text-sm text-[#65758A] mt-0.5">
-                Overview of complaint tickets and your assigned cases
-              </p>
-            </div>
+    <StaffLayout hideTopBar>
+      <div className="space-y-5">
+        {/* Coastal Navy Hero Header (Page 7) */}
+        <section className="relative overflow-hidden rounded-2xl bg-[#072E66] text-white p-5 sm:p-7 shadow-[0_12px_30px_rgba(7,46,102,0.16)]">
+          <div className="absolute inset-0 pointer-events-none select-none">
+            <img
+              src={supportCoastlineImg}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center opacity-45"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-[#072E66] via-[#093D82]/90 via-55% to-[#072E66]/45"
+              aria-hidden="true"
+            />
           </div>
 
-          <GoaSkylineSilhouette className="hidden lg:block pointer-events-none select-none absolute right-56 bottom-0 h-16 w-auto text-[#8EB7E5]/55" />
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-sky-200 font-medium">
+                <span className="tabular-nums">{formatCurrentISTHeader()}</span>
+                <StaffLiveSync onTicketsChanged={() => loadDashboard(false)} />
+              </div>
+              <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
+                {getGreetingPrefix()}, {firstName}
+              </h1>
+            </div>
 
-          <div className="relative z-10 flex items-center gap-2.5">
-            <StaffLiveSync onTicketsChanged={() => loadDashboard(false)} />
-            <div className="relative">
-              <Calendar className="w-3.5 h-3.5 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <form onSubmit={handleHeaderSearch} className="relative flex-1 sm:flex-none">
+                <Search className="w-4 h-4 text-[#5C7089] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={searchQ}
+                  onChange={(e) => setSearchQ(e.target.value)}
+                  placeholder="Search ticket, name, tracking no."
+                  className="h-10 w-full sm:w-64 rounded-full bg-white pl-10 pr-4 text-xs text-[#142A43] placeholder:text-[#5C7089]/80 focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]"
+                />
+              </form>
               <Select
-                aria-label="Filter recent tickets timeframe"
+                aria-label="Filter dashboard timeframe"
                 value={timeframe}
                 onChange={(e) => setTimeframe(e.target.value as '7d' | '30d' | 'all')}
-                className="min-h-[38px] py-1.5 pl-8 pr-7 text-xs font-semibold w-36 rounded-xl border-[#D4E2F2]"
+                className="min-h-[40px] h-10 w-36 rounded-full border-transparent bg-white text-xs font-semibold text-[#0B4A99]"
               >
-                <option value="all">All Time</option>
-                <option value="7d">Last 7 Days</option>
-                <option value="30d">Last 30 Days</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="all">All time</option>
               </Select>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* 6-Card Single-Row KPI Strip */}
-        {loading && !data ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
-            {[0, 1, 2, 3, 4, 5].map((idx) => (
-              <Card key={idx} className="p-4 h-[106px] animate-pulse bg-white" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
-            {kpiCards.map((kpi) => {
-              const Icon = kpi.icon;
-              return (
-                <Link key={kpi.label} to={kpi.to} className="group">
-                  <Card className="p-4 h-full transition-all duration-150 group-hover:border-[#1675D1]/60">
-                    <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center mb-2.5', kpi.iconTone)}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="text-2xl font-extrabold text-[#102C49] font-display tabular-nums leading-none">
-                      {kpi.value}
-                    </div>
-                    <div className="text-xs font-medium text-[#65758A] mt-1.5 truncate">{kpi.label}</div>
-                  </Card>
-                </Link>
-              );
-            })}
+        {/* Conditional Overdue / SLA Warning Strip */}
+        {showSlaAlert && data && (
+          <div className="rounded-2xl border border-[#F4B69F] bg-[#FEF3EE] px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-[#D83A12] shrink-0 mt-0.5" />
+              <div>
+                <div className="text-xs sm:text-sm font-bold text-[#9E2A0E]">
+                  {data.counts.overdue > 0
+                    ? `${data.counts.overdue} ticket${data.counts.overdue === 1 ? '' : 's'} breached or overdue on SLA`
+                    : `${overdueFollowups} investigation follow-up${overdueFollowups === 1 ? '' : 's'} overdue`}
+                </div>
+                <div className="text-xs text-[#7C3A26]">
+                  Immediate review recommended to restore SLA compliance.
+                </div>
+              </div>
+            </div>
+            <Link
+              to="/staff/tickets?overdue=true"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#D83A12] hover:underline whitespace-nowrap shrink-0"
+            >
+              <span>Review now</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         )}
 
-        {/* Main 2-Column Workspace: Assigned/Recent Tickets Table + Ticket Status Overview Donut */}
+        {/* 5-Card KPI Strip (Page 7) */}
+        {loading && !data ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <Card key={idx} className="p-5 h-[106px] animate-pulse bg-white" />
+            ))}
+          </div>
+        ) : (
+          data && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+              <Link to="/staff/tickets?pending=true" className="group">
+                <Card className="p-5 h-full transition-colors group-hover:border-[#0B5ED7]">
+                  <div className="text-xs font-semibold text-[#5C7089]">Open tickets</div>
+                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums mt-2">
+                    {openCount}
+                  </div>
+                </Card>
+              </Link>
+
+              <Link to="/staff/tickets?status=NEW" className="group">
+                <Card className="p-5 h-full transition-colors group-hover:border-[#0B5ED7]">
+                  <div className="text-xs font-semibold text-[#5C7089]">New</div>
+                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums mt-2">
+                    {data.counts.new}
+                  </div>
+                </Card>
+              </Link>
+
+              <Link to="/staff/tickets?status=AWAITING" className="group">
+                <Card className="p-5 h-full transition-colors group-hover:border-[#0B5ED7]">
+                  <div className="text-xs font-semibold text-[#5C7089]">Awaiting action</div>
+                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums mt-2">
+                    {data.counts.awaitingResponse + data.counts.assigned}
+                  </div>
+                </Card>
+              </Link>
+
+              <Link to="/staff/tickets?overdue=true" className="group">
+                <div className="rounded-2xl bg-[#D83A12] text-white p-5 h-full shadow-[0_8px_20px_rgba(216,58,18,0.25)] transition-transform group-hover:-translate-y-px">
+                  <div className="text-xs font-semibold text-white/90">Overdue (SLA)</div>
+                  <div className="text-3xl font-extrabold font-display tabular-nums mt-2">{data.counts.overdue}</div>
+                </div>
+              </Link>
+
+              <Link to="/staff/tickets?status=RESOLVED" className="group col-span-2 sm:col-span-1">
+                <Card className="p-5 h-full transition-colors group-hover:border-[#0B5ED7]">
+                  <div className="text-xs font-semibold text-[#5C7089]">Resolved &amp; closed</div>
+                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums mt-2">
+                    {data.counts.resolved + data.counts.closed}
+                  </div>
+                </Card>
+              </Link>
+            </div>
+          )
+        )}
+
+        {/* Main 8/4 Grid: Needs Your Attention + Open by Status */}
         <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* Left 8 Cols: My Assigned Tickets / Recent Table */}
+          {/* Left 8 Cols: Needs your attention */}
           <Card className="lg:col-span-8 overflow-hidden">
             <div className="px-5 py-4 border-b border-[#E3EAF2] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <h2 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
-                  {queueMode === 'mine' && myTickets.length > 0
-                    ? `My Assigned Tickets (${myTickets.length})`
-                    : `Recent Complaints (${allTickets.length})`}
-                </h2>
-                <div className="inline-flex rounded-lg border border-[#E3EAF2] bg-[#F5F8FC] p-0.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setQueueMode('mine')}
-                    className={cn(
-                      'px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer',
-                      queueMode === 'mine' ? 'bg-white text-[#102C49] shadow-2xs' : 'text-[#65758A]'
-                    )}
-                  >
-                    My Queue
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQueueMode('all')}
-                    className={cn(
-                      'px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer',
-                      queueMode === 'all' ? 'bg-white text-[#102C49] shadow-2xs' : 'text-[#65758A]'
-                    )}
-                  >
-                    All Recent
-                  </button>
-                </div>
-              </div>
+              <h2 className="font-display font-bold text-base text-[#0B4A99]">Needs your attention</h2>
 
-              <Link
-                to={queueMode === 'mine' ? '/staff/tickets?mine=true' : '/staff/tickets'}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#1675D1] hover:text-[#102C49]"
-              >
-                <span>View All</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              <div className="inline-flex rounded-full border border-[#C8DAEE] bg-[#F4F8FD] p-0.5 text-xs">
+                {[
+                  { id: 'mine', label: 'Mine' },
+                  { id: 'branch', label: 'Branch' },
+                  { id: 'all', label: 'All' },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setQueueMode(opt.id as 'mine' | 'branch' | 'all')}
+                    className={cn(
+                      'px-3.5 py-1 rounded-full font-semibold transition-colors cursor-pointer',
+                      queueMode === opt.id
+                        ? 'bg-[#0B4A99] text-white'
+                        : 'text-[#5C7089] hover:text-[#0B4A99]'
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
+                <thead className="border-b border-[#E3EAF2] text-[11px] uppercase tracking-wider text-[#5C7089]">
                   <tr>
-                    <th className="px-4 py-3 whitespace-nowrap">Ticket No.</th>
-                    <th className="px-4 py-3 whitespace-nowrap">Customer</th>
-                    <th className="px-4 py-3 whitespace-nowrap">Category</th>
-                    <th className="px-4 py-3 whitespace-nowrap">Priority</th>
-                    <th className="px-4 py-3 whitespace-nowrap">Status</th>
-                    <th className="px-4 py-3 whitespace-nowrap">Updated</th>
+                    <th className="px-5 py-3 font-semibold">Ticket</th>
+                    <th className="px-4 py-3 font-semibold">Customer</th>
+                    <th className="px-4 py-3 font-semibold">Priority</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-5 py-3 font-semibold text-right">SLA</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E3EAF2]">
                   {loading && visibleTickets.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#65758A]">
+                      <td colSpan={5} className="px-5 py-10 text-center text-[#5C7089]">
                         Loading ticket queue...
                       </td>
                     </tr>
                   ) : visibleTickets.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="px-4 py-8 text-center text-[#65758A]">
+                      <td colSpan={5} className="px-5 py-10 text-center text-[#5C7089]">
                         No tickets match the selected view.
                       </td>
                     </tr>
                   ) : (
-                    visibleTickets.map((t) => (
-                      <tr key={t.id} className="hover:bg-[#F5F8FC]/80 transition-colors">
-                        <td className="px-4 py-3 font-mono font-bold text-[#102C49] whitespace-nowrap tabular-nums">
-                          <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#1675D1] hover:underline">
-                            {t.ticket_number}
-                          </Link>
-                          {t.sla_breached && (
-                            <span className="ml-1.5 inline-flex items-center rounded bg-[#FDECEF] px-1 py-0.5 text-[10px] font-bold text-[#9E1724]">
-                              SLA
+                    visibleTickets.map((t) => {
+                      const sla = formatTicketSlaText(t);
+                      return (
+                        <tr key={t.id} className="hover:bg-[#F7FAFE] transition-colors">
+                          <td className="px-5 py-3.5 max-w-[230px]">
+                            <Link
+                              to={`/staff/tickets/${t.id}`}
+                              className="font-mono font-bold text-[#0B4A99] hover:text-[#0B5ED7] hover:underline block tabular-nums"
+                            >
+                              {t.ticket_number}
+                            </Link>
+                            <div className="text-[11px] text-[#5C7089] truncate mt-0.5">{t.subject}</div>
+                          </td>
+                          <td className="px-4 py-3.5 font-medium text-[#142A43] whitespace-nowrap">
+                            {t.customer_name}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <PriorityBadge priority={t.priority} />
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <StatusBadge status={t.status} />
+                          </td>
+                          <td className="px-5 py-3.5 text-right font-mono font-semibold whitespace-nowrap tabular-nums">
+                            <span
+                              className={cn(
+                                sla.tone === 'breach'
+                                  ? 'text-[#D83A12]'
+                                  : sla.tone === 'warn'
+                                    ? 'text-[#B93815]'
+                                    : sla.tone === 'ok'
+                                      ? 'text-[#159B69]'
+                                      : 'text-[#5C7089]'
+                              )}
+                            >
+                              {sla.label}
                             </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-[#142A43] whitespace-nowrap">
-                          {t.customer_name}
-                        </td>
-                        <td className="px-4 py-3 text-[#65758A] whitespace-nowrap">{t.category_name}</td>
-                        <td className="px-4 py-3">
-                          <PriorityBadge priority={t.priority} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <StatusBadge status={t.status} />
-                        </td>
-                        <td className="px-4 py-3 font-mono tabular-nums text-[#65758A] whitespace-nowrap">
-                          {formatIST(t.updated_at || t.created_at)}
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
             </div>
+
+            <div className="px-5 py-3.5 border-t border-[#E3EAF2] bg-[#FAFBFD]">
+              <Link
+                to={queueMode === 'mine' ? '/staff/tickets?mine=true' : '/staff/tickets'}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B4A99] hover:text-[#0B5ED7]"
+              >
+                <span>View all {openCount} open tickets</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </Card>
 
-          {/* Right 4 Cols: Ticket Status Overview Donut + Follow-up Reminders */}
+          {/* Right 4 Cols: Open by status + Follow-up reminders */}
           <div className="lg:col-span-4 space-y-5">
             <Card className="p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E3EAF2] pb-3">
-                <h2 className="font-bold text-sm text-[#102C49] font-display">Ticket Status Overview</h2>
-                <span className="text-xs font-mono tabular-nums text-[#65758A]">{totalCount} total</span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center gap-5">
-                <div className="relative w-36 h-36 shrink-0">
-                  <svg viewBox="0 0 130 130" className="w-full h-full -rotate-90" aria-hidden="true">
-                    <circle
-                      cx="65"
-                      cy="65"
-                      r={radius}
-                      fill="transparent"
-                      stroke="#EAF3FC"
-                      strokeWidth="16"
-                    />
-                    {donutArcs.map((arc) =>
-                      arc.value > 0 ? (
-                        <circle
-                          key={arc.label}
-                          cx="65"
-                          cy="65"
-                          r={radius}
-                          fill="transparent"
-                          stroke={arc.color}
-                          strokeWidth="16"
-                          strokeDasharray={arc.dashArray}
-                          strokeDashoffset={arc.dashOffset}
-                        />
-                      ) : null
-                    )}
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-extrabold text-[#102C49] font-display tabular-nums leading-none">
-                      {totalCount}
-                    </span>
-                    <span className="text-[11px] font-medium text-[#65758A] mt-0.5">Tickets</span>
-                  </div>
-                </div>
-
-                <ul className="flex-1 w-full space-y-1.5 text-xs">
-                  {chartSegments.map((seg) => (
-                    <li key={seg.label}>
-                      <Link
-                        to={seg.to}
-                        className="flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-[#F5F8FC] transition-colors"
-                      >
-                        <span className="flex items-center gap-2 text-[#142A43] truncate">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full shrink-0"
-                            style={{ backgroundColor: seg.color }}
-                          />
-                          <span className="truncate">{seg.label}</span>
+              <h2 className="font-display font-bold text-base text-[#0B4A99]">Open by status</h2>
+              <div className="space-y-3.5">
+                {statusBreakdown.map((row) => {
+                  const pct = row.max > 0 ? Math.round((row.value / row.max) * 100) : 0;
+                  return (
+                    <div key={row.label} className="space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-[#142A43]">{row.label}</span>
+                        <span
+                          className={cn(
+                            'font-mono font-bold tabular-nums',
+                            row.label === 'Escalated' && row.value > 0 ? 'text-[#D83A12]' : 'text-[#0B4A99]'
+                          )}
+                        >
+                          {row.value}
                         </span>
-                        <span className="font-mono font-bold text-[#102C49] tabular-nums">{seg.value}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-[#E6EEF8] overflow-hidden">
+                        <div
+                          className={cn('h-full rounded-full transition-all', row.color)}
+                          style={{ width: `${row.value > 0 ? Math.max(8, pct) : 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </Card>
 
-            <Card className="p-5 space-y-3.5">
-              <div className="flex items-center justify-between border-b border-[#E3EAF2] pb-3">
-                <div className="flex items-center gap-2 font-bold text-sm text-[#102C49] font-display">
-                  <BellRing className="w-4 h-4 text-[#C8202F]" />
-                  <span>Follow-up Reminders</span>
-                </div>
-                <span className="font-mono text-xs font-bold text-[#102C49] tabular-nums">
+            <Card className="p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-[#E3EAF2] pb-2.5">
+                <h2 className="font-display font-bold text-sm text-[#0B4A99]">Follow-up reminders</h2>
+                <span className="font-mono text-xs font-bold text-[#5C7089] tabular-nums">
                   {data?.followups.length ?? 0} due
                 </span>
               </div>
 
               {!data || data.followups.length === 0 ? (
-                <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-xs text-[#0E6E4A] flex items-center gap-2.5">
+                <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-xs text-[#0E6E4A] flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#159B69] shrink-0" />
                   <span>All investigation follow-ups are up to date.</span>
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  {data.followups.map((f) => (
+                <div className="space-y-2">
+                  {data.followups.slice(0, 4).map((f) => (
                     <Link
                       key={f.investigation_id}
                       to={`/staff/tickets/${f.ticket_id}`}
-                      className="block rounded-lg border border-[#E3EAF2] p-3 hover:border-[#1675D1] hover:bg-[#F5F8FC] transition-colors space-y-1"
+                      className="block rounded-xl border border-[#D6E3F2] p-3 hover:border-[#0B5ED7] hover:bg-[#F7FAFE] transition-colors space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-[#102C49] tabular-nums">
+                        <span className="font-mono text-xs font-bold text-[#0B4A99] tabular-nums">
                           {f.ticket_number}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-mono font-semibold tabular-nums ${
-                            f.is_overdue ? 'text-[#C8202F]' : 'text-[#9A630C]'
-                          }`}
+                          className={cn(
+                            'inline-flex items-center gap-1 text-[11px] font-mono font-semibold tabular-nums',
+                            f.is_overdue ? 'text-[#D83A12]' : 'text-[#9A630C]'
+                          )}
                         >
                           {f.is_overdue ? <AlertCircle className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
                           {formatIST(f.next_followup_date)}
                         </span>
                       </div>
                       <div className="text-xs font-semibold text-[#142A43] truncate">{f.subject}</div>
-                      <div className="text-[11px] text-[#65758A] truncate">{f.action_taken}</div>
                     </Link>
                   ))}
                 </div>

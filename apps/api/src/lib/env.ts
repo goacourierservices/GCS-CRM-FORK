@@ -25,6 +25,16 @@ export interface AppEnv {
   GMAIL_SMTP_PORT: number;
   GMAIL_SMTP_USER?: string;
   GMAIL_SMTP_APP_PASSWORD?: string;
+  WHATSAPP_ACCESS_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+  WHATSAPP_OTP_TEMPLATE_NAME?: string;
+  WHATSAPP_TEMPLATE_LANG: string;
+  WHATSAPP_API_VERSION: string;
+  TWILIO_ACCOUNT_SID?: string;
+  TWILIO_AUTH_TOKEN?: string;
+  TWILIO_WHATSAPP_FROM?: string;
+  WHATSAPP_WEBHOOK_URL?: string;
+  WHATSAPP_WEBHOOK_SECRET?: string;
   GCS_SUPPORT_EMAIL: string;
   GCS_SUPPORT_EMAIL_EXPLICIT?: boolean;
   GCS_SUPPORT_PHONE?: string;
@@ -154,6 +164,26 @@ export function getEnvDefaults(raw?: AppEnvInput): AppEnv {
     GMAIL_SMTP_USER: nonEmpty(raw?.GMAIL_SMTP_USER) || nonEmpty(proc.GMAIL_SMTP_USER),
     GMAIL_SMTP_APP_PASSWORD:
       nonEmpty(raw?.GMAIL_SMTP_APP_PASSWORD) || nonEmpty(proc.GMAIL_SMTP_APP_PASSWORD),
+    WHATSAPP_ACCESS_TOKEN:
+      nonEmpty(raw?.WHATSAPP_ACCESS_TOKEN) || nonEmpty(proc.WHATSAPP_ACCESS_TOKEN),
+    WHATSAPP_PHONE_NUMBER_ID:
+      nonEmpty(raw?.WHATSAPP_PHONE_NUMBER_ID) || nonEmpty(proc.WHATSAPP_PHONE_NUMBER_ID),
+    WHATSAPP_OTP_TEMPLATE_NAME:
+      nonEmpty(raw?.WHATSAPP_OTP_TEMPLATE_NAME) || nonEmpty(proc.WHATSAPP_OTP_TEMPLATE_NAME),
+    WHATSAPP_TEMPLATE_LANG:
+      nonEmpty(raw?.WHATSAPP_TEMPLATE_LANG) || nonEmpty(proc.WHATSAPP_TEMPLATE_LANG) || 'en',
+    WHATSAPP_API_VERSION:
+      nonEmpty(raw?.WHATSAPP_API_VERSION) || nonEmpty(proc.WHATSAPP_API_VERSION) || 'v21.0',
+    TWILIO_ACCOUNT_SID:
+      nonEmpty(raw?.TWILIO_ACCOUNT_SID) || nonEmpty(proc.TWILIO_ACCOUNT_SID),
+    TWILIO_AUTH_TOKEN:
+      nonEmpty(raw?.TWILIO_AUTH_TOKEN) || nonEmpty(proc.TWILIO_AUTH_TOKEN),
+    TWILIO_WHATSAPP_FROM:
+      nonEmpty(raw?.TWILIO_WHATSAPP_FROM) || nonEmpty(proc.TWILIO_WHATSAPP_FROM),
+    WHATSAPP_WEBHOOK_URL:
+      nonEmpty(raw?.WHATSAPP_WEBHOOK_URL) || nonEmpty(proc.WHATSAPP_WEBHOOK_URL),
+    WHATSAPP_WEBHOOK_SECRET:
+      nonEmpty(raw?.WHATSAPP_WEBHOOK_SECRET) || nonEmpty(proc.WHATSAPP_WEBHOOK_SECRET),
     GCS_SUPPORT_EMAIL: explicitSupportEmail || 'support@goacourierservices.com',
     GCS_SUPPORT_EMAIL_EXPLICIT: Boolean(explicitSupportEmail),
     GCS_SUPPORT_PHONE: nonEmpty(raw?.GCS_SUPPORT_PHONE) || nonEmpty(proc.GCS_SUPPORT_PHONE),

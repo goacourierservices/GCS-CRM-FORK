@@ -1,19 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  ClipboardCheck,
-  Lock,
-  MessageSquare,
-  Paperclip,
-  Truck,
-  UserCheck,
-} from 'lucide-react';
+import { AlertTriangle, Paperclip } from 'lucide-react';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@gcs/shared';
 import { StaffLayout } from '../../components/Layout';
-import { Button, Card, Input, PriorityBadge, Select, StatusBadge, Textarea } from '../../components/ui';
+import { Button, Card, Input, PriorityBadge, Select, StatusBadge, Textarea, cn } from '../../components/ui';
 import { apiFetch, API_BASE, formatIST } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
@@ -153,7 +143,8 @@ export function TicketDetailsPage() {
   const [statusReason, setStatusReason] = useState('');
   const [newPriority, setNewPriority] = useState('');
 
-  // Communication
+  // Unified Conversation Composer (Page 8)
+  const [composerMode, setComposerMode] = useState<'public' | 'internal'>('public');
   const [pubMsg, setPubMsg] = useState('');
   const [pubType, setPubType] = useState<'UPDATE' | 'INFO_REQUEST'>('UPDATE');
   const [privNote, setPrivNote] = useState('');
@@ -215,10 +206,41 @@ export function TicketDetailsPage() {
     }
   };
 
+  const unifiedThread = useMemo(() => {
+    if (!data) return [];
+    const items = [
+      {
+        id: 'origin',
+        kind: 'customer' as const,
+        author: data.ticket.customer_name,
+        badge: 'Customer',
+        body: data.ticket.description,
+        createdAt: data.ticket.created_at,
+      },
+      ...data.comments.map((cm) => ({
+        id: `c-${cm.id}`,
+        kind: cm.sender_type === 'CUSTOMER' ? ('customer' as const) : ('public' as const),
+        author: cm.sender_name,
+        badge: cm.sender_type === 'CUSTOMER' ? 'Customer' : 'Public reply',
+        body: cm.message,
+        createdAt: cm.created_at,
+      })),
+      ...data.internalNotes.map((n) => ({
+        id: `n-${n.id}`,
+        kind: 'internal' as const,
+        author: n.author_name,
+        badge: 'Internal note, not visible to customer',
+        body: n.note,
+        createdAt: n.created_at,
+      })),
+    ];
+    return items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }, [data]);
+
   if (!data) {
     return (
-      <StaffLayout>
-        <div className="p-10 text-center text-sm text-[#65758A]">
+      <StaffLayout compactSidebar hideTopBar>
+        <div className="p-10 text-center text-sm text-[#5C7089]">
           {banner?.type === 'err' ? banner.text : 'Loading ticket workspace...'}
         </div>
       </StaffLayout>
@@ -227,200 +249,270 @@ export function TicketDetailsPage() {
 
   const { ticket } = data;
   const isClosed = ticket.status === 'CLOSED';
+  const canEscalate =
+    hasPerm('ticket:escalate') && !isClosed && ticket.status !== 'ESCALATED' && ticket.status !== 'RESOLVED';
+  const canAwaitingPartner =
+    hasPerm('ticket:status_update') && !isClosed && !['AWAITING_PARTNER', 'RESOLVED'].includes(ticket.status);
 
   return (
-    <StaffLayout>
+    <StaffLayout compactSidebar hideTopBar>
       <div className="space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        {/* Breadcrumb (Page 8) */}
+        <nav className="flex items-center gap-2 text-xs text-[#5C7089]" aria-label="Breadcrumb">
+          <Link to="/staff" className="hover:text-[#0B4A99]">
+            Dashboard
+          </Link>
+          <span>/</span>
+          <Link to="/staff/tickets" className="hover:text-[#0B4A99]">
+            All tickets
+          </Link>
+          <span>/</span>
+          <span className="font-mono font-bold text-[#0B4A99] tabular-nums">{ticket.ticket_number}</span>
+        </nav>
+
+        {/* Top Ticket Header Card (Page 8) */}
+        <Card className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
-            <Link
-              to="/staff/tickets"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#65758A] hover:text-[#102C49] transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Ticket Queue
-            </Link>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-lg font-bold text-[#102C49] tabular-nums">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono text-xl font-extrabold text-[#0B4A99] tabular-nums">
                 {ticket.ticket_number}
               </span>
-              <StatusBadge status={ticket.status} />
               <PriorityBadge priority={ticket.priority} />
+              <StatusBadge status={ticket.status} />
               {ticket.sla_breached && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[#F6C4CC] bg-[#C8202F] px-2 py-0.5 text-[11px] font-semibold text-white">
-                  <AlertTriangle className="w-3 h-3" /> SLA BREACHED
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#F4C4B2] bg-[#D83A12] px-2 py-0.5 text-[11px] font-semibold text-white">
+                  <AlertTriangle className="w-3 h-3" /> SLA breached
                 </span>
               )}
             </div>
-            <h1 className="text-xl font-bold text-[#102C49] font-display tracking-tight">{ticket.subject}</h1>
+            <h1 className="text-lg sm:text-xl font-bold text-[#0B4A99] font-display tracking-tight">
+              {ticket.subject}
+            </h1>
           </div>
 
-          <div className="rounded-xl border border-[#E3EAF2] bg-white px-4 py-2.5 text-xs text-[#65758A] space-y-1 shrink-0 tabular-nums">
-            <div>
-              SLA Due: <strong className="text-[#102C49] font-mono">{formatIST(ticket.due_at)}</strong>
-            </div>
-            <div>
-              Total Age:{' '}
-              <strong className="text-[#102C49] font-mono">
-                {Math.floor(ticket.totalAgeMinutes / 60)}h {ticket.totalAgeMinutes % 60}m
-              </strong>{' '}
-              &middot; Waiting:{' '}
-              <strong className="text-[#102C49] font-mono">
-                {Math.floor(ticket.totalWaitingMinutes / 60)}h {ticket.totalWaitingMinutes % 60}m
-              </strong>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {canEscalate && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full border-[#D83A12] text-[#D83A12] hover:bg-[#FEF1EC] hover:border-[#D83A12]"
+                onClick={() =>
+                  runAction(async () => {
+                    await apiFetch(`/api/staff/tickets/${ticket.id}/status`, {
+                      method: 'PATCH',
+                      body: JSON.stringify({ status: 'ESCALATED', reason: 'Escalated from ticket workspace' }),
+                      authMode: 'staff',
+                    });
+                  }, 'Ticket escalated to management.')
+                }
+              >
+                Escalate
+              </Button>
+            )}
+            {canAwaitingPartner && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="rounded-full"
+                onClick={() =>
+                  runAction(async () => {
+                    await apiFetch(`/api/staff/tickets/${ticket.id}/status`, {
+                      method: 'PATCH',
+                      body: JSON.stringify({ status: 'AWAITING_PARTNER', reason: 'Awaiting courier partner update' }),
+                      authMode: 'staff',
+                    });
+                  }, 'Status updated to Awaiting partner.')
+                }
+              >
+                Awaiting partner
+              </Button>
+            )}
+            {!isClosed && ticket.status !== 'RESOLVED' && (
+              <Button
+                type="button"
+                size="sm"
+                variant="success"
+                className="rounded-full"
+                onClick={() => setTab('resolve')}
+              >
+                Mark resolved
+              </Button>
+            )}
           </div>
-        </div>
+        </Card>
 
         {banner && (
           <div
-            className={`rounded-lg border p-3 text-sm ${
+            className={cn(
+              'rounded-xl border p-3.5 text-sm',
               banner.type === 'ok'
                 ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
-                : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
-            }`}
+                : 'bg-[#FEF1EC] border-[#F4C4B2] text-[#9E1724]'
+            )}
           >
             {banner.text}
           </div>
         )}
 
-        <div className="grid lg:grid-cols-3 gap-5">
-          {/* Left 2 columns: Complaint Details + Operational Tabs */}
-          <div className="lg:col-span-2 space-y-5">
-            <Card className="p-5 space-y-4">
-              <div className="grid sm:grid-cols-3 gap-4 text-xs border-b border-[#E3EAF2] pb-4">
-                <div className="space-y-0.5">
-                  <span className="text-[#65758A] font-medium block">Customer</span>
-                  <strong className="text-sm text-[#102C49]">{ticket.customer_name}</strong>
-                  <div className="text-[#65758A] font-mono tabular-nums">{ticket.customer_phone}</div>
-                  <div className="text-[#65758A] truncate">{ticket.customer_email}</div>
-                </div>
-                <div className="space-y-0.5">
-                  <span className="text-[#65758A] font-medium block">Category &amp; Tracking</span>
-                  <strong className="text-[#102C49]">{ticket.category_name}</strong>
-                  {ticket.subcategory_name && <div className="text-[#65758A]">{ticket.subcategory_name}</div>}
-                  <div className="font-mono text-[#142A43] mt-1 tabular-nums">
-                    Ref: {ticket.tracking_number || 'None'}
-                  </div>
-                </div>
-                <div className="space-y-0.5">
-                  <span className="text-[#65758A] font-medium block">Routing</span>
-                  <div>
-                    Branch: <strong className="text-[#102C49]">{ticket.branch_name || 'Unassigned'}</strong>
-                  </div>
-                  <div>
-                    Dept: <strong className="text-[#102C49]">{ticket.department_name || 'Unassigned'}</strong>
-                  </div>
-                  <div>
-                    Assignee: <strong className="text-[#102C49]">{ticket.assignee_name || 'Unassigned'}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs font-semibold text-[#65758A] mb-1.5">Complaint Description</div>
-                <p className="text-sm text-[#142A43] whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
-              </div>
-
-              <div className="pt-3 border-t border-[#E3EAF2] flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-2">
-                  {data.attachments.map((att) => (
-                    <a
-                      key={att.id}
-                      href={`${API_BASE}${att.downloadUrl}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                        att.is_private
-                          ? 'bg-[#FEF6E6] border-[#F4DDA9] text-[#9A630C] hover:bg-[#FDEEC9]'
-                          : 'bg-[#F5F8FC] border-[#E3EAF2] text-[#102C49] hover:border-[#1675D1]'
-                      }`}
-                    >
-                      <Paperclip className="w-3 h-3" />
-                      {att.original_filename}
-                      {att.is_private && ' (Private)'}
-                    </a>
-                  ))}
-                </div>
-                {!isClosed && (
-                  <label className="text-xs text-[#1675D1] font-semibold cursor-pointer hover:text-[#102C49] hover:underline">
-                    + Upload Staff Evidence
-                    <input
-                      type="file"
-                      multiple
-                      accept=".jpg,.jpeg,.png,.pdf"
-                      className="hidden"
-                      onChange={(e) => {
-                        const files = Array.from(e.target.files || []);
-                        if (!files.length) return;
-                        const fd = new FormData();
-                        for (const f of files) fd.append('attachments', f);
-                        runAction(async () => {
-                          await apiFetch(`/api/staff/tickets/${ticket.id}/attachments`, {
-                            method: 'POST',
-                            body: fd,
-                            authMode: 'staff',
-                          });
-                        }, 'Evidence uploaded.');
-                      }}
-                    />
-                  </label>
+        {/* Underline Tab Navigation (Page 8) */}
+        <div className="border-b border-[#D6E3F2] flex items-center gap-6 overflow-x-auto">
+          {[
+            { id: 'comm', label: 'Conversation' },
+            { id: 'inv', label: 'Investigation' },
+            { id: 'partner', label: 'Partner follow-up' },
+            { id: 'resolve', label: 'Resolution' },
+            { id: 'history', label: 'Audit trail' },
+          ].map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTab(t.id as typeof tab)}
+                className={cn(
+                  'relative pb-3 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
+                  active ? 'text-[#0B4A99]' : 'text-[#5C7089] hover:text-[#0B4A99]'
                 )}
-              </div>
-            </Card>
+              >
+                {t.label}
+                {active && <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#0B4A99]" />}
+              </button>
+            );
+          })}
+        </div>
 
-            {/* Segmented Tab Bar */}
-            <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-xl border border-[#E3EAF2]">
-              {[
-                { id: 'comm', label: 'Comments & Internal Notes', icon: MessageSquare },
-                { id: 'inv', label: 'Investigation & Follow-up', icon: ClipboardCheck },
-                { id: 'partner', label: 'Courier Partner', icon: Truck },
-                { id: 'resolve', label: 'Resolution & Feedback', icon: CheckCircle2 },
-                { id: 'history', label: 'History & Emails', icon: UserCheck },
-              ].map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTab(t.id as typeof tab)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      tab === t.id
-                        ? 'bg-[#102C49] text-white'
-                        : 'text-[#65758A] hover:bg-[#F5F8FC] hover:text-[#102C49]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Tab: Comments & Internal Notes */}
+        {/* Main 8/4 Split Workspace */}
+        <div className="grid lg:grid-cols-12 gap-5 items-start">
+          {/* Left 8 Columns */}
+          <div className="lg:col-span-8 space-y-5">
             {tab === 'comm' && (
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card className="p-4 space-y-3">
-                  <div className="font-bold text-sm text-[#102C49] font-display">
-                    Public Comments (Customer Visible)
-                  </div>
-                  <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                    {data.comments.length === 0 ? (
-                      <div className="text-xs text-[#65758A] py-4 text-center">No public comments yet.</div>
-                    ) : (
-                      data.comments.map((cm) => (
-                        <div key={cm.id} className="rounded-lg border border-[#E3EAF2] bg-[#F5F8FC] p-3 text-xs">
-                          <div className="flex justify-between gap-2 text-[#65758A] mb-1">
-                            <strong className="text-[#102C49]">{cm.sender_name}</strong>
-                            <span className="font-mono tabular-nums">{formatIST(cm.created_at)}</span>
+              <div className="space-y-4">
+                <div className="space-y-3">
+                  {unifiedThread.map((item) => {
+                    if (item.kind === 'internal') {
+                      return (
+                        <div
+                          key={item.id}
+                          className="sm:ml-8 rounded-2xl border border-dashed border-[#D83A12]/60 gcs-internal-hatch p-4 sm:p-5 text-sm space-y-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <strong className="text-[#0B4A99]">{item.author}</strong>
+                              <span className="inline-flex items-center rounded-md bg-[#D83A12] px-2 py-0.5 text-[10px] font-bold text-white">
+                                {item.badge}
+                              </span>
+                            </div>
+                            <span className="text-[#5C7089] tabular-nums">{formatIST(item.createdAt)}</span>
                           </div>
-                          <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{cm.message}</p>
+                          <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{item.body}</p>
                         </div>
-                      ))
+                      );
+                    }
+
+                    if (item.kind === 'public') {
+                      return (
+                        <div
+                          key={item.id}
+                          className="sm:ml-8 rounded-2xl border border-[#BCE6D3] bg-white p-4 sm:p-5 text-sm space-y-2"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <strong className="text-[#0B4A99]">{item.author}</strong>
+                              <span className="inline-flex items-center rounded-md border border-[#BCE6D3] bg-[#E9F8F1] px-2 py-0.5 text-[10px] font-semibold text-[#0E6E4A]">
+                                {item.badge}
+                              </span>
+                            </div>
+                            <span className="text-[#5C7089] tabular-nums">{formatIST(item.createdAt)}</span>
+                          </div>
+                          <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{item.body}</p>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-2xl border border-[#C8DAEE] bg-white p-4 sm:p-5 text-sm space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="text-[#0B4A99]">{item.author}</strong>
+                            <span className="inline-flex items-center rounded-md border border-[#C8DAEE] bg-[#F4F8FD] px-2 py-0.5 text-[10px] font-semibold text-[#0B4A99]">
+                              {item.badge}
+                            </span>
+                          </div>
+                          <span className="text-[#5C7089] tabular-nums">{formatIST(item.createdAt)}</span>
+                        </div>
+                        <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{item.body}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Unified Reply / Internal Note Composer Card (Page 8) */}
+                <Card className="p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex rounded-full border border-[#C8DAEE] bg-[#F4F8FD] p-0.5 text-xs">
+                      {!isClosed && (
+                        <button
+                          type="button"
+                          onClick={() => setComposerMode('public')}
+                          className={cn(
+                            'px-4 py-1.5 rounded-full font-semibold transition-colors cursor-pointer',
+                            composerMode === 'public'
+                              ? 'bg-[#0B4A99] text-white'
+                              : 'text-[#5C7089] hover:text-[#0B4A99]'
+                          )}
+                        >
+                          Reply to customer
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setComposerMode('internal')}
+                        className={cn(
+                          'px-4 py-1.5 rounded-full font-semibold transition-colors cursor-pointer',
+                          composerMode === 'internal' || isClosed
+                            ? 'bg-[#0B4A99] text-white'
+                            : 'text-[#5C7089] hover:text-[#0B4A99]'
+                        )}
+                      >
+                        Internal note
+                      </button>
+                    </div>
+
+                    {!isClosed && (
+                      <label className="text-xs text-[#0B5ED7] font-semibold cursor-pointer hover:underline inline-flex items-center gap-1">
+                        <Paperclip className="w-3.5 h-3.5" />
+                        <span>Upload evidence</span>
+                        <input
+                          type="file"
+                          multiple
+                          accept=".jpg,.jpeg,.png,.pdf"
+                          className="hidden"
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files || []);
+                            if (!files.length) return;
+                            const fd = new FormData();
+                            for (const f of files) fd.append('attachments', f);
+                            runAction(async () => {
+                              await apiFetch(`/api/staff/tickets/${ticket.id}/attachments`, {
+                                method: 'POST',
+                                body: fd,
+                                authMode: 'staff',
+                              });
+                            }, 'Evidence uploaded.');
+                          }}
+                        />
+                      </label>
                     )}
                   </div>
-                  {!isClosed && (
+
+                  {composerMode === 'public' && !isClosed ? (
                     <form
-                      className="space-y-2.5 pt-3 border-t border-[#E3EAF2]"
+                      className="space-y-3"
                       onSubmit={(e) => {
                         e.preventDefault();
                         runAction(async () => {
@@ -434,85 +526,72 @@ export function TicketDetailsPage() {
                       }}
                     >
                       <Select value={pubType} onChange={(e) => setPubType(e.target.value as 'UPDATE' | 'INFO_REQUEST')}>
-                        <option value="UPDATE">Public Investigation Update</option>
-                        <option value="INFO_REQUEST">Information Request (Sets Awaiting Customer + Emails)</option>
+                        <option value="UPDATE">Public investigation update</option>
+                        <option value="INFO_REQUEST">Information request (sets Awaiting customer &amp; emails)</option>
                       </Select>
                       <Textarea
                         required
-                        rows={2}
+                        rows={3}
                         value={pubMsg}
                         onChange={(e) => setPubMsg(e.target.value)}
-                        placeholder="Message visible to customer..."
+                        placeholder="Write a reply. The customer is emailed when you send."
                       />
-                      <Button type="submit" size="sm">
-                        Send Public Comment
-                      </Button>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-xs text-[#5C7089]">Visible to the customer</span>
+                        <Button type="submit" variant="secondary" className="rounded-full px-6">
+                          Send reply
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <form
+                      className="space-y-3"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        runAction(async () => {
+                          await apiFetch(`/api/staff/tickets/${ticket.id}/internal-notes`, {
+                            method: 'POST',
+                            body: JSON.stringify({ note: privNote, isEscalationNote: isEscNote }),
+                            authMode: 'staff',
+                          });
+                          setPrivNote('');
+                        }, 'Internal note saved.');
+                      }}
+                    >
+                      <Textarea
+                        required
+                        rows={3}
+                        value={privNote}
+                        onChange={(e) => setPrivNote(e.target.value)}
+                        placeholder="Private internal staff note. Never visible to customer."
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="flex items-center gap-1.5 text-xs text-[#142A43] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={isEscNote}
+                            onChange={(e) => setIsEscNote(e.target.checked)}
+                            className="accent-[#D83A12]"
+                          />
+                          Escalation discussion (hidden from customer)
+                        </label>
+                        <Button type="submit" variant="secondary" className="rounded-full px-6">
+                          Save internal note
+                        </Button>
+                      </div>
                     </form>
                   )}
-                </Card>
-
-                <Card className="p-4 space-y-3 border-[#F4DDA9] bg-[#FEF6E6]/35">
-                  <div className="font-bold text-sm text-[#9A630C] font-display flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5" />
-                    Internal Staff Notes (Never Visible to Customer)
-                  </div>
-                  <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                    {data.internalNotes.length === 0 ? (
-                      <div className="text-xs text-[#65758A] py-4 text-center">No internal staff notes yet.</div>
-                    ) : (
-                      data.internalNotes.map((n) => (
-                        <div key={n.id} className="rounded-lg border border-[#F4DDA9] bg-white p-3 text-xs">
-                          <div className="flex justify-between gap-2 text-[#65758A] mb-1">
-                            <strong className="text-[#9A630C]">{n.author_name}</strong>
-                            <span className="font-mono tabular-nums">{formatIST(n.created_at)}</span>
-                          </div>
-                          <p className="text-[#142A43] whitespace-pre-wrap leading-relaxed">{n.note}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                  <form
-                    className="space-y-2.5 pt-3 border-t border-[#F4DDA9]"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      runAction(async () => {
-                        await apiFetch(`/api/staff/tickets/${ticket.id}/internal-notes`, {
-                          method: 'POST',
-                          body: JSON.stringify({ note: privNote, isEscalationNote: isEscNote }),
-                          authMode: 'staff',
-                        });
-                        setPrivNote('');
-                      }, 'Internal note saved.');
-                    }}
-                  >
-                    <Textarea
-                      required
-                      rows={2}
-                      value={privNote}
-                      onChange={(e) => setPrivNote(e.target.value)}
-                      placeholder="Private staff investigation note..."
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="flex items-center gap-1.5 text-xs text-[#142A43] cursor-pointer">
-                        <input type="checkbox" checked={isEscNote} onChange={(e) => setIsEscNote(e.target.checked)} />
-                        Escalation discussion
-                      </label>
-                      <Button type="submit" size="sm" variant="outline">
-                        Add Internal Note
-                      </Button>
-                    </div>
-                  </form>
                 </Card>
               </div>
             )}
 
-            {/* Tab: Investigation & Follow-ups */}
+            {/* Tab: Investigation */}
             {tab === 'inv' && (
               <Card className="p-5 space-y-4">
-                <h2 className="font-bold text-sm text-[#102C49] font-display">Investigation &amp; Follow-up Log</h2>
+                <h2 className="font-bold text-base text-[#0B4A99] font-display">Investigation &amp; follow-up log</h2>
                 {!isClosed && (
                   <form
-                    className="grid sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[#F5F8FC] border border-[#E3EAF2]"
+                    className="grid sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[#F4F8FD] border border-[#C8DAEE]"
                     onSubmit={(e) => {
                       e.preventDefault();
                       runAction(async () => {
@@ -536,16 +615,16 @@ export function TicketDetailsPage() {
                     }}
                   >
                     <div>
-                      <label className="block text-xs font-semibold text-[#102C49] mb-1">Investigation Date</label>
+                      <label className="block text-xs font-semibold text-[#0B4A99] mb-1">Investigation date</label>
                       <Input type="date" required value={invDate} onChange={(e) => setInvDate(e.target.value)} />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#102C49] mb-1">Contact Method</label>
+                      <label className="block text-xs font-semibold text-[#0B4A99] mb-1">Contact method</label>
                       <Select value={invContactMethod} onChange={(e) => setInvContactMethod(e.target.value)}>
                         <option value="PHONE">Phone</option>
                         <option value="EMAIL">Email</option>
-                        <option value="PORTAL">Partner Portal</option>
-                        <option value="IN_PERSON">In Person</option>
+                        <option value="PORTAL">Partner portal</option>
+                        <option value="IN_PERSON">In person</option>
                         <option value="OTHER">Other</option>
                       </Select>
                     </div>
@@ -574,17 +653,15 @@ export function TicketDetailsPage() {
                       onChange={(e) => setInvActionTaken(e.target.value)}
                       placeholder="Action taken"
                     />
-                    <div>
-                      <Input
-                        type="datetime-local"
-                        value={invNextFollowup}
-                        onChange={(e) => setInvNextFollowup(e.target.value)}
-                        title="Next follow-up date/time"
-                      />
-                    </div>
+                    <Input
+                      type="datetime-local"
+                      value={invNextFollowup}
+                      onChange={(e) => setInvNextFollowup(e.target.value)}
+                      title="Next follow-up date/time"
+                    />
                     <div className="sm:col-span-2">
-                      <Button type="submit" size="sm">
-                        Record Investigation
+                      <Button type="submit" size="sm" variant="secondary" className="rounded-full">
+                        Record investigation
                       </Button>
                     </div>
                   </form>
@@ -592,18 +669,18 @@ export function TicketDetailsPage() {
 
                 <div className="space-y-3">
                   {data.investigations.length === 0 ? (
-                    <div className="text-xs text-[#65758A] py-4 text-center">No investigation entries logged yet.</div>
+                    <div className="text-xs text-[#5C7089] py-4 text-center">No investigation entries logged yet.</div>
                   ) : (
                     data.investigations.map((inv) => (
-                      <div key={inv.id} className="rounded-lg border border-[#E3EAF2] p-3.5 text-xs space-y-1.5">
-                        <div className="flex justify-between text-[#65758A]">
-                          <strong className="text-[#102C49]">{inv.investigator_name}</strong>
+                      <div key={inv.id} className="rounded-xl border border-[#C8DAEE] p-4 text-xs space-y-1.5">
+                        <div className="flex justify-between text-[#5C7089]">
+                          <strong className="text-[#0B4A99]">{inv.investigator_name}</strong>
                           <span className="font-mono tabular-nums">Date: {inv.investigation_date}</span>
                         </div>
                         <p className="text-[#142A43] leading-relaxed">{inv.remarks}</p>
-                        <div className="text-[#65758A]">
-                          <strong className="text-[#102C49]">Action Taken:</strong> {inv.action_taken}
-                          {inv.contacted_person && ` \u00B7 Contacted: ${inv.contacted_person} (${inv.contact_method})`}
+                        <div className="text-[#5C7089]">
+                          <strong className="text-[#0B4A99]">Action taken:</strong> {inv.action_taken}
+                          {inv.contacted_person && ` · Contacted: ${inv.contacted_person} (${inv.contact_method})`}
                         </div>
                         {inv.next_followup_date && (
                           <div className="pt-2 border-t border-[#E3EAF2]">
@@ -613,7 +690,7 @@ export function TicketDetailsPage() {
                               </span>
                             ) : (
                               <div className="flex flex-wrap gap-2 items-center">
-                                <span className="text-[#9A630C] font-semibold font-mono tabular-nums">
+                                <span className="text-[#B93815] font-semibold font-mono tabular-nums">
                                   Follow-up due: {formatIST(inv.next_followup_date)}
                                 </span>
                                 <Input
@@ -637,7 +714,7 @@ export function TicketDetailsPage() {
                                     }, 'Follow-up marked complete.')
                                   }
                                 >
-                                  Mark Complete
+                                  Mark complete
                                 </Button>
                               </div>
                             )}
@@ -650,13 +727,13 @@ export function TicketDetailsPage() {
               </Card>
             )}
 
-            {/* Tab: Courier Partner Follow-up */}
+            {/* Tab: Partner follow-up */}
             {tab === 'partner' && (
               <Card className="p-5 space-y-4">
-                <h2 className="font-bold text-sm text-[#102C49] font-display">Courier Partner Investigation</h2>
+                <h2 className="font-bold text-base text-[#0B4A99] font-display">Courier partner investigation</h2>
                 {!isClosed && (
                   <form
-                    className="grid sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[#F5F8FC] border border-[#E3EAF2]"
+                    className="grid sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[#F4F8FD] border border-[#C8DAEE]"
                     onSubmit={(e) => {
                       e.preventDefault();
                       runAction(async () => {
@@ -718,8 +795,8 @@ export function TicketDetailsPage() {
                       />
                     </div>
                     <div>
-                      <Button type="submit" size="sm">
-                        Add Partner Record
+                      <Button type="submit" size="sm" variant="secondary" className="rounded-full">
+                        Add partner record
                       </Button>
                     </div>
                   </form>
@@ -727,15 +804,15 @@ export function TicketDetailsPage() {
 
                 <div className="space-y-2.5">
                   {data.partnerFollowups.length === 0 ? (
-                    <div className="text-xs text-[#65758A] py-4 text-center">No partner follow-ups logged yet.</div>
+                    <div className="text-xs text-[#5C7089] py-4 text-center">No partner follow-ups logged yet.</div>
                   ) : (
                     data.partnerFollowups.map((pf) => (
-                      <div key={pf.id} className="rounded-lg border border-[#E3EAF2] p-3.5 text-xs flex justify-between gap-3">
+                      <div key={pf.id} className="rounded-xl border border-[#C8DAEE] p-4 text-xs flex justify-between gap-3">
                         <div className="space-y-1">
-                          <div className="font-bold text-[#102C49]">
+                          <div className="font-bold text-[#0B4A99]">
                             {pf.partner_name} {pf.partner_complaint_number ? `(${pf.partner_complaint_number})` : ''}
                           </div>
-                          <div className="text-[#65758A] font-mono tabular-nums">
+                          <div className="text-[#5C7089] font-mono tabular-nums">
                             Reported: {pf.date_reported} &middot; Status: {pf.partner_status}
                           </div>
                           {pf.partner_response && <div className="text-[#142A43]">{pf.partner_response}</div>}
@@ -754,7 +831,7 @@ export function TicketDetailsPage() {
                               }, 'Partner case marked resolved.')
                             }
                           >
-                            Mark Resolved
+                            Mark resolved
                           </Button>
                         )}
                       </div>
@@ -764,10 +841,10 @@ export function TicketDetailsPage() {
               </Card>
             )}
 
-            {/* Tab: Resolution & Feedback */}
+            {/* Tab: Resolution */}
             {tab === 'resolve' && (
               <Card className="p-5 space-y-4">
-                <h2 className="font-bold text-sm text-[#102C49] font-display">Resolution &amp; Closure</h2>
+                <h2 className="font-bold text-base text-[#0B4A99] font-display">Resolution &amp; closure</h2>
                 {ticket.resolution_summary ? (
                   <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-4 text-sm text-[#0E6E4A] space-y-1.5">
                     <div>
@@ -777,10 +854,10 @@ export function TicketDetailsPage() {
                       <strong>Description:</strong> {ticket.resolution_summary}
                     </div>
                     <div>
-                      <strong>Action Taken:</strong> {ticket.resolution_action}
+                      <strong>Action taken:</strong> {ticket.resolution_action}
                     </div>
                     <div className="text-xs font-mono tabular-nums pt-1">
-                      Resolved At: {formatIST(ticket.resolved_at)}
+                      Resolved at: {formatIST(ticket.resolved_at)}
                     </div>
                   </div>
                 ) : (
@@ -802,7 +879,7 @@ export function TicketDetailsPage() {
                     }}
                   >
                     <div>
-                      <label className="block text-xs font-semibold text-[#102C49] mb-1">Resolution Category *</label>
+                      <label className="block text-xs font-semibold text-[#0B4A99] mb-1">Resolution category *</label>
                       <Select value={resCat} onChange={(e) => setResCat(e.target.value)}>
                         {(dir?.resolutionCategories || ['Shipment delivered']).map((rc) => (
                           <option key={rc} value={rc}>
@@ -812,7 +889,7 @@ export function TicketDetailsPage() {
                       </Select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#102C49] mb-1">Resolution Description *</label>
+                      <label className="block text-xs font-semibold text-[#0B4A99] mb-1">Resolution description *</label>
                       <Textarea
                         required
                         minLength={5}
@@ -823,7 +900,7 @@ export function TicketDetailsPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#102C49] mb-1">Action Taken *</label>
+                      <label className="block text-xs font-semibold text-[#0B4A99] mb-1">Action taken *</label>
                       <Input
                         required
                         minLength={3}
@@ -832,178 +909,289 @@ export function TicketDetailsPage() {
                         placeholder="Concrete steps taken to resolve"
                       />
                     </div>
-                    <Button type="submit" variant="secondary">
-                      Submit Resolution &amp; Notify Customer
+                    <Button type="submit" variant="success" className="rounded-full">
+                      Submit resolution &amp; notify customer
                     </Button>
                   </form>
                 )}
 
                 {data.feedback && (
                   <div className="pt-3 border-t border-[#E3EAF2] text-sm text-[#142A43]">
-                    <strong>Customer Feedback:</strong> Rating{' '}
+                    <strong>Customer feedback:</strong> Rating{' '}
                     <span className="font-mono tabular-nums font-bold">{data.feedback.rating}/5</span> &middot; Resolved
-                    Confirmed: {data.feedback.resolved_confirmed ? 'Yes' : 'No'}
-                    {data.feedback.comments && <div className="text-[#65758A] mt-1">"{data.feedback.comments}"</div>}
+                    confirmed: {data.feedback.resolved_confirmed ? 'Yes' : 'No'}
+                    {data.feedback.comments && <div className="text-[#5C7089] mt-1">&ldquo;{data.feedback.comments}&rdquo;</div>}
                   </div>
                 )}
               </Card>
             )}
 
-            {/* Tab: History & Emails */}
+            {/* Tab: Audit trail (Status history, Email notifications, Attachments) */}
             {tab === 'history' && (
-              <div className="grid md:grid-cols-2 gap-4">
-                <Card className="p-4 space-y-2.5">
-                  <h3 className="font-bold text-sm text-[#102C49] font-display">Status &amp; Assignment History</h3>
-                  {data.statusHistory.map((sh) => (
-                    <div key={sh.id} className="text-xs border-b border-[#E3EAF2] pb-2.5 last:border-b-0">
-                      <span className="font-semibold text-[#102C49]">
-                        {sh.from_status || 'START'} &rarr; {sh.to_status}
-                      </span>{' '}
-                      by {sh.changed_by_name}
-                      <div className="text-[#65758A] font-mono tabular-nums mt-0.5">{formatIST(sh.created_at)}</div>
-                      {sh.reason && <div className="text-[#142A43] mt-0.5">Reason: {sh.reason}</div>}
-                    </div>
-                  ))}
-                </Card>
-                <Card className="p-4 space-y-2.5">
-                  <h3 className="font-bold text-sm text-[#102C49] font-display">Email Notifications</h3>
-                  {data.notifications.map((n) => (
-                    <div key={n.id} className="text-xs border-b border-[#E3EAF2] pb-2.5 last:border-b-0">
-                      <div className="font-semibold text-[#102C49]">
-                        {n.event_type} &rarr; {n.recipient_email}
+              <div className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <Card className="p-4 space-y-2.5">
+                    <h3 className="font-bold text-sm text-[#0B4A99] font-display">Status &amp; assignment history</h3>
+                    {data.statusHistory.map((sh) => (
+                      <div key={sh.id} className="text-xs border-b border-[#E3EAF2] pb-2.5 last:border-b-0">
+                        <span className="font-semibold text-[#0B4A99]">
+                          {sh.from_status || 'START'} &rarr; {sh.to_status}
+                        </span>{' '}
+                        by {sh.changed_by_name}
+                        <div className="text-[#5C7089] font-mono tabular-nums mt-0.5">{formatIST(sh.created_at)}</div>
+                        {sh.reason && <div className="text-[#142A43] mt-0.5">Reason: {sh.reason}</div>}
                       </div>
-                      <div className="text-[#65758A] tabular-nums">
-                        Status: {n.status} (Attempts: {n.attempt_count})
+                    ))}
+                  </Card>
+
+                  <Card className="p-4 space-y-2.5">
+                    <h3 className="font-bold text-sm text-[#0B4A99] font-display">Email notifications</h3>
+                    {data.notifications.map((n) => (
+                      <div key={n.id} className="text-xs border-b border-[#E3EAF2] pb-2.5 last:border-b-0">
+                        <div className="font-semibold text-[#0B4A99]">
+                          {n.event_type} &rarr; {n.recipient_email}
+                        </div>
+                        <div className="text-[#5C7089] tabular-nums">
+                          Status: {n.status} (Attempts: {n.attempt_count})
+                        </div>
+                        <div className="text-[#5C7089] font-mono tabular-nums mt-0.5">{formatIST(n.created_at)}</div>
                       </div>
-                      <div className="text-[#65758A] font-mono tabular-nums mt-0.5">{formatIST(n.created_at)}</div>
+                    ))}
+                  </Card>
+                </div>
+
+                {data.attachments.length > 0 && (
+                  <Card className="p-4 space-y-2.5">
+                    <h3 className="font-bold text-sm text-[#0B4A99] font-display">All attachments</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {data.attachments.map((att) => (
+                        <a
+                          key={att.id}
+                          href={`${API_BASE}${att.downloadUrl}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors',
+                            att.is_private
+                              ? 'bg-[#FEF6E6] border-[#F4DDA9] text-[#9A630C]'
+                              : 'bg-[#F4F8FD] border-[#C8DAEE] text-[#0B4A99] hover:border-[#0B5ED7]'
+                          )}
+                        >
+                          <Paperclip className="w-3 h-3" />
+                          {att.original_filename}
+                          {att.is_private && ' (Private)'}
+                        </a>
+                      ))}
                     </div>
-                  ))}
-                </Card>
+                  </Card>
+                )}
               </div>
             )}
           </div>
 
-          {/* Right sidebar: Assignment, Status, Priority */}
-          <div className="space-y-4">
-            {hasPerm('ticket:assign') && !isClosed && (
-              <Card className="p-4 space-y-3">
-                <h2 className="font-bold text-sm text-[#102C49] font-display">Ticket Assignment</h2>
-                <Select value={assignBranch} onChange={(e) => setAssignBranch(e.target.value)}>
-                  <option value="">Select branch...</option>
-                  {dir?.branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </Select>
-                <Select value={assignDept} onChange={(e) => setAssignDept(e.target.value)}>
-                  <option value="">Select department...</option>
-                  {dir?.departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-                <Select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
-                  <option value="">Select employee...</option>
-                  {dir?.employees.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.full_name}
+          {/* Right 4 Columns: Royal Blue SLA Card + Handling Card + Customer Card (Page 8) */}
+          <aside className="lg:col-span-4 space-y-4">
+            {/* 1. Solid Royal Blue SLA Card */}
+            <div className="rounded-2xl bg-[#0B4A99] text-white p-5 space-y-3 shadow-[0_10px_24px_rgba(11,74,153,0.18)]">
+              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-200">
+                SLA &middot; FIRST RESPONSE
+              </div>
+              <div className="font-display font-extrabold text-3xl leading-none">
+                {ticket.sla_breached ? 'Breached' : ticket.first_response_at ? 'Met' : 'Pending'}
+              </div>
+              <p className="text-xs text-sky-100 leading-relaxed tabular-nums">
+                {ticket.first_response_at
+                  ? `First response logged ${formatIST(ticket.first_response_at)}.`
+                  : `Due by ${formatIST(ticket.due_at)}.`}
+              </p>
+              <div className="border-t border-white/20 pt-3 space-y-1 text-xs">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200">
+                  INVESTIGATION REVIEW
+                </div>
+                <div className="font-semibold tabular-nums">Due {formatIST(ticket.due_at)}</div>
+                <div className="text-[11px] text-sky-200 tabular-nums">
+                  Age: {Math.floor(ticket.totalAgeMinutes / 60)}h {ticket.totalAgeMinutes % 60}m &middot; Waiting:{' '}
+                  {Math.floor(ticket.totalWaitingMinutes / 60)}h {ticket.totalWaitingMinutes % 60}m
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Handling Card */}
+            <Card className="p-5 space-y-4">
+              <h2 className="font-display font-bold text-base text-[#0B4A99]">Handling</h2>
+
+              {hasPerm('ticket:assign') && !isClosed && (
+                <div className="space-y-2.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#5C7089] mb-1">Assignee</label>
+                    <Select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
+                      <option value="">Select employee...</option>
+                      {dir?.employees.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.full_name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Select value={assignBranch} onChange={(e) => setAssignBranch(e.target.value)}>
+                      <option value="">Branch...</option>
+                      {dir?.branches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select value={assignDept} onChange={(e) => setAssignDept(e.target.value)}>
+                      <option value="">Dept...</option>
+                      {dir?.departments.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                  <Input
+                    value={assignRemarks}
+                    onChange={(e) => setAssignRemarks(e.target.value)}
+                    placeholder="Assignment remarks (optional)"
+                  />
+                  <Button
+                    className="w-full"
+                    size="sm"
+                    disabled={!assignTo}
+                    onClick={() =>
+                      runAction(async () => {
+                        await apiFetch(`/api/staff/tickets/${ticket.id}/assign`, {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            assignedTo: assignTo,
+                            branchId: assignBranch || null,
+                            departmentId: assignDept || null,
+                            remarks: assignRemarks || undefined,
+                          }),
+                          authMode: 'staff',
+                        });
+                        setAssignRemarks('');
+                      }, 'Ticket assigned and employee notified.')
+                    }
+                  >
+                    Assign / Reassign
+                  </Button>
+                </div>
+              )}
+
+              {hasPerm('ticket:priority_update') && !isClosed && (
+                <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
+                  <label className="block text-[11px] font-semibold text-[#5C7089]">Priority</label>
+                  <div className="flex gap-2">
+                    <Select value={newPriority} onChange={(e) => setNewPriority(e.target.value)}>
+                      {TICKET_PRIORITIES.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </Select>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        runAction(async () => {
+                          await apiFetch(`/api/staff/tickets/${ticket.id}/priority`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ priority: newPriority }),
+                            authMode: 'staff',
+                          });
+                        }, `Priority updated to ${newPriority} and SLA recalculated.`)
+                      }
+                    >
+                      Save
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
+                <label className="block text-[11px] font-semibold text-[#5C7089]">Status</label>
+                <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
+                  {TICKET_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s.replaceAll('_', ' ')}
                     </option>
                   ))}
                 </Select>
                 <Input
-                  value={assignRemarks}
-                  onChange={(e) => setAssignRemarks(e.target.value)}
-                  placeholder="Assignment remarks (optional)"
+                  value={statusReason}
+                  onChange={(e) => setStatusReason(e.target.value)}
+                  placeholder="Reason (required to reopen closed)"
                 />
-                <Button
-                  className="w-full"
-                  size="sm"
-                  disabled={!assignTo}
-                  onClick={() =>
-                    runAction(async () => {
-                      await apiFetch(`/api/staff/tickets/${ticket.id}/assign`, {
-                        method: 'POST',
-                        body: JSON.stringify({
-                          assignedTo: assignTo,
-                          branchId: assignBranch || null,
-                          departmentId: assignDept || null,
-                          remarks: assignRemarks || undefined,
-                        }),
-                        authMode: 'staff',
-                      });
-                      setAssignRemarks('');
-                    }, 'Ticket assigned and employee notified.')
-                  }
-                >
-                  Assign / Reassign Ticket
-                </Button>
-              </Card>
-            )}
-
-            <Card className="p-4 space-y-3">
-              <h2 className="font-bold text-sm text-[#102C49] font-display">Status Management</h2>
-              <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
-                {TICKET_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s.replaceAll('_', ' ')}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                value={statusReason}
-                onChange={(e) => setStatusReason(e.target.value)}
-                placeholder="Reason / remarks (required to reopen closed)"
-              />
-              <Button
-                className="w-full"
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  runAction(async () => {
-                    await apiFetch(`/api/staff/tickets/${ticket.id}/status`, {
-                      method: 'PATCH',
-                      body: JSON.stringify({ status: newStatus, reason: statusReason || undefined }),
-                      authMode: 'staff',
-                    });
-                    setStatusReason('');
-                  }, `Status updated to ${newStatus}.`)
-                }
-              >
-                Update Status
-              </Button>
-            </Card>
-
-            {hasPerm('ticket:priority_update') && !isClosed && (
-              <Card className="p-4 space-y-3">
-                <h2 className="font-bold text-sm text-[#102C49] font-display">Priority &amp; SLA</h2>
-                <Select value={newPriority} onChange={(e) => setNewPriority(e.target.value)}>
-                  {TICKET_PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </Select>
                 <Button
                   className="w-full"
                   size="sm"
                   variant="outline"
                   onClick={() =>
                     runAction(async () => {
-                      await apiFetch(`/api/staff/tickets/${ticket.id}/priority`, {
+                      await apiFetch(`/api/staff/tickets/${ticket.id}/status`, {
                         method: 'PATCH',
-                        body: JSON.stringify({ priority: newPriority }),
+                        body: JSON.stringify({ status: newStatus, reason: statusReason || undefined }),
                         authMode: 'staff',
                       });
-                    }, `Priority updated to ${newPriority} and SLA recalculated.`)
+                      setStatusReason('');
+                    }, `Status updated to ${newStatus}.`)
                   }
                 >
-                  Update Priority
+                  Update status
                 </Button>
-              </Card>
-            )}
-          </div>
+              </div>
+            </Card>
+
+            {/* 3. Customer Card */}
+            <Card className="p-5 space-y-3">
+              <h2 className="font-display font-bold text-base text-[#0B4A99]">Customer</h2>
+              <dl className="space-y-2 text-xs">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#5C7089]">Name</dt>
+                  <dd className="font-semibold text-[#0B4A99] text-right">{ticket.customer_name}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#5C7089]">Phone</dt>
+                  <dd className="font-mono text-[#0B4A99] text-right tabular-nums">{ticket.customer_phone}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#5C7089]">Email</dt>
+                  <dd className="text-[#0B4A99] text-right truncate">{ticket.customer_email}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#5C7089]">Tracking</dt>
+                  <dd className="font-mono font-semibold text-[#0B4A99] text-right tabular-nums">
+                    {ticket.tracking_number || 'None'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-[#5C7089]">Category</dt>
+                  <dd className="text-[#142A43] text-right">{ticket.category_name}</dd>
+                </div>
+              </dl>
+
+              {data.attachments.length > 0 && (
+                <div className="pt-2.5 border-t border-[#E3EAF2] space-y-1.5">
+                  <div className="text-[11px] font-semibold text-[#5C7089]">Attachments</div>
+                  {data.attachments.map((att) => (
+                    <a
+                      key={att.id}
+                      href={`${API_BASE}${att.downloadUrl}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 text-xs font-medium text-[#0B5ED7] hover:underline truncate"
+                    >
+                      <Paperclip className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{att.original_filename}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </aside>
         </div>
       </div>
     </StaffLayout>

@@ -18,7 +18,7 @@ function RequireStaff({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F5F8FC] flex items-center justify-center text-sm font-medium text-[#65758A]">
+      <div className="min-h-screen bg-[#ECF3FA] flex items-center justify-center text-sm font-medium text-[#5C7089]">
         Verifying session...
       </div>
     );

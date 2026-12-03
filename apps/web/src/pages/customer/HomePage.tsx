@@ -1,141 +1,106 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Anchor,
   ArrowRight,
-  BarChart3,
   Bell,
-  Check,
-  CheckCircle2,
-  ChevronRight,
   Clock,
-  FileEdit,
-  Headset,
-  Info,
-  Rocket,
-  Settings,
+  Plane,
+  Search,
   ShieldCheck,
-  Ticket,
+  TrendingUp,
+  Truck,
 } from 'lucide-react';
 import { CustomerLayout } from '../../components/Layout';
+import supportCoastlineImg from '../../assets/images/gcs_support_coastline.jpg';
 
-const PROCESS_STEPS = [
+const TRUST_BENEFITS = [
   {
-    num: '1',
-    title: 'Raise a Ticket',
-    description: 'Submit your issue with the required details.',
-    icon: FileEdit,
-    badgeBg: 'bg-[#0B66E4] text-white',
-    iconColor: 'text-[#0B66E4]',
-  },
-  {
-    num: '2',
-    title: 'Get Ticket Number',
-    description: 'Receive a unique ticket number (e.g., GCS-YYYY-00001).',
-    icon: Ticket,
-    badgeBg: 'bg-[#C8202F] text-white',
-    iconColor: 'text-[#C8202F]',
-  },
-  {
-    num: '3',
-    title: 'Track Progress',
-    description: 'Check real-time updates using your ticket number.',
-    icon: Settings,
-    badgeBg: 'bg-[#0B66E4] text-white',
-    iconColor: 'text-[#0B66E4]',
-  },
-  {
-    num: '4',
-    title: 'Resolution',
-    description: 'Get the final update and closure of your request.',
-    icon: CheckCircle2,
-    badgeBg: 'bg-[#159B69] text-white',
-    iconColor: 'text-[#159B69]',
-  },
-];
-
-const FEATURE_HIGHLIGHTS = [
-  {
-    title: 'Quick & Easy',
-    description: 'Raise or track a ticket in minutes.',
-    icon: Rocket,
-    iconBg: 'bg-[#EAF3FD] text-[#0B66E4]',
-  },
-  {
-    title: 'Secure & Private',
-    description: 'OTP-protected ticket access.',
     icon: ShieldCheck,
-    iconBg: 'bg-[#E9F8F1] text-[#159B69]',
+    title: 'OTP-protected',
+    description: 'Only you can open your ticket.',
   },
   {
-    title: 'Real-Time Updates',
-    description: 'Stay informed at every stage.',
+    icon: Clock,
+    title: 'SLA-backed',
+    description: 'Response targets from 1 hour.',
+  },
+  {
     icon: Bell,
-    iconBg: 'bg-[#F3EEFE] text-[#6D28D9]',
+    title: 'Email at every stage',
+    description: 'Updates land in your inbox.',
   },
   {
-    title: 'Dedicated Support',
-    description: 'Our team is here to help you.',
-    icon: Headset,
-    iconBg: 'bg-[#FDECEF] text-[#C8202F]',
+    icon: TrendingUp,
+    title: 'Auto-escalation',
+    description: 'Late tickets move up on their own.',
   },
 ];
 
-function ClipboardIllustration() {
-  return (
-    <svg viewBox="0 0 112 104" fill="none" className="w-24 h-24 shrink-0 select-none" aria-hidden="true">
-      <circle cx="52" cy="54" r="44" fill="#FDECEF" />
-      <rect x="24" y="18" width="56" height="72" rx="8" fill="#0B3B82" />
-      <rect x="29" y="23" width="46" height="62" rx="5" fill="#FFFFFF" />
-      <rect x="41" y="13" width="22" height="11" rx="4" fill="#1D7CF2" />
-      <circle cx="52" cy="16" r="2" fill="#FFFFFF" />
-      {/* Checklist rows */}
-      <rect x="35" y="34" width="10" height="10" rx="2.5" fill="#C8202F" />
-      <path d="M37.5 39L39.5 41L42.8 37" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="49" y="37" width="20" height="4" rx="2" fill="#CBD5E1" />
+const FREIGHT_MODES = [
+  {
+    icon: Plane,
+    title: 'Airways',
+    description: 'Express and international air freight.',
+  },
+  {
+    icon: Anchor,
+    title: 'Seaways',
+    description: 'Container and sea cargo, port to port.',
+  },
+  {
+    icon: Truck,
+    title: 'Roadways',
+    description: 'Door-to-door across Goa and India.',
+  },
+];
 
-      <rect x="35" y="49" width="10" height="10" rx="2.5" fill="#C8202F" />
-      <path d="M37.5 54L39.5 56L42.8 52" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="49" y="52" width="20" height="4" rx="2" fill="#CBD5E1" />
+const FOUR_STEPS = [
+  {
+    num: '01',
+    title: 'Raise it',
+    description: 'Tell us what happened, add your tracking number and photos. Takes about two minutes.',
+    featured: false,
+  },
+  {
+    num: '02',
+    title: 'Get your number',
+    description: 'A unique ticket such as GCS-2026-00001 arrives on screen and by email.',
+    featured: false,
+  },
+  {
+    num: '03',
+    title: 'Follow along',
+    description: 'Verify with a one-time code and see every update and reply from our team.',
+    featured: false,
+  },
+  {
+    num: '04',
+    title: 'Resolved',
+    description: 'Confirm the fix and rate your experience.',
+    featured: true,
+  },
+];
 
-      <rect x="35" y="64" width="10" height="10" rx="2.5" fill="#C8202F" />
-      <path d="M37.5 69L39.5 71L42.8 67" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="49" y="67" width="17" height="4" rx="2" fill="#CBD5E1" />
-
-      {/* Pen accent */}
-      <g transform="rotate(35 84 62)">
-        <rect x="81" y="40" width="7" height="36" rx="3" fill="#0B66E4" />
-        <path d="M81 74L84.5 83L88 74H81Z" fill="#0B1F35" />
-      </g>
-    </svg>
-  );
-}
-
-function TicketSearchIllustration() {
-  return (
-    <svg viewBox="0 0 116 104" fill="none" className="w-24 h-24 shrink-0 select-none" aria-hidden="true">
-      <circle cx="56" cy="54" r="44" fill="#EAF3FD" />
-      <g transform="rotate(-14 54 54)">
-        <rect x="18" y="34" width="66" height="38" rx="6" fill="#FFFFFF" stroke="#0B66E4" strokeWidth="2" />
-        <rect x="26" y="42" width="3" height="22" fill="#0B3B82" />
-        <rect x="31" y="42" width="2" height="22" fill="#0B3B82" />
-        <rect x="35" y="42" width="4" height="22" fill="#0B3B82" />
-        <rect x="41" y="42" width="2" height="22" fill="#0B3B82" />
-        <rect x="45" y="42" width="3" height="22" fill="#0B3B82" />
-        <rect x="51" y="42" width="2" height="22" fill="#0B3B82" />
-        <rect x="55" y="42" width="4" height="22" fill="#0B3B82" />
-        <rect x="65" y="44" width="12" height="4" rx="2" fill="#9EC5ED" />
-        <rect x="65" y="52" width="10" height="4" rx="2" fill="#CBD5E1" />
-      </g>
-      {/* Magnifying glass */}
-      <circle cx="77" cy="48" r="16" fill="#DBEAFE" fillOpacity="0.82" stroke="#0B3B82" strokeWidth="4" />
-      <path d="M88 60L100 74" stroke="#0B3B82" strokeWidth="6" strokeLinecap="round" />
-    </svg>
-  );
-}
+const SLA_PROMISES = [
+  { target: '1 hr', priority: 'Urgent' },
+  { target: '2 hrs', priority: 'High' },
+  { target: '4 hrs', priority: 'Normal' },
+  { target: '1 day', priority: 'Low' },
+];
 
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [quickTicket, setQuickTicket] = useState('');
+
+  useEffect(() => {
+    if (location.hash === '#how-it-works') {
+      window.setTimeout(() => {
+        document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  }, [location.hash]);
 
   const handleTrackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -144,257 +109,255 @@ export function HomePage() {
   };
 
   return (
-    <CustomerLayout fullBleed>
-      {/* Hero Banner matching reference */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#062863] via-[#0B4EA2] to-[#1D6FD1] text-white">
-        {/* Soft diagonal highlight + curved white base edge */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute -top-24 right-1/4 w-[420px] h-[420px] rotate-12 bg-white/5 rounded-full blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 inset-x-0 h-16 sm:h-20 overflow-hidden"
-        >
-          <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="w-full h-full block">
-            <path d="M0,45 C420,95 1020,0 1440,35 L1440,80 L0,80 Z" fill="#EDF4FC" />
-          </svg>
+    <CustomerLayout fullBleed showUtilityBar>
+      {/* SECTION A: Coastal Hero Banner */}
+      <section className="relative overflow-hidden bg-[#06305F] text-white">
+        <div className="absolute inset-0 pointer-events-none select-none">
+          <img
+            src="/assets/aistudio/image_c71ff842.png"
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-[72%_center] md:object-center"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-r from-[#0A3F80]/80 via-[#0A3F80]/20 to-transparent md:from-[#0A3F80]/40 md:via-transparent md:to-transparent"
+            aria-hidden="true"
+          />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-12 sm:pb-24 lg:pt-14 lg:pb-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            {/* Left Copy */}
-            <div className="lg:col-span-6 space-y-4 animate-gcs-enter">
-              <div className="inline-flex items-center gap-3 text-xs font-bold tracking-[0.18em] uppercase text-sky-100">
-                <span>GCS TICKET PORTAL</span>
-                <span className="w-12 h-[3px] rounded-full bg-[#E12D39]" aria-hidden="true" />
-              </div>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+          <div className="max-w-xl space-y-6 animate-gcs-enter">
+            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-sky-100">
+              <span className="w-6 h-[2.5px] rounded-full bg-[#D83A12]" aria-hidden="true" />
+              <span>CUSTOMER HELP DESK</span>
+            </div>
 
-              <h1
-                className="font-display font-extrabold tracking-tight leading-[1.06] text-balance"
-                style={{ fontSize: 'clamp(2.2rem, 4.3vw, 3.45rem)' }}
+            <h1
+              className="font-display font-extrabold tracking-tight leading-[1.06] text-white text-balance"
+              style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.6rem)' }}
+            >
+              A parcel problem, solved in plain sight.
+            </h1>
+
+            <p className="text-sky-100/95 text-sm sm:text-base leading-relaxed max-w-lg">
+              Report a delayed, damaged or missing shipment, get a ticket number in seconds, and watch every step
+              until it is resolved. No calls, no chasing.
+            </p>
+
+            {/* Inline Track Search */}
+            <form
+              onSubmit={handleTrackSubmit}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_14px_34px_rgba(7,46,102,0.35)] max-w-lg"
+            >
+              <div className="relative flex-1 flex items-center">
+                <Search className="w-4 h-4 text-[#5C7089] ml-3 shrink-0 pointer-events-none" />
+                <input
+                  value={quickTicket}
+                  onChange={(e) => setQuickTicket(e.target.value)}
+                  placeholder="GCS-2026-00001"
+                  aria-label="Ticket number"
+                  className="w-full h-10 bg-transparent px-3 text-sm font-mono text-[#142A43] placeholder:text-[#5C7089]/70 focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="h-10 px-5 rounded-xl bg-[#0B4A99] hover:bg-[#083A7A] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
-                <span className="block text-white">Raise &amp; Track</span>
-                <span className="block text-[#FACC15]">Your Ticket</span>
-              </h1>
+                Track ticket
+              </button>
+            </form>
 
-              <p className="text-sky-100/95 text-sm sm:text-base leading-relaxed max-w-md pt-1">
-                Report an issue, get a ticket number, and track the resolution &mdash; all in one place.
-              </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <span className="text-xs sm:text-sm text-sky-100/90">New issue?</span>
+              <Link
+                to="/raise-complaint"
+                className="inline-flex items-center gap-2 rounded-full bg-[#D83A12] hover:bg-[#BC300D] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-[0_6px_18px_rgba(216,58,18,0.4)] transition-colors"
+              >
+                <span>Raise a ticket</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
+          </div>
+        </div>
 
-            {/* Right Crisp Vector-Sharp Ticket Dashboard Showcase */}
-            <div className="lg:col-span-6 relative flex justify-center lg:justify-end">
-              <div className="relative w-full max-w-[500px]">
-                {/* Floating Desktop Ticket Support Card (right accent on desktop) */}
-                <div className="hidden sm:flex flex-col items-center justify-center w-24 rounded-xl bg-white text-[#0B1F35] border border-[#DCE8F6] shadow-xl p-2.5 absolute -right-3 bottom-6 z-20 rotate-2">
-                  <div className="w-8 h-8 rounded-full bg-[#C8202F] text-white flex items-center justify-center mb-1.5">
-                    <Check className="w-4 h-4 stroke-[2.5]" />
+        {/* Signature Courier Diagonal Stripe */}
+        <div className="relative z-10 h-2.5 w-full gcs-courier-stripe" aria-hidden="true" />
+      </section>
+
+      {/* SECTION B: 4-Column Trust Strip */}
+      <section className="bg-white border-b border-[#D6E3F2]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E3EAF2]">
+            {TRUST_BENEFITS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="py-5 sm:px-5 first:sm:pl-0 last:sm:pr-0 flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#EAF3FC] text-[#0B4A99] flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className="w-4 h-4" />
                   </div>
-                  <div className="text-[9px] font-extrabold leading-tight text-center tracking-wide">
-                    TICKET
-                    <br />
-                    SUPPORT
+                  <div>
+                    <div className="text-sm font-bold text-[#0B4A99] font-display">{item.title}</div>
+                    <p className="text-xs text-[#5C7089] mt-0.5">{item.description}</p>
                   </div>
                 </div>
-
-                {/* Laptop Frame */}
-                <div className="rounded-2xl bg-[#0F172A] p-2.5 sm:p-3 shadow-[0_24px_50px_rgba(6,24,50,0.45)] border border-white/20">
-                  <div className="rounded-xl bg-gradient-to-br from-[#0B3C82] via-[#1150A8] to-[#1A6CD4] p-4 sm:p-5 relative overflow-hidden">
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-white">
-                        <BarChart3 className="w-4 h-4 text-[#93C5FD]" />
-                        <span>Ticket Dashboard</span>
-                      </div>
-                      <span className="text-[10px] font-mono text-sky-200 bg-white/10 px-2 py-0.5 rounded-full">
-                        LIVE IST
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-12 gap-3 items-center">
-                      {/* Left 4 Stage Rows */}
-                      <div className="col-span-7 space-y-2">
-                        {[
-                          { label: 'Ticket Raised', icon: Check, color: 'bg-[#22B573]' },
-                          { label: 'Under Review', icon: Info, color: 'bg-[#0EA5E9]' },
-                          { label: 'In Progress', icon: Clock, color: 'bg-[#F59E0B]' },
-                          { label: 'Resolved', icon: Check, color: 'bg-[#16A34A]' },
-                        ].map((row) => {
-                          const RowIcon = row.icon;
-                          return (
-                            <div
-                              key={row.label}
-                              className="flex items-center gap-2.5 rounded-lg bg-white/10 border border-white/10 px-2.5 py-1.5 backdrop-blur-xs"
-                            >
-                              <span
-                                className={`w-5 h-5 rounded-full ${row.color} text-white flex items-center justify-center shrink-0`}
-                              >
-                                <RowIcon className="w-3 h-3 stroke-[2.5]" />
-                              </span>
-                              <span className="text-[11px] sm:text-xs font-semibold text-white truncate">
-                                {row.label}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Right Floating GCS Ticket Stub */}
-                      <div className="col-span-5">
-                        <div className="rounded-xl bg-white text-[#0B1F35] p-3 shadow-lg border border-white/80 space-y-2 rotate-1">
-                          <div className="text-center font-display font-extrabold text-xs sm:text-sm text-[#0B2C66] leading-tight">
-                            GCS
-                            <br />
-                            Ticket
-                          </div>
-                          <div className="border-t border-dashed border-[#CBD5E1] pt-2 space-y-1">
-                            <div className="h-5 flex items-stretch justify-center gap-[2px]">
-                              {[2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 1].map((w, i) => (
-                                <span
-                                  key={i}
-                                  className="bg-[#0B2C66] rounded-2xs"
-                                  style={{ width: `${w * 1.5}px` }}
-                                />
-                              ))}
-                            </div>
-                            <div className="text-[9px] font-mono text-center text-[#65758A] font-semibold">
-                              GCS-2026-00001
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Laptop Base */}
-                <div className="mx-auto w-[92%] h-2.5 rounded-b-xl bg-gradient-to-b from-slate-200 to-slate-400 shadow-md" />
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Main Content Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 space-y-10 sm:space-y-12">
-        {/* 2 Overlapping Action Cards matching reference */}
-        <section aria-label="Ticket actions" className="-mt-10 sm:-mt-14 relative z-20">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
-            {/* Left Card: Raise a Ticket */}
-            <div className="rounded-2xl bg-white border border-[#DCE8F6] border-t-4 border-t-[#C8202F] shadow-[0_14px_34px_rgba(11,31,53,0.09)] p-6 sm:p-7 flex flex-col sm:flex-row items-center gap-5">
-              <ClipboardIllustration />
-              <div className="flex-1 text-center sm:text-left space-y-3">
-                <h2 className="text-xl font-extrabold text-[#0B1F35] font-display">Raise a Ticket</h2>
-                <p className="text-xs sm:text-[13px] text-[#65758A] leading-relaxed">
-                  Report a complaint, service issue, or query and get a ticket number instantly.
-                </p>
-                <div className="pt-1">
-                  <Link
-                    to="/raise-complaint"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C8202F] to-[#E12D39] hover:from-[#B01B28] hover:to-[#C8202F] px-6 py-2.5 text-xs sm:text-[13px] font-bold text-white shadow-[0_6px_18px_rgba(200,32,47,0.3)] transition-all"
-                  >
-                    <span>Raise a Ticket</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14 sm:space-y-16">
+        {/* SECTION C: International Movers Freight Band */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0A4BA8] via-[#0C58BE] to-[#0F66D8] text-white p-7 sm:p-10 lg:p-12 shadow-[0_14px_36px_rgba(11,74,153,0.18)]">
+          {/* Bottom-left Vermilion Quarter-Circle Motif */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none select-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-[#D83A12]"
+          />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-5 space-y-3.5">
+              <div className="text-[11px] font-bold tracking-[0.18em] uppercase text-sky-200">
+                INTERNATIONAL MOVERS
               </div>
+              <h2 className="font-display font-extrabold text-2xl sm:text-3xl leading-tight tracking-tight">
+                By air, by sea, by road. One help desk for all of it.
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100/95 leading-relaxed">
+                Whichever way your shipment travels, the ticket works the same: one number, one thread, one team
+                accountable.
+              </p>
             </div>
 
-            {/* Right Card: Track Your Ticket */}
-            <div className="rounded-2xl bg-white border border-[#DCE8F6] border-t-4 border-t-[#0B66E4] shadow-[0_14px_34px_rgba(11,31,53,0.09)] p-6 sm:p-7 flex flex-col sm:flex-row items-center gap-5">
-              <TicketSearchIllustration />
-              <div className="flex-1 w-full text-center sm:text-left space-y-3">
-                <h2 className="text-xl font-extrabold text-[#0B1F35] font-display">Track Your Ticket</h2>
-                <p className="text-xs sm:text-[13px] text-[#65758A] leading-relaxed">
-                  Enter your ticket number to check the latest status and updates.
-                </p>
-                <form onSubmit={handleTrackSubmit} className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                  <div className="relative flex-1">
-                    <Ticket className="w-4 h-4 text-[#65758A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      value={quickTicket}
-                      onChange={(e) => setQuickTicket(e.target.value)}
-                      placeholder="e.g., GCS-YYYY-00001"
-                      aria-label="Ticket reference number"
-                      className="w-full h-10 rounded-full border border-[#D4E2F2] bg-[#F6F9FD] pl-10 pr-4 text-xs font-mono text-[#102C49] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#0B66E4] focus:outline-none focus:ring-2 focus:ring-[#0B66E4]/15"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#C8202F] to-[#E12D39] hover:from-[#B01B28] hover:to-[#C8202F] px-5 py-2.5 text-xs sm:text-[13px] font-bold text-white shadow-[0_6px_18px_rgba(200,32,47,0.3)] transition-all whitespace-nowrap cursor-pointer"
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {FREIGHT_MODES.map((mode) => {
+                const Icon = mode.icon;
+                return (
+                  <div
+                    key={mode.title}
+                    className="rounded-2xl bg-white text-[#142A43] p-5 shadow-[4px_4px_0_#D83A12] space-y-2.5"
                   >
-                    <span>Track Ticket</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </form>
-              </div>
+                    <div className="w-9 h-9 rounded-lg bg-[#FEF1EC] text-[#D83A12] flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-display font-extrabold text-base text-[#0B4A99]">{mode.title}</h3>
+                    <p className="text-xs text-[#5C7089] leading-relaxed">{mode.description}</p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* How the Ticket Process Works */}
-        <section aria-labelledby="how-it-works-heading" className="space-y-5">
-          <div className="flex items-center justify-center gap-4">
-            <div className="hidden sm:block h-px flex-1 max-w-[180px] bg-gradient-to-r from-transparent to-[#B7CCE4]" />
-            <h2
-              id="how-it-works-heading"
-              className="text-xl sm:text-2xl font-extrabold text-[#0B1F35] font-display text-center tracking-tight"
-            >
-              How the <span className="text-[#C8202F]">Ticket Process</span> Works
+        {/* SECTION D: How It Works (4-Step Process) */}
+        <section id="how-it-works" className="scroll-mt-28 space-y-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#072E66] tracking-tight max-w-md leading-tight">
+              Four steps from problem to closed.
             </h2>
-            <div className="hidden sm:block h-px flex-1 max-w-[180px] bg-gradient-to-l from-transparent to-[#B7CCE4]" />
+            <p className="text-xs sm:text-sm text-[#5C7089] max-w-sm">
+              The same journey every time, so you always know what happens next.
+            </p>
           </div>
 
-          {/* 4 Step Cards */}
-          <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {PROCESS_STEPS.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <li
-                  key={step.num}
-                  className="relative rounded-2xl bg-white border border-[#DCE8F6] px-4 py-4 shadow-[0_6px_20px_rgba(16,44,73,0.05)] flex items-start gap-3"
-                >
-                  <span
-                    className={`w-6 h-6 rounded-full text-xs font-bold font-mono tabular-nums flex items-center justify-center shrink-0 mt-0.5 ${step.badgeBg}`}
-                  >
-                    {step.num}
-                  </span>
-                  <Icon className={`w-6 h-6 shrink-0 mt-0.5 stroke-[1.75] ${step.iconColor}`} />
-                  <div className="min-w-0 flex-1 pr-2">
-                    <h3 className="text-sm font-bold text-[#0B1F35] font-display leading-snug">{step.title}</h3>
-                    <p className="text-xs text-[#65758A] mt-1 leading-relaxed">{step.description}</p>
-                  </div>
-                  {idx < PROCESS_STEPS.length - 1 && (
-                    <ChevronRight
-                      className="hidden lg:block w-4 h-4 text-[#9EC5ED] absolute right-2 top-1/2 -translate-y-1/2"
-                      aria-hidden="true"
-                    />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {FOUR_STEPS.map((step) => (
+              <div
+                key={step.num}
+                className={
+                  step.featured
+                    ? 'rounded-2xl bg-[#0A4BA8] text-white p-6 flex flex-col justify-between gap-4 shadow-[0_12px_28px_rgba(10,75,168,0.2)]'
+                    : 'rounded-2xl bg-white border border-[#C8DAEE] text-[#142A43] p-6 flex flex-col justify-between gap-4'
+                }
+              >
+                <div className="space-y-3">
+                  {step.featured ? (
+                    <span className="inline-block font-mono text-xs font-bold text-sky-200">{step.num}</span>
+                  ) : (
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#D83A12] text-white font-mono text-xs font-bold tabular-nums">
+                      {step.num}
+                    </span>
                   )}
-                </li>
-              );
-            })}
-          </ol>
-
-          {/* 4 Benefit Cards Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {FEATURE_HIGHLIGHTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.title}
-                  className="rounded-2xl bg-white/95 border border-[#DCE8F6] px-4 py-3.5 shadow-[0_4px_16px_rgba(16,44,73,0.04)] flex items-center gap-3.5"
-                >
-                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${item.iconBg}`}>
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-bold text-[#0B1F35] font-display leading-snug">{item.title}</div>
-                    <div className="text-xs text-[#65758A] mt-0.5 leading-snug">{item.description}</div>
-                  </div>
+                  <h3
+                    className={`font-display font-bold text-base ${step.featured ? 'text-white' : 'text-[#0B4A99]'}`}
+                  >
+                    {step.title}
+                  </h3>
+                  <p className={`text-xs leading-relaxed ${step.featured ? 'text-sky-100' : 'text-[#5C7089]'}`}>
+                    {step.description}
+                  </p>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </div>
+        </section>
+
+        {/* SECTION E: Our Promise SLA Coastal Band */}
+        <section
+          id="our-promise"
+          className="scroll-mt-24 relative overflow-hidden rounded-3xl bg-[#072E66] text-white p-7 sm:p-10 lg:p-12 shadow-[0_14px_36px_rgba(7,46,102,0.2)]"
+        >
+          <div className="absolute inset-0 pointer-events-none select-none">
+            <img
+              src={supportCoastlineImg}
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center opacity-55"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-[#072E66] via-[#072E66]/90 via-55% to-[#072E66]/30"
+              aria-hidden="true"
+            />
+          </div>
+
+          <div className="relative z-10 max-w-xl space-y-6">
+            <div className="space-y-3">
+              <h2 className="font-display font-extrabold text-2xl sm:text-3xl leading-tight tracking-tight">
+                We answer on the clock, not when we get to it.
+              </h2>
+              <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+                We assign priority to every ticket based on the type of content, with a first-response target counted in working hours.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {SLA_PROMISES.map((sla) => (
+                <div
+                  key={sla.priority}
+                  className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-xs px-4 py-3.5"
+                >
+                  <div className="font-display font-extrabold text-lg sm:text-xl text-white tabular-nums">
+                    {sla.target}
+                  </div>
+                  <div className="text-[11px] text-sky-200 mt-0.5">{sla.priority}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-[11px] text-sky-200/90 font-medium">
+              Working hours: Mon to Sat, 9:30 AM to 6:30 PM IST.
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION F: Bottom Action Banner */}
+        <section className="rounded-2xl bg-white border border-[#C8DAEE] shadow-[0_4px_0_#D83A12] px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="space-y-1">
+            <h2 className="font-display font-extrabold text-lg sm:text-xl text-[#072E66]">
+              Something not right with a shipment?
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5C7089]">
+              Start a ticket now. You will have a number before you finish your tea.
+            </p>
+          </div>
+          <Link
+            to="/raise-complaint"
+            className="inline-flex items-center justify-center rounded-full bg-[#D83A12] hover:bg-[#BC300D] px-6 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-[0_6px_16px_rgba(216,58,18,0.28)] transition-colors"
+          >
+            Raise a ticket
+          </Link>
         </section>
       </div>
     </CustomerLayout>

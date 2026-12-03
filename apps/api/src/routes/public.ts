@@ -12,6 +12,7 @@ import type { HonoVariables } from '../types.js';
 import { generateNextTicketNumber } from '../services/ticketNumberService.js';
 import { calculateSlaDeadlines } from '../services/slaService.js';
 import { queueNotification } from '../services/notificationService.js';
+import { maskPhoneNumber, sendWhatsAppOtp } from '../services/whatsappService.js';
 import { recordAuditLog } from '../services/auditService.js';
 import {
   createSignedDownloadPath,
@@ -436,9 +437,14 @@ publicRoutes.post('/track/request-otp', async (c) => {
 
   const isEmail = contactInput.includes('@');
   const normalizedInput = isEmail ? normalizeEmail(contactInput) : contactInput.replace(/[\s\-().]/g, '');
+  const strippedInputDigits = normalizedInput.replace(/^\+/, '');
   const matchesEmail = isEmail && row.customer_email === normalizedInput;
   const matchesPhone =
-    !isEmail && (row.full_phone === normalizedInput || row.phone_number === normalizedInput || `+91${row.phone_number}` === normalizedInput);
+    !isEmail &&
+    (row.full_phone === normalizedInput ||
+      row.phone_number === normalizedInput ||
+      `+91${row.phone_number}` === normalizedInput ||
+      row.full_phone.replace(/^\+/, '') === strippedInputDigits);
 
   if (!matchesEmail && !matchesPhone) {
     await recordAuditLog(db, {
@@ -459,29 +465,83 @@ publicRoutes.post('/track/request-otp', async (c) => {
     `INSERT INTO otp_challenges (ticket_id, channel, destination, otp_hash, expires_at)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING id`,
-    [row.ticket_id, isEmail ? 'EMAIL' : 'PHONE', row.customer_email, otpHash, expiresAt]
+    [
+      row.ticket_id,
+      isEmail ? 'EMAIL' : 'PHONE',
+      isEmail ? row.customer_email : row.full_phone,
+      otpHash,
+      expiresAt,
+    ]
   );
 
-  // Send OTP to registered email (free Gmail SMTP)
-  await queueNotification(db, env, {
-    ticketId: row.ticket_id,
-    eventType: 'OTP_VERIFICATION',
-    templateKey: 'OTP_VERIFICATION',
-    recipientEmail: row.customer_email,
-    recipientName: row.customer_name,
-    idempotencyKey: `otp-${challenge!.id}`,
-    variables: {
-      customerName: row.customer_name,
-      ticketNumber: row.ticket_number,
-      otpCode: otp,
-    },
+  if (isEmail) {
+    // Send OTP to registered email (free Gmail SMTP)
+    await queueNotification(db, env, {
+      ticketId: row.ticket_id,
+      eventType: 'OTP_VERIFICATION',
+      templateKey: 'OTP_VERIFICATION',
+      recipientEmail: row.customer_email,
+      recipientName: row.customer_name,
+      idempotencyKey: `otp-${challenge!.id}`,
+      variables: {
+        customerName: row.customer_name,
+        ticketNumber: row.ticket_number,
+        otpCode: otp,
+      },
+    });
+
+    const maskedEmail = row.customer_email.replace(/(^.).*(@.*$)/, '$1***$2');
+    return c.json({
+      challengeId: challenge!.id,
+      channel: 'EMAIL',
+      maskedDestination: maskedEmail,
+      expiresInSeconds: 600,
+      ...(env.APP_ENV === 'development' || env.APP_ENV === 'test' ? { devOtpPreview: otp } : {}),
+    });
+  }
+
+  // Mobile number entered -> deliver OTP on WhatsApp
+  const waResult = await sendWhatsAppOtp(env, {
+    toPhone: row.full_phone,
+    customerName: row.customer_name,
+    ticketNumber: row.ticket_number,
+    otpCode: otp,
   });
 
-  const maskedEmail = row.customer_email.replace(/(^.).*(@.*$)/, '$1***$2');
+  if (!waResult.sent) {
+    await db.execute(`DELETE FROM otp_challenges WHERE id = $1`, [challenge!.id]);
+    await recordAuditLog(db, {
+      actorType: 'SYSTEM',
+      action: 'TRACK_OTP_WHATSAPP_FAILED',
+      entityType: 'ticket',
+      entityId: row.ticket_id,
+      ipAddress: ip,
+      details: { provider: waResult.provider, error: waResult.error },
+    });
+    return c.json(
+      {
+        error:
+          waResult.provider === 'unconfigured'
+            ? 'WhatsApp OTP service is not configured yet. Please verify using your registered email address.'
+            : 'Unable to send WhatsApp verification code right now. Please try again or verify using your registered email.',
+      },
+      waResult.provider === 'unconfigured' ? 503 : 502
+    );
+  }
+
+  await recordAuditLog(db, {
+    actorType: 'SYSTEM',
+    action: 'TRACK_OTP_WHATSAPP_SENT',
+    entityType: 'ticket',
+    entityId: row.ticket_id,
+    ipAddress: ip,
+    details: { provider: waResult.provider },
+  });
+
   return c.json({
     challengeId: challenge!.id,
-    channel: isEmail ? 'EMAIL' : 'PHONE',
-    maskedDestination: maskedEmail,
+    channel: 'WHATSAPP',
+    maskedDestination: maskPhoneNumber(row.full_phone),
     expiresInSeconds: 600,
     ...(env.APP_ENV === 'development' || env.APP_ENV === 'test' ? { devOtpPreview: otp } : {}),
   });

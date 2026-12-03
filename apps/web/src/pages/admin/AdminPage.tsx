@@ -27,18 +27,17 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { GoaSkylineSilhouette } from '../../components/GcsBrandMark';
 import { StaffLayout } from '../../components/Layout';
 import { Button, Card, Input, Select, Textarea, cn } from '../../components/ui';
 import { apiFetch, formatIST } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 
 const AVATAR_TONES = [
-  'bg-[#1D7CF2] text-white',
+  'bg-[#0B4A99] text-white',
   'bg-[#159B69] text-white',
-  'bg-[#0B244B] text-white',
-  'bg-[#D97706] text-white',
-  'bg-[#5B2E91] text-white',
+  'bg-[#072E66] text-white',
+  'bg-[#D83A12] text-white',
+  'bg-[#0B5ED7] text-white',
 ];
 
 function getInitials(name: string | null | undefined): string {
@@ -205,35 +204,51 @@ export function AdminPage() {
   }, [users, cfg]);
 
   return (
-    <StaffLayout>
+    <StaffLayout hideTopBar>
       <div className="space-y-6">
-        {/* Header with Goa Skyline Accent */}
-        <div className="relative flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white/75 backdrop-blur-xs border border-[#DCE8F6] px-6 py-5 shadow-[0_6px_22px_rgba(16,44,73,0.04)] overflow-hidden">
-          <div className="relative z-10 flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-[#EAF3FD] border border-[#CFE1FA] text-[#0B66E4] flex items-center justify-center shrink-0">
-              <Settings className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-extrabold text-[#0B1F35] font-display tracking-tight">
-                System Administration
-              </h1>
-              <p className="text-sm text-[#65758A] mt-0.5">
-                Manage employee accounts, departments, branches, categories, SLAs, holidays, email templates, and audit logs.
-              </p>
-            </div>
+        {/* Coastal System Administration Hero Banner */}
+        <section className="relative overflow-hidden rounded-2xl bg-[#072E66] text-white p-6 sm:p-7 shadow-[0_12px_30px_rgba(7,46,102,0.16)]">
+          <div className="absolute inset-0 pointer-events-none select-none">
+            <img
+              src="/assets/aistudio/image_c71ff842.png"
+              alt=""
+              aria-hidden="true"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center opacity-55"
+            />
+            <div
+              className="absolute inset-0 bg-gradient-to-r from-[#072E66] via-[#093D82]/90 via-55% to-[#072E66]/50"
+              aria-hidden="true"
+            />
           </div>
 
-          <GoaSkylineSilhouette className="hidden md:block pointer-events-none select-none h-16 w-auto text-[#8EB7E5]/60 -mb-5 -mr-2" />
-        </div>
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
+                <Settings className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-sky-200">Super Admin</div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display tracking-tight mt-0.5">
+                  System Administration
+                </h1>
+                <p className="text-xs sm:text-sm text-sky-100/90 mt-1">
+                  Manage employee accounts, departments, branches, categories, SLAs, holidays, email templates, and audit logs.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {msg && (
           <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-sm text-[#0E6E4A] shadow-2xs">{msg}</div>
         )}
         {err && (
-          <div className="rounded-xl bg-[#FDECEF] border border-[#F6C4CC] p-3.5 text-sm text-[#9E1724] shadow-2xs">{err}</div>
+          <div className="rounded-xl bg-[#FEF1EC] border border-[#F4B69F] p-3.5 text-sm text-[#B32D0C] shadow-2xs">{err}</div>
         )}
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        {/* Underline Tabs harmonized with Reports */}
+        <div className="border-b border-[#D6E3F2] flex items-center gap-6 overflow-x-auto">
           {[
             { id: 'users', label: 'Employees', icon: Users },
             { id: 'data', label: 'Dummy Data & Tickets', icon: Database },
@@ -250,14 +265,13 @@ export function AdminPage() {
                 type="button"
                 onClick={() => setTab(t.id as typeof tab)}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all',
-                  active
-                    ? 'bg-gradient-to-r from-[#0A5CD6] to-[#1A79EC] border-[#0A5CD6] text-white shadow-[0_6px_16px_rgba(11,92,214,0.24)]'
-                    : 'bg-white border-[#DCE8F6] text-[#142A43] hover:border-[#0B66E4]/50 hover:text-[#0B66E4] shadow-2xs'
+                  'relative pb-3 inline-flex items-center gap-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
+                  active ? 'text-[#0B4A99]' : 'text-[#5C7089] hover:text-[#0B4A99]'
                 )}
               >
-                <TabIcon className={cn('w-3.5 h-3.5', active ? 'text-white' : 'text-[#65758A]')} />
+                <TabIcon className={cn('w-3.5 h-3.5', active ? 'text-[#0B4A99]' : 'text-[#5C7089]')} />
                 <span>{t.label}</span>
+                {active && <span className="absolute bottom-0 inset-x-0 h-[2.5px] rounded-full bg-[#0B4A99]" />}
               </button>
             );
           })}
@@ -265,61 +279,61 @@ export function AdminPage() {
 
         {tab === 'users' && (
           <div className="space-y-5">
-            {/* 4 Pastel KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-              <div className="rounded-2xl border border-[#CFE1FA] bg-gradient-to-br from-[#EDF4FE] to-[#E5F0FD] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(16,44,73,0.04)]">
-                <div className="w-11 h-11 rounded-full bg-white/90 text-[#0B66E4] flex items-center justify-center shrink-0 shadow-2xs">
+            {/* 4 Clean KPI Cards */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="rounded-2xl bg-[#0B4A99] text-white p-5 flex items-center gap-3.5 shadow-[0_10px_24px_rgba(11,74,153,0.16)]">
+                <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                  <div className="text-3xl font-extrabold font-display tabular-nums leading-none">
                     {userStats.total}
                   </div>
-                  <div className="text-xs font-medium text-[#475569] mt-1">Total Employees</div>
+                  <div className="text-xs font-medium text-sky-100 mt-1">Total Employees</div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#C3EBD4] bg-gradient-to-br from-[#ECF9F2] to-[#E2F6EB] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(14,110,74,0.04)]">
-                <div className="w-11 h-11 rounded-full bg-white/90 text-[#159B69] flex items-center justify-center shrink-0 shadow-2xs">
+              <Card className="p-5 flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] text-[#159B69] flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
                     {userStats.active}
                   </div>
-                  <div className="text-xs font-medium text-[#475569] mt-1">Active Accounts</div>
+                  <div className="text-xs font-medium text-[#5C7089] mt-1">Active Accounts</div>
                 </div>
-              </div>
+              </Card>
 
-              <div className="rounded-2xl border border-[#F6E1AC] bg-gradient-to-br from-[#FFF9EB] to-[#FEF4DA] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(154,99,12,0.04)]">
-                <div className="w-11 h-11 rounded-full bg-white/90 text-[#D99525] flex items-center justify-center shrink-0 shadow-2xs">
+              <Card className="p-5 flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#EAF3FC] border border-[#C5DCF5] text-[#0B5ED7] flex items-center justify-center shrink-0">
                   <Layers className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
                     {userStats.departments}
                   </div>
-                  <div className="text-xs font-medium text-[#475569] mt-1">Departments</div>
+                  <div className="text-xs font-medium text-[#5C7089] mt-1">Departments</div>
                 </div>
-              </div>
+              </Card>
 
-              <div className="rounded-2xl border border-[#F9CFD6] bg-gradient-to-br from-[#FEF1F3] to-[#FCE6EA] p-4 flex items-center gap-3.5 shadow-[0_4px_14px_rgba(200,32,47,0.04)]">
-                <div className="w-11 h-11 rounded-full bg-white/90 text-[#C8202F] flex items-center justify-center shrink-0 shadow-2xs">
+              <div className="rounded-2xl bg-[#D83A12] text-white p-5 flex items-center gap-3.5 shadow-[0_10px_24px_rgba(216,58,18,0.22)]">
+                <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
                   <UserX className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-2xl font-extrabold text-[#0B1F35] font-display tabular-nums leading-none">
+                  <div className="text-3xl font-extrabold font-display tabular-nums leading-none">
                     {userStats.deactivated}
                   </div>
-                  <div className="text-xs font-medium text-[#475569] mt-1">Deactivated Accounts</div>
+                  <div className="text-xs font-medium text-white/90 mt-1">Deactivated Accounts</div>
                 </div>
               </div>
             </div>
             {editUser && (
-              <Card className="p-5 space-y-4 border-2 border-[#1675D1]/40 bg-[#F5F8FC]/60">
+              <Card className="p-5 space-y-4 border-2 border-[#0B5ED7]/40 bg-[#F4F8FD]">
                 <div className="flex items-center justify-between gap-3">
-                  <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-[#1675D1]" />
+                  <h2 className="font-bold text-sm text-[#0B4A99] font-display flex items-center gap-2">
+                    <KeyRound className="w-4 h-4 text-[#0B5ED7]" />
                     <span>Adjust Employee Account &amp; Credentials: {editUser.fullName}</span>
                   </h2>
                   <button
@@ -328,7 +342,7 @@ export function AdminPage() {
                       setEditUser(null);
                       setShowEditPwd(false);
                     }}
-                    className="text-[#65758A] hover:text-[#102C49] p-1 cursor-pointer"
+                    className="text-[#5C7089] hover:text-[#0B4A99] p-1 cursor-pointer"
                     aria-label="Close editor"
                   >
                     <X className="w-4 h-4" />
@@ -491,11 +505,11 @@ export function AdminPage() {
               </Card>
             )}
 
-            <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
-              <div className="px-5 py-3.5 bg-gradient-to-r from-[#E6F0FD] via-[#EEF5FE] to-[#F5F9FF] border-b border-[#DCE8F6] flex flex-wrap items-center justify-between gap-2">
+            <Card className="overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#F4F8FD] border-b border-[#D6E3F2] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <UserPlus className="w-4 h-4 text-[#0B66E4]" />
-                  <h2 className="font-bold text-sm text-[#0B1F35] font-display">Create Employee Account</h2>
+                  <UserPlus className="w-4 h-4 text-[#0B5ED7]" />
+                  <h2 className="font-bold text-sm text-[#0B4A99] font-display">Create Employee Account</h2>
                 </div>
                 <span className="text-[11px] font-medium text-[#0E6E4A] bg-[#E9F8F1] border border-[#BCE6D3] rounded-full px-2.5 py-0.5">
                   Active immediately &middot; No email verification needed
@@ -679,31 +693,28 @@ export function AdminPage() {
                 </div>
 
                 <div className="md:col-span-2 xl:col-span-3 pt-1">
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0A5CD6] to-[#1A79EC] hover:from-[#094EB5] hover:to-[#0A5CD6] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(11,92,214,0.22)] transition-all cursor-pointer"
-                  >
+                  <Button type="submit" variant="secondary" size="md" className="w-full sm:w-auto">
                     <UserPlus className="w-4 h-4" />
                     Create Employee
-                  </button>
+                  </Button>
                 </div>
               </form>
             </Card>
 
-            <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
-              <div className="px-4 sm:px-5 py-4 border-b border-[#E3EAF2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h2 className="font-bold text-sm text-[#0B1F35] font-display flex items-center gap-2">
-                  <Users className="w-4 h-4 text-[#0B66E4]" />
+            <Card className="overflow-hidden">
+              <div className="px-4 sm:px-5 py-4 border-b border-[#D6E3F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h2 className="font-bold text-sm text-[#0B4A99] font-display flex items-center gap-2">
+                  <Users className="w-4 h-4 text-[#0B5ED7]" />
                   <span>Employee Accounts ({filteredUsers.length})</span>
                 </h2>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
                   <div className="relative flex-1 sm:flex-none">
-                    <Search className="w-3.5 h-3.5 text-[#65758A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-3.5 h-3.5 text-[#5C7089] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search employee (ID, name, email)..."
-                      className="h-9 w-full sm:w-56 md:w-64 rounded-xl border border-[#D4E2F2] bg-[#F6F9FD] pl-8 pr-3 text-xs text-[#142A43] placeholder:text-[#65758A]/75 focus:bg-white focus:border-[#0B66E4] focus:outline-none"
+                      className="h-9 w-full sm:w-56 md:w-64 rounded-xl border border-[#C8DAEE] bg-[#F4F8FD] pl-8 pr-3 text-xs text-[#0B4A99] placeholder:text-[#5C7089]/75 focus:bg-white focus:border-[#0B5ED7] focus:outline-none"
                     />
                   </div>
                   <div className="relative">
@@ -1000,11 +1011,11 @@ export function AdminPage() {
             <Card className="p-5 space-y-4">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
-                  <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
-                    <Database className="w-4 h-4 text-[#1675D1]" />
+                  <h2 className="font-bold text-sm text-[#0B4A99] font-display flex items-center gap-2">
+                    <Database className="w-4 h-4 text-[#0B5ED7]" />
                     <span>Clean Up Dummy Data</span>
                   </h2>
-                  <p className="text-xs text-[#65758A] mt-1">
+                  <p className="text-xs text-[#5C7089] mt-1">
                     Remove test/dummy tickets and orphaned customer records, keeping a single sample ticket if desired.
                   </p>
                 </div>
@@ -1075,9 +1086,9 @@ export function AdminPage() {
               </div>
             </Card>
 
-            <Card className="rounded-2xl border-[#DCE8F6] bg-white shadow-[0_8px_24px_rgba(16,44,73,0.05)] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#E3EAF2] flex items-center justify-between">
-                <h3 className="font-bold text-sm text-[#102C49] font-display tabular-nums">
+            <Card className="overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#D6E3F2] flex items-center justify-between">
+                <h3 className="font-bold text-sm text-[#0B4A99] font-display tabular-nums">
                   All Tickets ({adminTickets.length})
                 </h3>
               </div>
@@ -1086,8 +1097,8 @@ export function AdminPage() {
                 {adminTickets.map((t) => (
                   <div key={t.id} className="p-4 space-y-2.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-[#102C49]">{t.ticket_number}</span>
-                      <span className="font-semibold text-[#0B66E4]">{t.status}</span>
+                      <span className="font-mono font-bold text-[#0B4A99]">{t.ticket_number}</span>
+                      <span className="font-semibold text-[#0B5ED7]">{t.status}</span>
                     </div>
                     <div className="font-semibold text-[#142A43]">{t.subject}</div>
                     <div className="text-[#65758A]">
@@ -1498,13 +1509,13 @@ export function AdminPage() {
 
         {tab === 'audit' && (
           <Card className="p-5 space-y-4">
-            <h2 className="font-bold text-sm text-[#102C49] font-display flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#1675D1]" />
+            <h2 className="font-bold text-sm text-[#0B4A99] font-display flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#0B5ED7]" />
               <span>Security &amp; Activity Audit Logs</span>
             </h2>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
+                <thead className="bg-[#F4F8FD] border-b border-[#D6E3F2] text-[#5C7089] font-semibold">
                   <tr>
                     <th className="p-3">Time (IST)</th>
                     <th className="p-3">Actor</th>

@@ -168,14 +168,42 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
     });
     expect(badOtpReq.status).toBe(404);
 
-    // Valid OTP request & verify
+    // Valid email OTP request & verify
     const otpReq = await app.request('/api/public/track/request-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ticketNumber, contact: 'sameer@example.com' }),
     });
     expect(otpReq.status).toBe(200);
-    const { challengeId, devOtpPreview } = (await otpReq.json()) as { challengeId: string; devOtpPreview: string };
+    const { challengeId, channel: emailChannel, devOtpPreview } = (await otpReq.json()) as {
+      challengeId: string;
+      channel: string;
+      devOtpPreview: string;
+    };
+    expect(emailChannel).toBe('EMAIL');
+
+    // Valid mobile OTP request routes to WhatsApp
+    const waOtpReq = await app.request('/api/public/track/request-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticketNumber, contact: '9822112233' }),
+    });
+    expect(waOtpReq.status).toBe(200);
+    const waPayload = (await waOtpReq.json()) as {
+      challengeId: string;
+      channel: string;
+      maskedDestination: string;
+      devOtpPreview: string;
+    };
+    expect(waPayload.channel).toBe('WHATSAPP');
+    expect(waPayload.maskedDestination).toBe('+91 ******2233');
+
+    const waVerify = await app.request('/api/public/track/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ challengeId: waPayload.challengeId, otp: waPayload.devOtpPreview }),
+    });
+    expect(waVerify.status).toBe(200);
 
     const otpVerify = await app.request('/api/public/track/verify-otp', {
       method: 'POST',

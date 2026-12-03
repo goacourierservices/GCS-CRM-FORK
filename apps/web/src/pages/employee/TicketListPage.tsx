@@ -90,8 +90,8 @@ export function TicketListPage() {
   }, [status, priority, categoryId, branchId, departmentId, assignedTo, mine, overdue, pending, dateFrom, dateTo]);
 
   const quickTabs = [
-    { label: 'All Tickets', params: '', active: !mine && !overdue && !pending && !status },
-    { label: 'My Tickets', params: '?mine=true', active: mine },
+    { label: 'All tickets', params: '', active: !mine && !overdue && !pending && !status },
+    { label: 'My tickets', params: '?mine=true', active: mine },
     { label: 'Pending', params: '?pending=true', active: pending },
     { label: 'Escalated', params: '?status=ESCALATED', active: status === 'ESCALATED' },
     { label: 'Resolved', params: '?status=RESOLVED', active: status === 'RESOLVED' },
@@ -104,20 +104,20 @@ export function TicketListPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-[#102C49] font-display tracking-tight">Ticket Queue</h1>
-            <p className="text-xs text-[#65758A] mt-0.5 tabular-nums">
+            <h1 className="text-2xl font-extrabold text-[#0B4A99] font-display tracking-tight">Ticket queue</h1>
+            <p className="text-xs text-[#5C7089] mt-0.5 tabular-nums">
               Showing {tickets.length} matching complaint{tickets.length === 1 ? '' : 's'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-1 bg-white p-1 rounded-xl border border-[#E3EAF2]">
+          <div className="flex flex-wrap gap-1 bg-white p-1 rounded-xl border border-[#C8DAEE]">
             {quickTabs.map((t) => (
               <Link
                 key={t.label}
                 to={`/staff/tickets${t.params}`}
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   t.active
-                    ? 'bg-[#102C49] text-white'
-                    : 'text-[#65758A] hover:bg-[#F5F8FC] hover:text-[#102C49]'
+                    ? 'bg-[#0B4A99] text-white'
+                    : 'text-[#5C7089] hover:bg-[#F4F8FD] hover:text-[#0B4A99]'
                 }`}
               >
                 {t.label}
@@ -135,7 +135,7 @@ export function TicketListPage() {
             className="flex flex-wrap gap-2"
           >
             <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 text-[#65758A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#5C7089] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -166,7 +166,7 @@ export function TicketListPage() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
             <Select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">All Statuses</option>
+              <option value="">All statuses</option>
               {TICKET_STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s.replaceAll('_', ' ')}
@@ -174,7 +174,7 @@ export function TicketListPage() {
               ))}
             </Select>
             <Select value={priority} onChange={(e) => setPriority(e.target.value)}>
-              <option value="">All Priorities</option>
+              <option value="">All priorities</option>
               {TICKET_PRIORITIES.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -182,7 +182,7 @@ export function TicketListPage() {
               ))}
             </Select>
             <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">All Categories</option>
+              <option value="">All categories</option>
               {directory?.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -190,7 +190,7 @@ export function TicketListPage() {
               ))}
             </Select>
             <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              <option value="">All Branches</option>
+              <option value="">All branches</option>
               {directory?.branches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -198,7 +198,7 @@ export function TicketListPage() {
               ))}
             </Select>
             <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
-              <option value="">All Departments</option>
+              <option value="">All departments</option>
               {directory?.departments.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -206,7 +206,7 @@ export function TicketListPage() {
               ))}
             </Select>
             <Select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
-              <option value="">All Assignees</option>
+              <option value="">All assignees</option>
               {directory?.employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
                   {emp.full_name}
@@ -223,11 +223,11 @@ export function TicketListPage() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F5F8FC] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
+              <thead className="bg-[#F4F8FD] border-b border-[#D6E3F2] text-[#5C7089] font-semibold">
                 <tr>
                   <th className="px-4 py-3 whitespace-nowrap">Ticket #</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Date Created</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Customer &amp; Subject</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Date created</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Customer &amp; subject</th>
                   <th className="px-4 py-3 whitespace-nowrap">Tracking #</th>
                   <th className="px-4 py-3 whitespace-nowrap">Category</th>
                   <th className="px-4 py-3 whitespace-nowrap">Priority</th>
@@ -240,37 +240,37 @@ export function TicketListPage() {
               <tbody className="divide-y divide-[#E3EAF2]">
                 {loading ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-[#65758A]">
+                    <td colSpan={10} className="px-4 py-10 text-center text-[#5C7089]">
                       Loading tickets...
                     </td>
                   </tr>
                 ) : tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-[#65758A]">
+                    <td colSpan={10} className="px-4 py-10 text-center text-[#5C7089]">
                       No tickets match the selected filters.
                     </td>
                   </tr>
                 ) : (
                   tickets.map((t) => (
-                    <tr key={t.id} className="hover:bg-[#F5F8FC]/80 transition-colors">
-                      <td className="px-4 py-3 font-mono font-bold text-[#102C49] whitespace-nowrap tabular-nums">
-                        <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#1675D1] hover:underline">
+                    <tr key={t.id} className="hover:bg-[#F7FAFE] transition-colors">
+                      <td className="px-4 py-3 font-mono font-bold text-[#0B4A99] whitespace-nowrap tabular-nums">
+                        <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#0B5ED7] hover:underline">
                           {t.ticket_number}
                         </Link>
                         {t.sla_breached && (
-                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-md border border-[#F6C4CC] bg-[#FDECEF] px-1.5 py-0.5 text-[10px] font-bold text-[#9E1724]">
+                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-md border border-[#F4C4B2] bg-[#FEF1EC] px-1.5 py-0.5 text-[10px] font-bold text-[#D83A12]">
                             <AlertTriangle className="w-2.5 h-2.5" /> SLA
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-[#65758A] font-mono tabular-nums">
+                      <td className="px-4 py-3 whitespace-nowrap text-[#5C7089] font-mono tabular-nums">
                         {formatIST(t.created_at)}
                       </td>
                       <td className="px-4 py-3 max-w-[240px]">
                         <div className="font-semibold text-[#142A43] truncate">{t.customer_name}</div>
-                        <div className="text-[11px] text-[#65758A] truncate">{t.subject}</div>
+                        <div className="text-[11px] text-[#5C7089] truncate">{t.subject}</div>
                       </td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-[#65758A]">
+                      <td className="px-4 py-3 font-mono tabular-nums text-[#5C7089]">
                         {t.tracking_number || '\u2014'}
                       </td>
                       <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">{t.category_name}</td>
@@ -278,15 +278,13 @@ export function TicketListPage() {
                         <PriorityBadge priority={t.priority} />
                       </td>
                       <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">
-                        {t.assigned_employee || <span className="text-[#65758A] italic">Unassigned</span>}
+                        {t.assigned_employee || <span className="text-[#5C7089] italic">Unassigned</span>}
                       </td>
-                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">
-                        {t.branch_name || '\u2014'}
-                      </td>
+                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">{t.branch_name || '\u2014'}</td>
                       <td className="px-4 py-3">
                         <StatusBadge status={t.status} />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-[#65758A] font-mono tabular-nums">
+                      <td className="px-4 py-3 whitespace-nowrap text-[#5C7089] font-mono tabular-nums">
                         {formatIST(t.updated_at)}
                       </td>
                     </tr>

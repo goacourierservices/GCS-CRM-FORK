@@ -12,20 +12,22 @@ export function Button({
   className,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'accent' | 'outline' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'accent' | 'success' | 'outline' | 'danger' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
 }) {
   const variants = {
     primary:
-      'bg-[#102C49] text-white hover:bg-[#0B1F35] border border-[#102C49] shadow-2xs active:translate-y-px',
+      'bg-[#0B4A99] text-white hover:bg-[#083A7A] border border-[#0B4A99] shadow-2xs active:translate-y-px',
     secondary:
-      'bg-[#C8202F] text-white hover:bg-[#AA1926] border border-[#C8202F] shadow-2xs active:translate-y-px',
+      'bg-[#D83A12] text-white hover:bg-[#BC300D] border border-[#D83A12] shadow-2xs active:translate-y-px',
     accent:
-      'bg-[#1675D1] text-white hover:bg-[#1262B0] border border-[#1675D1] shadow-2xs active:translate-y-px',
+      'bg-[#0B5ED7] text-white hover:bg-[#094DB5] border border-[#0B5ED7] shadow-2xs active:translate-y-px',
+    success:
+      'bg-[#159B69] text-white hover:bg-[#117E55] border border-[#159B69] shadow-2xs active:translate-y-px',
     outline:
-      'border border-[#E3EAF2] bg-white text-[#142A43] hover:bg-[#F5F8FC] hover:border-[#C7D5E4]',
-    danger: 'bg-[#C8202F] text-white hover:bg-[#AA1926] border border-[#C8202F]',
-    ghost: 'text-[#65758A] hover:bg-[#EAF3FC]/70 hover:text-[#102C49] border border-transparent',
+      'border border-[#C8DAEE] bg-white text-[#0B4A99] hover:bg-[#F4F8FD] hover:border-[#0B5ED7]',
+    danger: 'bg-[#D83A12] text-white hover:bg-[#BC300D] border border-[#D83A12]',
+    ghost: 'text-[#5C7089] hover:bg-[#EAF3FC]/70 hover:text-[#0B4A99] border border-transparent',
   };
   const sizes = {
     sm: 'px-3.5 py-1.5 text-xs min-h-[34px]',
@@ -35,7 +37,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1675D1] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5ED7] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
         variants[variant],
         sizes[size],
         className
@@ -49,7 +51,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'rounded-xl border border-[#E3EAF2] bg-white shadow-[0_1px_2px_rgba(16,44,73,0.04)]',
+        'rounded-2xl border border-[#C8DAEE] bg-white shadow-[0_1px_3px_rgba(11,46,102,0.04)]',
         className
       )}
       {...props}
@@ -57,29 +59,66 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   );
 }
 
-const STATUS_STYLES: Record<string, { badge: string; label: string }> = {
-  NEW: { badge: 'bg-[#EAF3FC] text-[#102C49] border-[#C5DCF5]', label: 'Submitted' },
-  ASSIGNED: { badge: 'bg-[#EEF2FF] text-[#2B3D8F] border-[#D5DDFB]', label: 'Assigned' },
-  IN_PROGRESS: { badge: 'bg-[#FEF6E6] text-[#9A630C] border-[#F4DDA9]', label: 'In Progress' },
-  AWAITING_CUSTOMER: { badge: 'bg-[#F3EEFE] text-[#5B2E91] border-[#DECFF9]', label: 'Awaiting Customer' },
-  AWAITING_PARTNER: { badge: 'bg-[#FFF2E8] text-[#9E4710] border-[#F6D3B8]', label: 'Awaiting Partner' },
-  ESCALATED: { badge: 'bg-[#FDECEF] text-[#9E1724] border-[#F6C4CC]', label: 'Escalated' },
-  RESOLVED: { badge: 'bg-[#E9F8F1] text-[#0E6E4A] border-[#BCE6D3]', label: 'Resolved' },
-  CLOSED: { badge: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]', label: 'Closed' },
-  REOPENED: { badge: 'bg-[#FDECEF] text-[#9E1724] border-[#F6C4CC]', label: 'Reopened' },
+const STATUS_STYLES: Record<string, { badge: string; label: string; friendlyLabel: string }> = {
+  NEW: {
+    badge: 'bg-[#EAF3FC] text-[#0B4A99] border-[#C5DCF5]',
+    label: 'New',
+    friendlyLabel: 'Submitted',
+  },
+  ASSIGNED: {
+    badge: 'bg-[#EEF2FF] text-[#2B3D8F] border-[#D5DDFB]',
+    label: 'Assigned',
+    friendlyLabel: 'Assigned',
+  },
+  IN_PROGRESS: {
+    badge: 'bg-[#FEF1EC] text-[#B93815] border-[#F4C4B2]',
+    label: 'In progress',
+    friendlyLabel: 'In progress',
+  },
+  AWAITING_CUSTOMER: {
+    badge: 'bg-[#F3EEFE] text-[#5B2E91] border-[#DECFF9]',
+    label: 'Awaiting customer',
+    friendlyLabel: 'Awaiting customer',
+  },
+  AWAITING_PARTNER: {
+    badge: 'bg-[#FFF3E6] text-[#9E4710] border-[#F6D3B8]',
+    label: 'Awaiting partner',
+    friendlyLabel: 'Awaiting partner',
+  },
+  ESCALATED: {
+    badge: 'bg-[#FDECEF] text-[#9E1724] border-[#F6C4CC]',
+    label: 'Escalated',
+    friendlyLabel: 'Escalated',
+  },
+  RESOLVED: {
+    badge: 'bg-[#E9F8F1] text-[#0E6E4A] border-[#BCE6D3]',
+    label: 'Resolved',
+    friendlyLabel: 'Resolved',
+  },
+  CLOSED: {
+    badge: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
+    label: 'Closed',
+    friendlyLabel: 'Closed',
+  },
+  REOPENED: {
+    badge: 'bg-[#FDECEF] text-[#9E1724] border-[#F6C4CC]',
+    label: 'Reopened',
+    friendlyLabel: 'Reopened',
+  },
 };
 
-const PRIORITY_STYLES: Record<string, string> = {
-  URGENT: 'bg-[#C8202F] text-white border border-[#C8202F]',
-  HIGH: 'bg-[#FEF6E6] text-[#9A630C] border border-[#F4DDA9]',
-  NORMAL: 'bg-[#EAF3FC] text-[#1675D1] border border-[#C5DCF5]',
-  LOW: 'bg-[#F5F8FC] text-[#65758A] border border-[#E3EAF2]',
+const PRIORITY_STYLES: Record<string, { badge: string; label: string }> = {
+  URGENT: { badge: 'bg-[#D83A12] text-white border border-[#D83A12]', label: 'Urgent' },
+  HIGH: { badge: 'bg-[#FEF1EC] text-[#B93815] border border-[#F4C4B2]', label: 'High' },
+  NORMAL: { badge: 'bg-[#F1F5F9] text-[#334E68] border border-[#D6E3F2]', label: 'Normal' },
+  LOW: { badge: 'bg-[#F8FAFC] text-[#5C7089] border border-[#E3EAF2]', label: 'Low' },
 };
 
 export function StatusBadge({ status, friendly }: { status: string; friendly?: boolean }) {
   const style = STATUS_STYLES[status] || {
-    badge: 'bg-[#F5F8FC] text-[#142A43] border-[#E3EAF2]',
+    badge: 'bg-[#F5F8FC] text-[#142A43] border-[#D6E3F2]',
     label: status.replaceAll('_', ' '),
+    friendlyLabel: status.replaceAll('_', ' '),
   };
   return (
     <span
@@ -88,20 +127,24 @@ export function StatusBadge({ status, friendly }: { status: string; friendly?: b
         style.badge
       )}
     >
-      {friendly ? style.label : status.replaceAll('_', ' ')}
+      {friendly ? style.friendlyLabel : style.label}
     </span>
   );
 }
 
 export function PriorityBadge({ priority }: { priority: string }) {
+  const style = PRIORITY_STYLES[priority] || {
+    badge: 'bg-[#F5F8FC] text-[#5C7089] border border-[#D6E3F2]',
+    label: priority,
+  };
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0',
-        PRIORITY_STYLES[priority] || 'bg-[#F5F8FC] text-[#65758A] border border-[#E3EAF2]'
+        'inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0',
+        style.badge
       )}
     >
-      {priority}
+      {style.label}
     </span>
   );
 }
@@ -110,7 +153,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'w-full min-h-[42px] rounded-lg border border-[#E3EAF2] bg-white px-3.5 py-2 text-sm text-[#142A43] placeholder:text-[#65758A]/70 transition-colors focus:border-[#1675D1] focus:outline-none focus:ring-3 focus:ring-[#1675D1]/15 disabled:bg-[#F5F8FC] disabled:text-[#65758A]',
+        'w-full min-h-[42px] rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2 text-sm text-[#142A43] placeholder:text-[#5C7089]/70 transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-3 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
         className
       )}
       {...props}
@@ -122,7 +165,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        'w-full min-h-[42px] rounded-lg border border-[#E3EAF2] bg-white px-3.5 py-2 text-sm text-[#142A43] transition-colors focus:border-[#1675D1] focus:outline-none focus:ring-3 focus:ring-[#1675D1]/15 disabled:bg-[#F5F8FC] disabled:text-[#65758A]',
+        'w-full min-h-[42px] rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2 text-sm text-[#142A43] transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-3 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
         className
       )}
       {...props}
@@ -134,7 +177,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        'w-full rounded-lg border border-[#E3EAF2] bg-white px-3.5 py-2.5 text-sm text-[#142A43] placeholder:text-[#65758A]/70 transition-colors focus:border-[#1675D1] focus:outline-none focus:ring-3 focus:ring-[#1675D1]/15 disabled:bg-[#F5F8FC] disabled:text-[#65758A]',
+        'w-full rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2.5 text-sm text-[#142A43] placeholder:text-[#5C7089]/70 transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-3 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
         className
       )}
       {...props}
