@@ -116,20 +116,20 @@ export function TicketListPage() {
 
   return (
     <StaffLayout>
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-3.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h1 className="text-2xl font-extrabold text-[#0B4A99] font-display tracking-tight">Ticket queue</h1>
-            <p className="text-xs text-[#5C7089] mt-0.5 tabular-nums">
+            <h1 className="text-xl font-extrabold text-[#0B4A99] font-display tracking-tight">Ticket queue</h1>
+            <p className="text-[11.5px] text-[#5C7089] tabular-nums">
               Showing {tickets.length} matching complaint{tickets.length === 1 ? '' : 's'}
             </p>
           </div>
-          <div className="flex flex-wrap gap-1 bg-white p-1 rounded-xl border border-[#C8DAEE]">
+          <div className="flex flex-wrap gap-1 bg-white p-1 rounded-lg border border-[#C8DAEE] max-w-full">
             {quickTabs.map((t) => (
               <Link
                 key={t.label}
                 to={`/staff/tickets${t.params}`}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                className={`rounded-md px-2.5 py-1 text-[11.5px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   t.active
                     ? 'bg-[#0B4A99] text-white'
                     : 'text-[#5C7089] hover:bg-[#F4F8FD] hover:text-[#0B4A99]'
@@ -143,7 +143,7 @@ export function TicketListPage() {
 
         {banner && (
           <div
-            className={`rounded-xl border p-3.5 text-sm ${
+            className={`rounded-lg border px-3.5 py-2.5 text-xs sm:text-[13px] ${
               banner.type === 'ok'
                 ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
                 : 'bg-[#FEF1EC] border-[#F4C4B2] text-[#9E1724]'
@@ -154,7 +154,7 @@ export function TicketListPage() {
         )}
 
         {confirmTarget && (
-          <Card className="p-4 border-2 border-[#F4C4B2] bg-[#FEF1EC]/70 flex flex-wrap items-center justify-between gap-3">
+          <Card className="p-3.5 border-2 border-[#F4C4B2] bg-[#FEF1EC]/70 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-[#6B1D26]">
               <strong className="text-[#9E1724]">Delete resolved ticket {confirmTarget.ticket_number}?</strong>{' '}
               The official closure summary PDF will be emailed to the customer before removal.
@@ -205,26 +205,29 @@ export function TicketListPage() {
           </Card>
         )}
 
-        <Card className="p-4 space-y-3">
+        <Card className="p-3.5 space-y-2.5 overflow-hidden">
           <form
             onSubmit={(e) => {
               e.preventDefault();
               loadTickets();
             }}
-            className="flex flex-wrap gap-2"
+            className="flex flex-wrap gap-2 items-center"
           >
-            <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 text-[#5C7089] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="w-3.5 h-3.5 text-[#5C7089] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search by ticket #, customer name, phone, email, tracking #, or subject..."
-                className="pl-10"
+                className="pl-8.5"
               />
             </div>
-            <Button type="submit">Search</Button>
+            <Button type="submit" size="md">
+              Search
+            </Button>
             <Button
               type="button"
+              size="md"
               variant="outline"
               onClick={() => {
                 setQ('');
@@ -243,8 +246,8 @@ export function TicketListPage() {
             </Button>
           </form>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-            <Select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+            <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
               <option value="">All statuses</option>
               {TICKET_STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -252,7 +255,7 @@ export function TicketListPage() {
                 </option>
               ))}
             </Select>
-            <Select value={priority} onChange={(e) => setPriority(e.target.value)}>
+            <Select value={priority} onChange={(e) => setPriority(e.target.value)} aria-label="Filter by priority">
               <option value="">All priorities</option>
               {TICKET_PRIORITIES.map((p) => (
                 <option key={p} value={p}>
@@ -260,7 +263,7 @@ export function TicketListPage() {
                 </option>
               ))}
             </Select>
-            <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Filter by category">
               <option value="">All categories</option>
               {directory?.categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -268,7 +271,7 @@ export function TicketListPage() {
                 </option>
               ))}
             </Select>
-            <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+            <Select value={branchId} onChange={(e) => setBranchId(e.target.value)} aria-label="Filter by branch">
               <option value="">All branches</option>
               {directory?.branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -276,7 +279,11 @@ export function TicketListPage() {
                 </option>
               ))}
             </Select>
-            <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+            <Select
+              value={departmentId}
+              onChange={(e) => setDepartmentId(e.target.value)}
+              aria-label="Filter by department"
+            >
               <option value="">All departments</option>
               {directory?.departments.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -284,7 +291,7 @@ export function TicketListPage() {
                 </option>
               ))}
             </Select>
-            <Select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
+            <Select value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)} aria-label="Filter by assignee">
               <option value="">All assignees</option>
               {directory?.employees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
@@ -292,89 +299,107 @@ export function TicketListPage() {
                 </option>
               ))}
             </Select>
-            <div className="flex gap-1">
-              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} title="From date" />
-              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} title="To date" />
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] font-semibold text-[#5C7089] shrink-0">From</span>
+              <Input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                title="From date"
+                aria-label="From date"
+                className="min-w-0 flex-1 text-xs px-2"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] font-semibold text-[#5C7089] shrink-0">To</span>
+              <Input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                title="To date"
+                aria-label="To date"
+                className="min-w-0 flex-1 text-xs px-2"
+              />
             </div>
           </div>
         </Card>
 
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-[11.5px]">
               <thead className="bg-[#F4F8FD] border-b border-[#D6E3F2] text-[#5C7089] font-semibold">
                 <tr>
-                  <th className="px-4 py-3 whitespace-nowrap">Ticket #</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Date created</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Customer &amp; subject</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Tracking #</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Category</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Priority</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Assigned</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Branch</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Status</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Updated</th>
-                  {hasPerm('ticket:resolve') && <th className="px-4 py-3 whitespace-nowrap text-right">Actions</th>}
+                  <th className="px-3 py-2.5 whitespace-nowrap">Ticket #</th>
+                  <th className="px-2.5 py-2.5 whitespace-nowrap">Customer &amp; subject</th>
+                  <th className="px-2.5 py-2.5 whitespace-nowrap">Tracking #</th>
+                  <th className="px-2.5 py-2.5 whitespace-nowrap">Category</th>
+                  <th className="px-2 py-2.5 whitespace-nowrap">Priority</th>
+                  <th className="px-2.5 py-2.5 whitespace-nowrap">Assigned / Branch</th>
+                  <th className="px-2 py-2.5 whitespace-nowrap">Status</th>
+                  <th className="px-2.5 py-2.5 whitespace-nowrap">Created / Updated</th>
+                  {hasPerm('ticket:resolve') && <th className="px-3 py-2.5 whitespace-nowrap text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E3EAF2]">
                 {loading ? (
                   <tr>
-                    <td colSpan={hasPerm('ticket:resolve') ? 11 : 10} className="px-4 py-10 text-center text-[#5C7089]">
+                    <td colSpan={hasPerm('ticket:resolve') ? 9 : 8} className="px-4 py-8 text-center text-[#5C7089]">
                       Loading tickets...
                     </td>
                   </tr>
                 ) : tickets.length === 0 ? (
                   <tr>
-                    <td colSpan={hasPerm('ticket:resolve') ? 11 : 10} className="px-4 py-10 text-center text-[#5C7089]">
+                    <td colSpan={hasPerm('ticket:resolve') ? 9 : 8} className="px-4 py-8 text-center text-[#5C7089]">
                       No tickets match the selected filters.
                     </td>
                   </tr>
                 ) : (
                   tickets.map((t) => (
                     <tr key={t.id} className="hover:bg-[#F7FAFE] transition-colors">
-                      <td className="px-4 py-3 font-mono font-bold text-[#0B4A99] whitespace-nowrap tabular-nums">
-                        <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#0B5ED7] hover:underline">
+                      <td className="px-3 py-2 font-mono font-bold text-[#0B4A99] whitespace-nowrap tabular-nums">
+                        <Link to={`/staff/tickets/${t.id}`} className="hover:text-[#0B5ED7] hover:underline block">
                           {t.ticket_number}
                         </Link>
                         {t.sla_breached && (
-                          <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-md border border-[#F4C4B2] bg-[#FEF1EC] px-1.5 py-0.5 text-[10px] font-bold text-[#D83A12]">
+                          <span className="mt-0.5 inline-flex items-center gap-0.5 rounded border border-[#F4C4B2] bg-[#FEF1EC] px-1 py-0.5 text-[9.5px] font-bold text-[#D83A12]">
                             <AlertTriangle className="w-2.5 h-2.5" /> SLA
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-[#5C7089] font-mono tabular-nums">
-                        {formatIST(t.created_at)}
-                      </td>
-                      <td className="px-4 py-3 max-w-[240px]">
+                      <td className="px-2.5 py-2 max-w-[200px]">
                         <div className="font-semibold text-[#142A43] truncate">{t.customer_name}</div>
                         <div className="text-[11px] text-[#5C7089] truncate">{t.subject}</div>
                       </td>
-                      <td className="px-4 py-3 font-mono tabular-nums text-[#5C7089]">
+                      <td className="px-2.5 py-2 font-mono tabular-nums text-[#5C7089] whitespace-nowrap">
                         {t.tracking_number || '\u2014'}
                       </td>
-                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">{t.category_name}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-2.5 py-2 text-[#142A43] max-w-[135px] truncate" title={t.category_name}>
+                        {t.category_name}
+                      </td>
+                      <td className="px-2 py-2">
                         <PriorityBadge priority={t.priority} />
                       </td>
-                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">
-                        {t.assigned_employee || <span className="text-[#5C7089] italic">Unassigned</span>}
+                      <td className="px-2.5 py-2 max-w-[140px]">
+                        <div className="text-[#142A43] font-medium truncate">
+                          {t.assigned_employee || <span className="text-[#5C7089] italic font-normal">Unassigned</span>}
+                        </div>
+                        <div className="text-[10.5px] text-[#5C7089] truncate">{t.branch_name || '\u2014'}</div>
                       </td>
-                      <td className="px-4 py-3 text-[#142A43] whitespace-nowrap">{t.branch_name || '\u2014'}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-2">
                         <StatusBadge status={t.status} />
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-[#5C7089] font-mono tabular-nums">
-                        {formatIST(t.updated_at)}
+                      <td className="px-2.5 py-2 whitespace-nowrap font-mono tabular-nums">
+                        <div className="text-[11px] text-[#142A43]">{formatIST(t.created_at)}</div>
+                        <div className="text-[10px] text-[#5C7089]">Upd {formatIST(t.updated_at)}</div>
                       </td>
                       {hasPerm('ticket:resolve') && (
-                        <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <td className="px-3 py-2 whitespace-nowrap text-right">
                           {t.status === 'RESOLVED' || t.status === 'CLOSED' ? (
                             <Button
                               type="button"
                               size="sm"
                               variant="danger"
-                              className="rounded-xl"
+                              className="rounded-lg px-2"
                               title="Delete resolved ticket"
                               onClick={() => setConfirmTarget(t)}
                             >

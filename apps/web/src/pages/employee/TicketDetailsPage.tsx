@@ -427,7 +427,7 @@ export function TicketDetailsPage() {
 
   return (
     <StaffLayout compactSidebar hideTopBar>
-      <div className="space-y-5">
+      <div className="space-y-4 min-w-0">
         {/* Breadcrumb (Page 8) */}
         <nav className="flex items-center gap-2 text-xs text-[#5C7089]" aria-label="Breadcrumb">
           <Link to="/staff" className="hover:text-[#0B4A99]">
@@ -442,21 +442,21 @@ export function TicketDetailsPage() {
         </nav>
 
         {/* Top Ticket Header Card (Page 8) */}
-        <Card className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-mono text-xl font-extrabold text-[#0B4A99] tabular-nums">
+        <Card className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-lg font-extrabold text-[#0B4A99] tabular-nums">
                 {ticket.ticket_number}
               </span>
               <PriorityBadge priority={ticket.priority} />
               <StatusBadge status={ticket.status} />
               {ticket.sla_breached && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[#F4C4B2] bg-[#D83A12] px-2 py-0.5 text-[11px] font-semibold text-white">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[#F4C4B2] bg-[#D83A12] px-2 py-0.5 text-[10.5px] font-semibold text-white">
                   <AlertTriangle className="w-3 h-3" /> SLA breached
                 </span>
               )}
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-[#0B4A99] font-display tracking-tight">
+            <h1 className="text-base sm:text-lg font-bold text-[#0B4A99] font-display tracking-tight break-words">
               {ticket.subject}
             </h1>
           </div>
@@ -596,7 +596,7 @@ export function TicketDetailsPage() {
         )}
 
         {/* Underline Tab Navigation (Page 8) */}
-        <div className="border-b border-[#D6E3F2] flex items-center gap-6 overflow-x-auto">
+        <div className="border-b border-[#D6E3F2] flex items-center gap-5 overflow-x-auto">
           {[
             { id: 'comm', label: 'Conversation' },
             { id: 'inv', label: 'Investigation' },
@@ -611,7 +611,7 @@ export function TicketDetailsPage() {
                 type="button"
                 onClick={() => setTab(t.id as typeof tab)}
                 className={cn(
-                  'relative pb-3 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
+                  'relative pb-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
                   active ? 'text-[#0B4A99]' : 'text-[#5C7089] hover:text-[#0B4A99]'
                 )}
               >
@@ -623,18 +623,18 @@ export function TicketDetailsPage() {
         </div>
 
         {/* Main 8/4 Split Workspace */}
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
+        <div className="grid lg:grid-cols-12 gap-4 items-start">
           {/* Left 8 Columns */}
-          <div className="lg:col-span-8 space-y-5">
+          <div className="lg:col-span-8 space-y-4 min-w-0">
             {tab === 'comm' && (
-              <div className="space-y-4">
-                <div className="space-y-3">
+              <div className="space-y-3.5">
+                <div className="space-y-2.5">
                   {unifiedThread.map((item) => {
                     if (item.kind === 'internal') {
                       return (
                         <div
                           key={item.id}
-                          className="sm:ml-8 rounded-2xl border border-dashed border-[#D83A12]/60 gcs-internal-hatch p-4 sm:p-5 text-sm space-y-2"
+                          className="sm:ml-6 rounded-xl border border-dashed border-[#D83A12]/60 gcs-internal-hatch p-3.5 sm:p-4 text-[13px] space-y-1.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
@@ -654,7 +654,7 @@ export function TicketDetailsPage() {
                       return (
                         <div
                           key={item.id}
-                          className="sm:ml-8 rounded-2xl border border-[#BCE6D3] bg-white p-4 sm:p-5 text-sm space-y-2"
+                          className="sm:ml-6 rounded-xl border border-[#BCE6D3] bg-white p-3.5 sm:p-4 text-[13px] space-y-1.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div className="flex flex-wrap items-center gap-2">
@@ -673,7 +673,7 @@ export function TicketDetailsPage() {
                     return (
                       <div
                         key={item.id}
-                        className="rounded-2xl border border-[#C8DAEE] bg-white p-4 sm:p-5 text-sm space-y-2"
+                        className="rounded-xl border border-[#C8DAEE] bg-white p-3.5 sm:p-4 text-[13px] space-y-1.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex flex-wrap items-center gap-2">
@@ -691,7 +691,7 @@ export function TicketDetailsPage() {
                 </div>
 
                 {/* Unified Reply / Internal Note Composer Card (Page 8) */}
-                <Card className="p-5 space-y-4">
+                <Card className="p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="inline-flex rounded-full border border-[#C8DAEE] bg-[#F4F8FD] p-0.5 text-xs">
                       {!isClosed && (
@@ -1263,13 +1263,13 @@ export function TicketDetailsPage() {
           </div>
 
           {/* Right 4 Columns: Royal Blue SLA Card + Handling Card + Customer Card (Page 8) */}
-          <aside className="lg:col-span-4 space-y-4">
+          <aside className="lg:col-span-4 space-y-3.5 min-w-0">
             {/* 1. Solid Royal Blue SLA Card */}
-            <div className="rounded-2xl bg-[#0B4A99] text-white p-5 space-y-3 shadow-[0_10px_24px_rgba(11,74,153,0.18)]">
-              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-200">
+            <div className="rounded-xl bg-[#0B4A99] text-white p-4 space-y-2 shadow-[0_8px_20px_rgba(11,74,153,0.16)]">
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-sky-200">
                 SLA &middot; FIRST RESPONSE
               </div>
-              <div className="font-display font-extrabold text-3xl leading-none">
+              <div className="font-display font-extrabold text-2xl leading-none">
                 {ticket.sla_breached ? 'Breached' : ticket.first_response_at ? 'Met' : 'Pending'}
               </div>
               <p className="text-xs text-sky-100 leading-relaxed tabular-nums">
@@ -1277,7 +1277,7 @@ export function TicketDetailsPage() {
                   ? `First response logged ${formatIST(ticket.first_response_at)}.`
                   : `Due by ${formatIST(ticket.due_at)}.`}
               </p>
-              <div className="border-t border-white/20 pt-3 space-y-1 text-xs">
+              <div className="border-t border-white/20 pt-2.5 space-y-0.5 text-xs">
                 <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200">
                   INVESTIGATION REVIEW
                 </div>
@@ -1290,8 +1290,8 @@ export function TicketDetailsPage() {
             </div>
 
             {/* 2. Handling Card */}
-            <Card className="p-5 space-y-4">
-              <h2 className="font-display font-bold text-base text-[#0B4A99]">Handling</h2>
+            <Card className="p-4 space-y-3">
+              <h2 className="font-display font-bold text-sm text-[#0B4A99]">Handling</h2>
 
               {hasPerm('ticket:assign') && !isClosed && (
                 <div className="space-y-2.5">
@@ -1419,8 +1419,8 @@ export function TicketDetailsPage() {
             </Card>
 
             {/* 3. Customer Card */}
-            <Card className="p-5 space-y-3">
-              <h2 className="font-display font-bold text-base text-[#0B4A99]">Customer</h2>
+            <Card className="p-4 space-y-2.5">
+              <h2 className="font-display font-bold text-sm text-[#0B4A99]">Customer</h2>
               <dl className="space-y-2 text-xs">
                 <div className="flex justify-between gap-3">
                   <dt className="text-[#5C7089]">Name</dt>

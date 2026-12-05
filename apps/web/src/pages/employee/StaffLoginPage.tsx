@@ -38,7 +38,7 @@ export function StaffLoginPage() {
   return (
     <div className="min-h-screen grid lg:grid-cols-2 bg-[#ECF3FA] text-[#142A43]">
       {/* Left Brand Panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-[#072E66] text-white p-12 relative overflow-hidden">
+      <div className="hidden lg:flex flex-col justify-between bg-[#072E66] text-white p-9 relative overflow-hidden">
         <img
           src={supportCoastlineImg}
           alt=""
@@ -57,24 +57,24 @@ export function StaffLoginPage() {
           </Link>
         </div>
 
-        <div className="relative space-y-6 max-w-md">
-          <div className="text-xs font-bold uppercase tracking-[0.16em] text-sky-200">
+        <div className="relative space-y-4 max-w-md">
+          <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-200">
             Internal Helpdesk Workspace
           </div>
-          <h2 className="text-3xl font-extrabold leading-tight font-display text-balance">
+          <h2 className="text-2xl font-extrabold leading-tight font-display text-balance">
             Centralized Complaint Operations &amp; SLA Governance
           </h2>
-          <p className="text-sky-100/90 text-sm leading-relaxed">
+          <p className="text-sky-100/90 text-[13px] leading-relaxed">
             Every ticket is tracked from submission to closure across Goa, Mumbai, and Aurangabad branches with
             accountable follow-ups and complete audit trails.
           </p>
-          <ul className="space-y-3 text-sm text-white/95">
+          <ul className="space-y-2 text-[13px] text-white/95">
             {[
               'Role-scoped queues for Executives, Branch Managers & Support Managers',
               'Private internal notes & courier partner investigation logs',
               'Business-hours SLA monitoring & management exports',
             ].map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
+              <li key={item} className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0 mt-0.5" />
                 <span>{item}</span>
               </li>
@@ -88,32 +88,32 @@ export function StaffLoginPage() {
       </div>
 
       {/* Right Sign-in Form */}
-      <div className="flex flex-col justify-center items-center px-4 sm:px-6 py-12">
-        <div className="w-full max-w-md space-y-6 animate-gcs-enter">
-          <div className="lg:hidden flex flex-col items-center text-center space-y-3">
+      <div className="flex flex-col justify-center items-center px-4 sm:px-6 py-8">
+        <div className="w-full max-w-sm space-y-4 animate-gcs-enter">
+          <div className="lg:hidden flex flex-col items-center text-center space-y-2.5">
             <Link to="/">
               <GcsBrandLogo variant="compact" />
             </Link>
-            <h1 className="text-xl font-bold text-[#0B4A99] font-display">Staff portal sign in</h1>
+            <h1 className="text-lg font-bold text-[#0B4A99] font-display">Staff portal sign in</h1>
           </div>
 
           <div className="hidden lg:block">
-            <h1 className="text-2xl font-extrabold text-[#0B4A99] font-display tracking-tight">Staff sign in</h1>
-            <p className="text-sm text-[#5C7089] mt-1">
+            <h1 className="text-xl font-extrabold text-[#0B4A99] font-display tracking-tight">Staff sign in</h1>
+            <p className="text-xs text-[#5C7089] mt-0.5">
               Authorized Goa Courier Services&trade; employees only. Public registration is disabled.
             </p>
           </div>
 
-          <Card className="p-6 md:p-7 space-y-5 shadow-[0_12px_30px_rgba(11,46,102,0.08)]">
+          <Card className="p-5 space-y-4 shadow-[0_10px_24px_rgba(11,46,102,0.08)]">
             {error && (
-              <div className="rounded-xl bg-[#FEF1EC] border border-[#F4C4B2] p-3 text-sm text-[#9E1724]">
+              <div className="rounded-lg bg-[#FEF1EC] border border-[#F4C4B2] p-2.5 text-xs sm:text-[13px] text-[#9E1724]">
                 {error}
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label htmlFor="staff-email" className="block text-xs font-bold text-[#0B4A99] mb-1.5">
+                <label htmlFor="staff-email" className="block text-xs font-bold text-[#0B4A99] mb-1">
                   Employee email
                 </label>
                 <Input
@@ -126,7 +126,7 @@ export function StaffLoginPage() {
                 />
               </div>
               <div>
-                <label htmlFor="staff-password" className="block text-xs font-bold text-[#0B4A99] mb-1.5">
+                <label htmlFor="staff-password" className="block text-xs font-bold text-[#0B4A99] mb-1">
                   Password
                 </label>
                 <Input
@@ -138,19 +138,19 @@ export function StaffLoginPage() {
                   placeholder="Enter your password"
                 />
               </div>
-              <Button type="submit" variant="secondary" size="lg" className="w-full rounded-full" disabled={loading}>
-                <Lock className="w-4 h-4" />
+              <Button type="submit" variant="secondary" size="md" className="w-full rounded-full" disabled={loading}>
+                <Lock className="w-3.5 h-3.5" />
                 {loading ? 'Signing in...' : 'Sign in'}
               </Button>
             </form>
 
             {import.meta.env.DEV && (
-              <div className="pt-4 border-t border-[#E3EAF2] space-y-2.5">
-                <div className="text-xs font-semibold text-[#5C7089] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#159B69]" />
+              <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
+                <div className="text-[11px] font-semibold text-[#5C7089] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#159B69]" />
                   Quick-fill dev accounts (Password: GcsHelpdesk@2026)
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   {DEMO_ACCOUNTS.map((acc) => (
                     <button
                       key={acc.email}
@@ -159,7 +159,7 @@ export function StaffLoginPage() {
                         setEmail(acc.email);
                         setPassword('GcsHelpdesk@2026');
                       }}
-                      className="text-left rounded-xl border border-[#C8DAEE] bg-[#F4F8FD] px-2.5 py-2 text-[11px] hover:border-[#0B5ED7] hover:bg-white transition cursor-pointer"
+                      className="text-left rounded-lg border border-[#C8DAEE] bg-[#F4F8FD] px-2 py-1.5 text-[10.5px] hover:border-[#0B5ED7] hover:bg-white transition cursor-pointer"
                     >
                       <div className="font-bold text-[#0B4A99]">{acc.label}</div>
                       <div className="text-[#5C7089] truncate">{acc.email}</div>

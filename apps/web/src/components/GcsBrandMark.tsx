@@ -48,14 +48,14 @@ export function GcsBrandLogo({
     return (
       <div
         className={cn(
-          'inline-flex items-center justify-center rounded-xl bg-white p-1.5 shadow-sm border border-white/30 shrink-0',
+          'inline-flex items-center justify-center rounded-lg bg-white p-1 shadow-sm border border-white/30 shrink-0',
           className
         )}
       >
         <img
           src={GCS_LOGO_SRC}
           alt="Goa Courier Services™ Official Logo"
-          className="h-7 w-auto object-contain select-none"
+          className="h-6 w-auto object-contain select-none"
         />
       </div>
     );
@@ -65,14 +65,14 @@ export function GcsBrandLogo({
     return (
       <div
         className={cn(
-          'inline-flex items-center justify-center rounded-xl bg-white px-3.5 py-2 shadow-sm border border-white/25 shrink-0',
+          'inline-flex items-center justify-center rounded-lg bg-white px-3 py-1.5 shadow-sm border border-white/25 shrink-0',
           className
         )}
       >
         <img
           src={GCS_LOGO_SRC}
           alt="Goa Courier Services™ Official Logo"
-          className="h-9 w-auto object-contain select-none"
+          className="h-8 w-auto object-contain select-none"
         />
       </div>
     );
@@ -80,14 +80,14 @@ export function GcsBrandLogo({
 
   if (variant === 'helpdesk') {
     return (
-      <div className={cn('inline-flex items-center gap-3 shrink-0', className)}>
+      <div className={cn('inline-flex items-center gap-2.5 shrink-0', className)}>
         <img
           src={GCS_LOGO_SRC}
           alt="Goa Courier Services™ Official Logo"
-          className="h-9 sm:h-10 w-auto object-contain select-none"
+          className="h-8 sm:h-9 w-auto object-contain select-none"
         />
-        <span className="h-5 w-px bg-[#D6E3F2] hidden sm:inline-block" aria-hidden="true" />
-        <span className="hidden sm:inline-block text-[11px] font-bold tracking-[0.16em] text-[#5C7089] uppercase">
+        <span className="h-4 w-px bg-[#D6E3F2] hidden sm:inline-block" aria-hidden="true" />
+        <span className="hidden sm:inline-block text-[10.5px] font-bold tracking-[0.15em] text-[#5C7089] uppercase">
           HELPDESK
         </span>
       </div>
@@ -96,13 +96,13 @@ export function GcsBrandLogo({
 
   if (variant === 'compact') {
     return (
-      <div className={cn('inline-flex items-center gap-2.5 shrink-0', className)}>
+      <div className={cn('inline-flex items-center gap-2 shrink-0', className)}>
         <img
           src={GCS_LOGO_SRC}
           alt="Goa Courier Services™ Official Logo"
-          className="h-8 sm:h-9 w-auto object-contain select-none"
+          className="h-7 sm:h-8 w-auto object-contain select-none"
         />
-        <span className="font-display font-bold text-sm text-[#0B4A99] tracking-tight whitespace-nowrap">
+        <span className="font-display font-bold text-[13px] text-[#0B4A99] tracking-tight whitespace-nowrap">
           GCS Helpdesk
         </span>
       </div>
@@ -111,15 +111,15 @@ export function GcsBrandLogo({
 
   if (variant === 'sidebar') {
     return (
-      <div className={cn('inline-flex items-center gap-2.5 shrink-0', className)}>
-        <div className="flex items-center justify-center rounded-xl bg-white px-2 py-1 shadow-xs border border-white/20 shrink-0">
+      <div className={cn('inline-flex items-center gap-2 shrink-0', className)}>
+        <div className="flex items-center justify-center rounded-lg bg-white px-1.5 py-1 shadow-xs border border-white/20 shrink-0">
           <img
             src={GCS_LOGO_SRC}
             alt="Goa Courier Services™ Official Logo"
-            className="h-7 w-auto object-contain select-none"
+            className="h-6 w-auto object-contain select-none"
           />
         </div>
-        <span className="font-display font-bold text-[15px] text-white tracking-tight whitespace-nowrap">
+        <span className="font-display font-bold text-sm text-white tracking-tight whitespace-nowrap">
           Helpdesk
         </span>
       </div>

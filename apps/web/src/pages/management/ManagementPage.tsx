@@ -141,9 +141,9 @@ export function ManagementPage() {
 
   return (
     <StaffLayout compactSidebar hideTopBar>
-      <div className="space-y-6">
+      <div className="space-y-4 min-w-0">
         {/* Coastal Reports Hero Banner (Page 9) */}
-        <section className="relative overflow-hidden rounded-2xl bg-[#072E66] text-white p-6 sm:p-7 shadow-[0_12px_30px_rgba(7,46,102,0.16)]">
+        <section className="relative overflow-hidden rounded-xl bg-[#072E66] text-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(7,46,102,0.14)]">
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
               src="/assets/aistudio/image_c71ff842.png"
@@ -158,13 +158,13 @@ export function ManagementPage() {
             />
           </div>
 
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-semibold text-sky-200">Management</div>
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight mt-0.5">Reports</h1>
+              <div className="text-[11px] font-semibold text-sky-200">Management</div>
+              <h1 className="font-display font-extrabold text-xl sm:text-2xl tracking-tight mt-0.5">Reports</h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               {hasPerm('report:export') && (
                 <Button
                   size="sm"
@@ -185,13 +185,13 @@ export function ManagementPage() {
         </section>
 
         {sweepMsg && (
-          <div className="rounded-xl bg-[#EAF3FC] border border-[#C5DCF5] p-3.5 text-sm text-[#0B4A99] tabular-nums">
+          <div className="rounded-lg bg-[#EAF3FC] border border-[#C5DCF5] p-3 text-xs sm:text-[13px] text-[#0B4A99] tabular-nums">
             {sweepMsg}
           </div>
         )}
 
         {/* Underline Tabs (Page 9) */}
-        <div className="border-b border-[#D6E3F2] flex items-center gap-6 overflow-x-auto">
+        <div className="border-b border-[#D6E3F2] flex items-center gap-5 overflow-x-auto">
           {[
             { id: 'overview', label: 'Overview and KPIs' },
             { id: 'branches', label: 'Branches' },
@@ -206,7 +206,7 @@ export function ManagementPage() {
                 type="button"
                 onClick={() => setTab(t.id as typeof tab)}
                 className={cn(
-                  'relative pb-3 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
+                  'relative pb-2.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
                   active ? 'text-[#0B4A99]' : 'text-[#5C7089] hover:text-[#0B4A99]'
                 )}
               >
@@ -219,34 +219,34 @@ export function ManagementPage() {
 
         {/* Shared 4-Card Hero KPI Strip on Overview & SLA tabs (Page 9) */}
         {(tab === 'overview' || tab === 'sla') && overview && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-2xl bg-[#0B4A99] text-white p-5 space-y-2 shadow-[0_10px_24px_rgba(11,74,153,0.16)]">
-              <div className="text-xs font-semibold text-sky-200">Overall SLA compliance</div>
-              <div className="text-4xl font-extrabold font-display tabular-nums leading-none">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-xl bg-[#0B4A99] text-white p-4 space-y-1.5 shadow-[0_8px_18px_rgba(11,74,153,0.14)]">
+              <div className="text-[11.5px] font-semibold text-sky-200">Overall SLA compliance</div>
+              <div className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums leading-none">
                 {slaSummaryStats.compliancePct}%
               </div>
-              <div className="text-[11px] text-sky-200/90 tabular-nums">
+              <div className="text-[10.5px] text-sky-200/90 tabular-nums">
                 {overview.kpis.totalComplaints} total complaints tracked
               </div>
             </div>
 
-            <Card className="p-5 space-y-2">
-              <div className="text-xs font-semibold text-[#5C7089]">Avg resolution time</div>
-              <div className="text-4xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
-                {overview.kpis.avgResolutionHours} <span className="text-lg font-bold text-[#5C7089]">hrs</span>
+            <Card className="p-4 space-y-1.5">
+              <div className="text-[11.5px] font-semibold text-[#5C7089]">Avg resolution time</div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
+                {overview.kpis.avgResolutionHours} <span className="text-sm font-bold text-[#5C7089]">hrs</span>
               </div>
             </Card>
 
-            <Card className="p-5 space-y-2">
-              <div className="text-xs font-semibold text-[#5C7089]">Average CSAT</div>
-              <div className="text-4xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
-                {overview.kpis.avgSatisfaction || '—'} <span className="text-lg font-bold text-[#5C7089]">/ 5</span>
+            <Card className="p-4 space-y-1.5">
+              <div className="text-[11.5px] font-semibold text-[#5C7089]">Average CSAT</div>
+              <div className="text-2xl sm:text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
+                {overview.kpis.avgSatisfaction || '—'} <span className="text-sm font-bold text-[#5C7089]">/ 5</span>
               </div>
             </Card>
 
-            <div className="rounded-2xl bg-[#D83A12] text-white p-5 space-y-2 shadow-[0_10px_24px_rgba(216,58,18,0.22)]">
-              <div className="text-xs font-semibold text-white/90">Overdue / Breached</div>
-              <div className="text-4xl font-extrabold font-display tabular-nums leading-none">
+            <div className="rounded-xl bg-[#D83A12] text-white p-4 space-y-1.5 shadow-[0_8px_18px_rgba(216,58,18,0.2)]">
+              <div className="text-[11.5px] font-semibold text-white/90">Overdue / Breached</div>
+              <div className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums leading-none">
                 {tab === 'sla' ? slaSummaryStats.totalBreached : overview.kpis.overdueComplaints}
               </div>
             </div>
@@ -254,8 +254,8 @@ export function ManagementPage() {
         )}
 
         {tab === 'overview' && overview && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[
                 { label: 'Total complaints', val: overview.kpis.totalComplaints },
                 { label: 'New', val: overview.kpis.newComplaints },
@@ -264,9 +264,9 @@ export function ManagementPage() {
                 { label: 'Resolved / closed', val: overview.kpis.resolvedClosed },
                 { label: 'Reopened', val: overview.kpis.reopenedComplaints },
               ].map((k) => (
-                <Card key={k.label} className="p-4">
-                  <div className="text-xs font-medium text-[#5C7089]">{k.label}</div>
-                  <div className="text-2xl font-extrabold text-[#0B4A99] mt-1 font-display tabular-nums">{k.val}</div>
+                <Card key={k.label} className="p-3.5">
+                  <div className="text-[11px] font-medium text-[#5C7089]">{k.label}</div>
+                  <div className="text-xl font-extrabold text-[#0B4A99] mt-1 font-display tabular-nums">{k.val}</div>
                 </Card>
               ))}
             </div>
@@ -497,18 +497,18 @@ export function ManagementPage() {
 
         {/* SLA Monitoring Tab matching Page 9 */}
         {tab === 'sla' && slaData && (
-          <div className="space-y-5">
-            <div className="grid lg:grid-cols-2 gap-5">
+          <div className="space-y-4">
+            <div className="grid lg:grid-cols-2 gap-4">
               {/* Left Chart Card: Compliance by priority */}
-              <Card className="p-5 sm:p-6 space-y-4">
+              <Card className="p-4 sm:p-5 space-y-3 min-w-0">
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#0B4A99]">Compliance by priority</h2>
+                  <h2 className="font-display font-bold text-sm text-[#0B4A99]">Compliance by priority</h2>
                   <p className="text-xs text-[#5C7089] mt-0.5">Tickets answered within target across active records.</p>
                 </div>
 
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {slaSummaryStats.byPriority.map((row) => (
-                    <div key={row.priority} className="space-y-1.5 text-xs">
+                    <div key={row.priority} className="space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[#142A43]">
                           <strong className="text-[#0B4A99] capitalize">{row.priority.toLowerCase()}</strong> &middot;{' '}
@@ -516,7 +516,7 @@ export function ManagementPage() {
                         </span>
                         <span className="font-mono font-bold text-[#0B4A99] tabular-nums">{row.pct}%</span>
                       </div>
-                      <div className="h-2.5 w-full rounded-full bg-[#E6EEF8] overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-[#E6EEF8] overflow-hidden">
                         <div
                           className={cn(
                             'h-full rounded-full transition-all',
@@ -531,22 +531,22 @@ export function ManagementPage() {
               </Card>
 
               {/* Right Vertical Bar Chart Card: Breaches by priority */}
-              <Card className="p-5 sm:p-6 space-y-4">
+              <Card className="p-4 sm:p-5 space-y-3 min-w-0">
                 <div>
-                  <h2 className="font-display font-bold text-base text-[#0B4A99]">Breaches by priority</h2>
+                  <h2 className="font-display font-bold text-sm text-[#0B4A99]">Breaches by priority</h2>
                   <p className="text-xs text-[#5C7089] mt-0.5">Fewer is better. Breached tickets counted once per tier.</p>
                 </div>
 
-                <div className="h-44 flex items-end justify-around gap-4 pt-6 border-b border-[#C8DAEE] px-4">
+                <div className="h-36 flex items-end justify-around gap-4 pt-4 border-b border-[#C8DAEE] px-4">
                   {slaSummaryStats.byPriority.map((row) => {
                     const maxBreach = Math.max(1, ...slaSummaryStats.byPriority.map((r) => r.breached));
                     const heightPct = row.breached > 0 ? Math.max(16, Math.round((row.breached / maxBreach) * 100)) : 6;
                     return (
-                      <div key={row.priority} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                      <div key={row.priority} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
                         <span className="font-mono text-xs font-bold text-[#0B4A99] tabular-nums">{row.breached}</span>
                         <div
                           className={cn(
-                            'w-full max-w-[54px] rounded-t-xl transition-all',
+                            'w-full max-w-[46px] rounded-t-lg transition-all',
                             row.breached > 0
                               ? row.priority === 'URGENT'
                                 ? 'bg-[#D83A12]'
@@ -571,53 +571,53 @@ export function ManagementPage() {
 
             {/* Breached / Overdue Open Tickets Table */}
             <Card className="overflow-hidden">
-              <div className="px-5 py-4 border-b border-[#E3EAF2] flex items-center justify-between gap-2">
-                <h2 className="font-display font-bold text-base text-[#0B4A99]">Overdue &amp; breached open tickets</h2>
+              <div className="px-4 py-3 border-b border-[#E3EAF2] flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-sm text-[#0B4A99]">Overdue &amp; breached open tickets</h2>
                 <span className="text-xs font-mono text-[#5C7089] tabular-nums">
                   {slaData.overdueTickets.length} open
                 </span>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left">
-                  <thead className="bg-[#F4F8FD] border-b border-[#D6E3F2] text-[11px] uppercase tracking-wider text-[#5C7089]">
+                <table className="w-full text-[11.5px] text-left">
+                  <thead className="bg-[#F4F8FD] border-b border-[#D6E3F2] text-[10.5px] uppercase tracking-wider text-[#5C7089]">
                     <tr>
-                      <th className="px-5 py-3 font-semibold">Ticket</th>
-                      <th className="px-4 py-3 font-semibold">Branch</th>
-                      <th className="px-4 py-3 font-semibold">Owner</th>
-                      <th className="px-4 py-3 font-semibold">Priority</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Target</th>
-                      <th className="px-5 py-3 font-semibold text-right">Over by</th>
+                      <th className="px-4 py-2.5 font-semibold">Ticket</th>
+                      <th className="px-3 py-2.5 font-semibold">Branch</th>
+                      <th className="px-3 py-2.5 font-semibold">Owner</th>
+                      <th className="px-3 py-2.5 font-semibold">Priority</th>
+                      <th className="px-3 py-2.5 font-semibold">Status</th>
+                      <th className="px-3 py-2.5 font-semibold">Target</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">Over by</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                     {slaData.overdueTickets.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-5 py-8 text-center text-[#5C7089]">
+                        <td colSpan={7} className="px-4 py-6 text-center text-[#5C7089]">
                           All open tickets are currently within SLA.
                         </td>
                       </tr>
                     ) : (
                       slaData.overdueTickets.map((t) => (
                         <tr key={t.id} className="hover:bg-[#F7FAFE]">
-                          <td className="px-5 py-3 font-mono font-bold whitespace-nowrap">
+                          <td className="px-4 py-2.5 font-mono font-bold whitespace-nowrap">
                             <Link to={`/staff/tickets/${t.id}`} className="text-[#0B4A99] hover:text-[#0B5ED7] hover:underline">
                               {t.ticket_number}
                             </Link>
                           </td>
-                          <td className="px-4 py-3 text-[#142A43]">{t.branch_name || '\u2014'}</td>
-                          <td className="px-4 py-3 text-[#142A43]">{t.assigned_employee || 'Unassigned'}</td>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5 text-[#142A43]">{t.branch_name || '\u2014'}</td>
+                          <td className="px-3 py-2.5 text-[#142A43]">{t.assigned_employee || 'Unassigned'}</td>
+                          <td className="px-3 py-2.5">
                             <PriorityBadge priority={t.priority} />
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-3 py-2.5">
                             <StatusBadge status={t.status} />
                           </td>
-                          <td className="px-4 py-3 text-[#5C7089]">
+                          <td className="px-3 py-2.5 text-[#5C7089]">
                             {PRIORITY_TARGET_SHORT[t.priority] || formatIST(t.due_at)}
                           </td>
-                          <td className="px-5 py-3 text-right font-mono font-bold text-[#D83A12] whitespace-nowrap">
+                          <td className="px-4 py-2.5 text-right font-mono font-bold text-[#D83A12] whitespace-nowrap">
                             {formatOverBy(t.due_at)}
                           </td>
                         </tr>

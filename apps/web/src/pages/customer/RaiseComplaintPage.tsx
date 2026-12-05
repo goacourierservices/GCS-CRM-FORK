@@ -243,7 +243,7 @@ export function RaiseComplaintPage() {
     <CustomerLayout hideChrome>
       <div className="min-h-screen flex flex-col lg:flex-row bg-white">
         {/* Left Deep Navy Coastal Sidebar (Pages 4-6) */}
-        <aside className="relative lg:w-[340px] xl:w-[380px] shrink-0 bg-[#072E66] text-white flex flex-col justify-between p-6 sm:p-8 lg:p-10 overflow-hidden">
+        <aside className="relative lg:w-[290px] xl:w-[310px] shrink-0 bg-[#072E66] text-white flex flex-col justify-between p-5 sm:p-6 lg:p-7 overflow-hidden">
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
               src={supportCoastlineImg}
@@ -258,51 +258,51 @@ export function RaiseComplaintPage() {
             />
           </div>
 
-          <div className="relative z-10 space-y-8">
+          <div className="relative z-10 space-y-6">
             <Link to="/" className="inline-block">
               <GcsBrandLogo variant="pill" />
             </Link>
 
-            <div className="space-y-2.5">
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight leading-tight">
+            <div className="space-y-2">
+              <h1 className="font-display font-extrabold text-xl sm:text-2xl tracking-tight leading-tight">
                 Let&apos;s sort this out.
               </h1>
-              <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed max-w-xs">
+              <p className="text-xs text-sky-100/90 leading-relaxed max-w-xs">
                 Four quick steps. You can go back at any time and nothing is sent until the last one.
               </p>
             </div>
 
             {/* 4-Step Vertical Progress Rail */}
-            <ol className="hidden lg:block space-y-6 relative before:absolute before:left-[15px] before:top-4 before:bottom-4 before:w-px before:bg-white/25">
+            <ol className="hidden lg:block space-y-4 relative before:absolute before:left-[13px] before:top-4 before:bottom-4 before:w-px before:bg-white/25">
               {WIZARD_STEPS.map((s) => {
                 const isDone = s.num < stepNum;
                 const isCurrent = s.num === stepNum;
                 return (
-                  <li key={s.num} className="relative flex items-center gap-3.5">
+                  <li key={s.num} className="relative flex items-center gap-3">
                     <button
                       type="button"
                       disabled={s.num > stepNum}
                       onClick={() => goToStep(s.num)}
                       className={cn(
-                        'flex items-center gap-3.5 text-left transition-opacity',
+                        'flex items-center gap-3 text-left transition-opacity',
                         s.num <= stepNum ? 'cursor-pointer' : 'cursor-default opacity-60'
                       )}
                     >
                       <span
                         className={cn(
-                          'w-8 h-8 rounded-full text-xs font-bold font-mono tabular-nums flex items-center justify-center shrink-0 transition-colors',
+                          'w-7 h-7 rounded-full text-[11px] font-bold font-mono tabular-nums flex items-center justify-center shrink-0 transition-colors',
                           isDone
                             ? 'bg-white text-[#072E66]'
                             : isCurrent
-                              ? 'bg-[#D83A12] text-white ring-4 ring-[#D83A12]/25'
+                              ? 'bg-[#D83A12] text-white ring-3 ring-[#D83A12]/25'
                               : 'border border-white/40 bg-[#072E66] text-white/80'
                         )}
                       >
-                        {isDone ? <Check className="w-4 h-4 stroke-[2.5]" /> : s.num}
+                        {isDone ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : s.num}
                       </span>
                       <span
                         className={cn(
-                          'text-sm',
+                          'text-[13px]',
                           isCurrent ? 'font-bold text-white' : isDone ? 'font-semibold text-sky-100' : 'text-sky-200/80'
                         )}
                       >
@@ -315,7 +315,7 @@ export function RaiseComplaintPage() {
             </ol>
           </div>
 
-          <div className="relative z-10 hidden lg:block pt-8 text-xs text-sky-200/90 space-y-1">
+          <div className="relative z-10 hidden lg:block pt-6 text-xs text-sky-200/90 space-y-0.5">
             <div>
               Prefer to talk? Call{' '}
               <a
@@ -325,14 +325,14 @@ export function RaiseComplaintPage() {
                 {supportPhone}
               </a>
             </div>
-            <div className="text-sky-200/75">Mon to Sat, 9:30 AM to 6:30 PM IST</div>
+            <div className="text-sky-200/75 text-[11px]">Mon to Sat, 9:30 AM to 6:30 PM IST</div>
           </div>
         </aside>
 
         {/* Right Wizard Workspace */}
         <main className="flex-1 flex flex-col min-w-0 bg-white">
           {/* Top Progress Bar Header */}
-          <div className="max-w-3xl w-full mx-auto px-5 sm:px-10 pt-6 sm:pt-8 space-y-3">
+          <div className="max-w-3xl w-full mx-auto px-5 sm:px-8 pt-5 space-y-2.5">
             <div className="flex items-center justify-between text-xs font-semibold text-[#5C7089]">
               <span className="tabular-nums">Step {stepNum} of 4</span>
               <Link to="/" className="hover:text-[#0B4A99] transition-colors">
@@ -348,8 +348,8 @@ export function RaiseComplaintPage() {
           </div>
 
           {/* Step Body */}
-          <div className="flex-1 max-w-3xl w-full mx-auto px-5 sm:px-10 py-8 sm:py-10 flex flex-col justify-between">
-            <div className="space-y-6 animate-gcs-enter">
+          <div className="flex-1 max-w-3xl w-full mx-auto px-5 sm:px-8 py-5 sm:py-6 flex flex-col justify-between">
+            <div className="space-y-5 animate-gcs-enter">
               {/* Honeypot */}
               <input
                 type="text"
@@ -386,17 +386,17 @@ export function RaiseComplaintPage() {
 
               {/* STEP 1: Your details */}
               {stepNum === 1 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
-                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0B4A99] tracking-tight">
+                    <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0B4A99] tracking-tight">
                       Who are we helping?
                     </h2>
-                    <p className="text-sm text-[#5C7089] mt-1.5">
+                    <p className="text-xs sm:text-sm text-[#5C7089] mt-1">
                       We will send your ticket number and every update here.
                     </p>
                   </div>
 
-                  <div className="space-y-5 max-w-lg">
+                  <div className="space-y-4 max-w-lg">
                     <div>
                       <label htmlFor="customerName" className="block text-xs font-bold text-[#0B4A99] mb-1.5">
                         Full name
@@ -468,17 +468,17 @@ export function RaiseComplaintPage() {
 
               {/* STEP 2: Type of issue */}
               {stepNum === 2 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
-                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0B4A99] tracking-tight">
+                    <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0B4A99] tracking-tight">
                       What kind of issue is it?
                     </h2>
-                    <p className="text-sm text-[#5C7089] mt-1.5">
+                    <p className="text-xs sm:text-sm text-[#5C7089] mt-1">
                       Pick the closest match. This sends it to the right team first time.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {(config?.categories || []).map((cat) => {
                       const Icon = getCategoryIcon(cat.name);
                       const active = cat.id === categoryId;
@@ -491,7 +491,7 @@ export function RaiseComplaintPage() {
                             setSubcategoryId('');
                           }}
                           className={cn(
-                            'relative rounded-2xl border p-4 text-left transition-all cursor-pointer space-y-3',
+                            'relative rounded-xl border p-3.5 text-left transition-all cursor-pointer space-y-2.5',
                             active
                               ? 'border-[#D83A12] bg-[#EAF3FC]/75 ring-1 ring-[#D83A12]'
                               : 'border-[#C8DAEE] bg-white hover:border-[#0B5ED7] hover:bg-[#F7FAFE]'
@@ -500,21 +500,21 @@ export function RaiseComplaintPage() {
                           <div className="flex items-start justify-between">
                             <span
                               className={cn(
-                                'w-8 h-8 rounded-full border flex items-center justify-center',
+                                'w-7 h-7 rounded-full border flex items-center justify-center',
                                 active
                                   ? 'border-[#0B4A99] text-[#0B4A99] bg-white'
                                   : 'border-[#0B4A99]/40 text-[#0B4A99] bg-white'
                               )}
                             >
-                              <Icon className="w-4 h-4" />
+                              <Icon className="w-3.5 h-3.5" />
                             </span>
                             {active && (
-                              <span className="w-5 h-5 rounded-full bg-[#0B4A99] text-white flex items-center justify-center">
-                                <Check className="w-3 h-3 stroke-[3]" />
+                              <span className="w-4 h-4 rounded-full bg-[#0B4A99] text-white flex items-center justify-center">
+                                <Check className="w-2.5 h-2.5 stroke-[3]" />
                               </span>
                             )}
                           </div>
-                          <div className="font-display font-bold text-sm text-[#0B4A99] leading-snug">{cat.name}</div>
+                          <div className="font-display font-bold text-[13px] text-[#0B4A99] leading-snug">{cat.name}</div>
                         </button>
                       );
                     })}
@@ -550,12 +550,12 @@ export function RaiseComplaintPage() {
 
               {/* STEP 3: What happened */}
               {stepNum === 3 && (
-                <div className="space-y-5">
+                <div className="space-y-4">
                   <div>
-                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0B4A99] tracking-tight">
+                    <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0B4A99] tracking-tight">
                       Tell us what happened
                     </h2>
-                    <p className="text-sm text-[#5C7089] mt-1.5">
+                    <p className="text-xs sm:text-sm text-[#5C7089] mt-1">
                       Short and specific is best. You can add photos if they help.
                     </p>
                   </div>
@@ -673,20 +673,20 @@ export function RaiseComplaintPage() {
 
               {/* STEP 4: Review and send */}
               {stepNum === 4 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
-                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#0B4A99] tracking-tight">
+                    <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#0B4A99] tracking-tight">
                       Review and send
                     </h2>
-                    <p className="text-sm text-[#5C7089] mt-1.5">
+                    <p className="text-xs sm:text-sm text-[#5C7089] mt-1">
                       Check everything looks right. Nothing is submitted until you click Submit ticket.
                     </p>
                   </div>
 
-                  <div className="space-y-4">
-                    <div className="rounded-2xl border border-[#C8DAEE] bg-[#F7FAFE] p-5 space-y-3 text-sm">
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-[#C8DAEE] bg-[#F7FAFE] p-4 space-y-2.5 text-[13px]">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#5C7089]">Your details</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C7089]">Your details</span>
                         <button
                           type="button"
                           onClick={() => goToStep(1)}
@@ -695,7 +695,7 @@ export function RaiseComplaintPage() {
                           Edit
                         </button>
                       </div>
-                      <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                      <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
                         <div>
                           <span className="text-[#5C7089] block">Name</span>
                           <strong className="text-[#072E66]">{customerName}</strong>
@@ -713,9 +713,9 @@ export function RaiseComplaintPage() {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-[#C8DAEE] bg-[#F7FAFE] p-5 space-y-3 text-sm">
+                    <div className="rounded-xl border border-[#C8DAEE] bg-[#F7FAFE] p-4 space-y-2.5 text-[13px]">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#5C7089]">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#5C7089]">
                           Issue &amp; details
                         </span>
                         <button
@@ -726,7 +726,7 @@ export function RaiseComplaintPage() {
                           Edit
                         </button>
                       </div>
-                      <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                      <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
                         <div>
                           <span className="text-[#5C7089] block">Category</span>
                           <strong className="text-[#072E66]">
@@ -741,11 +741,11 @@ export function RaiseComplaintPage() {
                           </strong>
                         </div>
                       </div>
-                      <div className="pt-2 border-t border-[#E3EAF2] space-y-1.5">
+                      <div className="pt-2 border-t border-[#E3EAF2] space-y-1">
                         <div className="text-xs font-semibold text-[#5C7089]">Headline</div>
                         <div className="font-bold text-[#072E66]">{subject}</div>
                         <div className="text-xs font-semibold text-[#5C7089] pt-1">Details</div>
-                        <p className="text-sm text-[#142A43] whitespace-pre-wrap leading-relaxed">{description}</p>
+                        <p className="text-[13px] text-[#142A43] whitespace-pre-wrap leading-relaxed">{description}</p>
                         {files.length > 0 && (
                           <div className="text-xs text-[#5C7089] pt-1">
                             Attachments: <strong className="text-[#072E66]">{files.map((f) => f.name).join(', ')}</strong>
@@ -759,18 +759,18 @@ export function RaiseComplaintPage() {
             </div>
 
             {/* Bottom Step Controls */}
-            <div className="pt-8 mt-8 border-t border-[#E3EAF2] flex items-center justify-between gap-4">
+            <div className="pt-5 mt-5 border-t border-[#E3EAF2] flex items-center justify-between gap-4">
               {stepNum === 1 ? (
                 <span className="text-xs text-[#5C7089]">About 30 seconds</span>
               ) : (
                 <Button
                   type="button"
                   variant="outline"
-                  size="lg"
+                  size="md"
                   className="rounded-full"
                   onClick={() => goToStep((stepNum - 1) as 1 | 2 | 3)}
                 >
-                  <ArrowLeft className="w-4 h-4" />
+                  <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
                 </Button>
               )}
@@ -779,23 +779,23 @@ export function RaiseComplaintPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  size="lg"
-                  className="rounded-full px-7"
+                  size="md"
+                  className="rounded-full px-6"
                   onClick={() => goToStep((stepNum + 1) as 2 | 3 | 4)}
                 >
                   <span>{stepNum === 3 ? 'Review' : 'Continue'}</span>
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Button>
               ) : (
                 <Button
                   type="button"
                   variant="secondary"
-                  size="lg"
+                  size="md"
                   disabled={submitting}
                   onClick={() => submitForm(false)}
-                  className="rounded-full px-7"
+                  className="rounded-full px-6"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-3.5 h-3.5" />
                   <span>{submitting ? 'Submitting...' : 'Submit ticket'}</span>
                 </Button>
               )}

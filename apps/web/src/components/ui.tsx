@@ -30,14 +30,14 @@ export function Button({
     ghost: 'text-[#5C7089] hover:bg-[#EAF3FC]/70 hover:text-[#0B4A99] border border-transparent',
   };
   const sizes = {
-    sm: 'px-3.5 py-1.5 text-xs min-h-[34px]',
-    md: 'px-4 py-2 text-sm min-h-[40px]',
-    lg: 'px-6 py-2.5 text-sm min-h-[44px]',
+    sm: 'px-2.5 py-1 text-xs min-h-[30px]',
+    md: 'px-3.5 py-1.5 text-[13px] min-h-[34px]',
+    lg: 'px-5 py-2 text-[13px] min-h-[38px]',
   };
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5ED7] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5ED7] focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
         variants[variant],
         sizes[size],
         className
@@ -51,7 +51,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#C8DAEE] bg-white shadow-[0_1px_3px_rgba(11,46,102,0.04)]',
+        'rounded-xl border border-[#C8DAEE] bg-white shadow-[0_1px_3px_rgba(11,46,102,0.04)]',
         className
       )}
       {...props}
@@ -123,7 +123,7 @@ export function StatusBadge({ status, friendly }: { status: string; friendly?: b
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0',
+        'inline-flex items-center rounded-md border px-2 py-0.5 text-[10.5px] font-semibold tracking-tight whitespace-nowrap shrink-0',
         style.badge
       )}
     >
@@ -140,7 +140,7 @@ export function PriorityBadge({ priority }: { priority: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md px-2.5 py-0.5 text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0',
+        'inline-flex items-center rounded-md px-2 py-0.5 text-[10.5px] font-semibold tracking-tight whitespace-nowrap shrink-0',
         style.badge
       )}
     >
@@ -153,7 +153,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'w-full min-h-[42px] rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2 text-sm text-[#142A43] placeholder:text-[#5C7089]/70 transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-3 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
+        'w-full min-w-0 min-h-[36px] rounded-lg border border-[#C8DAEE] bg-white px-3 py-1.5 text-[13px] text-[#142A43] placeholder:text-[#5C7089]/70 transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
         className
       )}
       {...props}
@@ -165,7 +165,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        'w-full min-h-[42px] rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2 text-sm text-[#142A43] transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-3 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
+        'w-full min-w-0 min-h-[36px] rounded-lg border border-[#C8DAEE] bg-white px-2.5 py-1.5 text-[13px] text-[#142A43] transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
         className
       )}
       {...props}
@@ -177,7 +177,7 @@ export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<H
   return (
     <textarea
       className={cn(
-        'w-full rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2.5 text-sm text-[#142A43] placeholder:text-[#5C7089]/70 transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-3 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
+        'w-full min-w-0 rounded-lg border border-[#C8DAEE] bg-white px-3 py-2 text-[13px] text-[#142A43] placeholder:text-[#5C7089]/70 transition-colors focus:border-[#0B5ED7] focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/15 disabled:bg-[#F5F8FC] disabled:text-[#5C7089]',
         className
       )}
       {...props}

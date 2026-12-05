@@ -126,21 +126,21 @@ export function HomePage() {
           />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
-          <div className="max-w-xl space-y-6 animate-gcs-enter">
-            <div className="inline-flex items-center gap-2.5 text-[11px] font-bold tracking-[0.18em] uppercase text-sky-100">
-              <span className="w-6 h-[2.5px] rounded-full bg-[#D83A12]" aria-hidden="true" />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 lg:py-14">
+          <div className="max-w-lg space-y-4 animate-gcs-enter">
+            <div className="inline-flex items-center gap-2 text-[10.5px] font-bold tracking-[0.16em] uppercase text-sky-100">
+              <span className="w-5 h-[2px] rounded-full bg-[#D83A12]" aria-hidden="true" />
               <span>CUSTOMER HELP DESK</span>
             </div>
 
             <h1
-              className="font-display font-extrabold tracking-tight leading-[1.06] text-white text-balance"
-              style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.6rem)' }}
+              className="font-display font-extrabold tracking-tight leading-[1.08] text-white text-balance"
+              style={{ fontSize: 'clamp(1.75rem, 3vw, 2.5rem)' }}
             >
               A parcel problem, solved in plain sight.
             </h1>
 
-            <p className="text-sky-100/95 text-sm sm:text-base leading-relaxed max-w-lg">
+            <p className="text-sky-100/95 text-xs sm:text-sm leading-relaxed max-w-md">
               Report a delayed, damaged or missing shipment, get a ticket number in seconds, and watch every step
               until it is resolved. No calls, no chasing.
             </p>
@@ -148,34 +148,34 @@ export function HomePage() {
             {/* Inline Track Search */}
             <form
               onSubmit={handleTrackSubmit}
-              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_14px_34px_rgba(7,46,102,0.35)] max-w-lg"
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 rounded-xl bg-white p-1.5 shadow-[0_10px_24px_rgba(7,46,102,0.3)] max-w-md"
             >
-              <div className="relative flex-1 flex items-center">
-                <Search className="w-4 h-4 text-[#5C7089] ml-3 shrink-0 pointer-events-none" />
+              <div className="relative flex-1 flex items-center min-w-0">
+                <Search className="w-3.5 h-3.5 text-[#5C7089] ml-2.5 shrink-0 pointer-events-none" />
                 <input
                   value={quickTicket}
                   onChange={(e) => setQuickTicket(e.target.value)}
                   placeholder="GCS-2026-00001"
                   aria-label="Ticket number"
-                  className="w-full h-10 bg-transparent px-3 text-sm font-mono text-[#142A43] placeholder:text-[#5C7089]/70 focus:outline-none"
+                  className="w-full h-9 bg-transparent px-2.5 text-xs sm:text-[13px] font-mono text-[#142A43] placeholder:text-[#5C7089]/70 focus:outline-none min-w-0"
                 />
               </div>
               <button
                 type="submit"
-                className="h-10 px-5 rounded-xl bg-[#0B4A99] hover:bg-[#083A7A] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                className="h-9 px-4 rounded-lg bg-[#0B4A99] hover:bg-[#083A7A] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 Track ticket
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <span className="text-xs sm:text-sm text-sky-100/90">New issue?</span>
+            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+              <span className="text-xs text-sky-100/90">New issue?</span>
               <Link
                 to="/raise-complaint"
-                className="inline-flex items-center gap-2 rounded-full bg-[#D83A12] hover:bg-[#BC300D] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-[0_6px_18px_rgba(216,58,18,0.4)] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#D83A12] hover:bg-[#BC300D] px-4 py-2 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(216,58,18,0.35)] transition-colors"
               >
                 <span>Raise a ticket</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
@@ -187,18 +187,18 @@ export function HomePage() {
 
       {/* SECTION B: 4-Column Trust Strip */}
       <section className="bg-white border-b border-[#D6E3F2]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E3EAF2]">
             {TRUST_BENEFITS.map((item) => {
               const Icon = item.icon;
               return (
-                <div key={item.title} className="py-5 sm:px-5 first:sm:pl-0 last:sm:pr-0 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#EAF3FC] text-[#0B4A99] flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon className="w-4 h-4" />
+                <div key={item.title} className="py-3.5 sm:px-4 first:sm:pl-0 last:sm:pr-0 flex items-start gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-[#EAF3FC] text-[#0B4A99] flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-[#0B4A99] font-display">{item.title}</div>
-                    <p className="text-xs text-[#5C7089] mt-0.5">{item.description}</p>
+                    <div className="text-[13px] font-bold text-[#0B4A99] font-display">{item.title}</div>
+                    <p className="text-[11.5px] text-[#5C7089] mt-0.5">{item.description}</p>
                   </div>
                 </div>
               );
@@ -207,42 +207,42 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14 sm:space-y-16">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
         {/* SECTION C: International Movers Freight Band */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0A4BA8] via-[#0C58BE] to-[#0F66D8] text-white p-7 sm:p-10 lg:p-12 shadow-[0_14px_36px_rgba(11,74,153,0.18)]">
+        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0A4BA8] via-[#0C58BE] to-[#0F66D8] text-white p-5 sm:p-7 lg:p-8 shadow-[0_10px_28px_rgba(11,74,153,0.16)]">
           {/* Bottom-left Vermilion Quarter-Circle Motif */}
           <div
             aria-hidden="true"
-            className="pointer-events-none select-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-[#D83A12]"
+            className="pointer-events-none select-none absolute -bottom-24 -left-24 w-56 h-56 rounded-full bg-[#D83A12]"
           />
 
-          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-5 space-y-3.5">
-              <div className="text-[11px] font-bold tracking-[0.18em] uppercase text-sky-200">
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5 space-y-2.5">
+              <div className="text-[10.5px] font-bold tracking-[0.16em] uppercase text-sky-200">
                 INTERNATIONAL MOVERS
               </div>
-              <h2 className="font-display font-extrabold text-2xl sm:text-3xl leading-tight tracking-tight">
+              <h2 className="font-display font-extrabold text-xl sm:text-2xl leading-tight tracking-tight">
                 By air, by sea, by road. One help desk for all of it.
               </h2>
-              <p className="text-xs sm:text-sm text-sky-100/95 leading-relaxed">
+              <p className="text-xs text-sky-100/95 leading-relaxed">
                 Whichever way your shipment travels, the ticket works the same: one number, one thread, one team
                 accountable.
               </p>
             </div>
 
-            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
               {FREIGHT_MODES.map((mode) => {
                 const Icon = mode.icon;
                 return (
                   <div
                     key={mode.title}
-                    className="rounded-2xl bg-white text-[#142A43] p-5 shadow-[4px_4px_0_#D83A12] space-y-2.5"
+                    className="rounded-xl bg-white text-[#142A43] p-4 shadow-[3px_3px_0_#D83A12] space-y-2"
                   >
-                    <div className="w-9 h-9 rounded-lg bg-[#FEF1EC] text-[#D83A12] flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
+                    <div className="w-8 h-8 rounded-lg bg-[#FEF1EC] text-[#D83A12] flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <h3 className="font-display font-extrabold text-base text-[#0B4A99]">{mode.title}</h3>
-                    <p className="text-xs text-[#5C7089] leading-relaxed">{mode.description}</p>
+                    <h3 className="font-display font-extrabold text-sm text-[#0B4A99]">{mode.title}</h3>
+                    <p className="text-[11.5px] text-[#5C7089] leading-relaxed">{mode.description}</p>
                   </div>
                 );
               })}
@@ -251,40 +251,40 @@ export function HomePage() {
         </section>
 
         {/* SECTION D: How It Works (4-Step Process) */}
-        <section id="how-it-works" className="scroll-mt-28 space-y-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#072E66] tracking-tight max-w-md leading-tight">
+        <section id="how-it-works" className="scroll-mt-24 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+            <h2 className="font-display font-extrabold text-xl sm:text-2xl text-[#072E66] tracking-tight max-w-md leading-tight">
               Four steps from problem to closed.
             </h2>
-            <p className="text-xs sm:text-sm text-[#5C7089] max-w-sm">
+            <p className="text-xs text-[#5C7089] max-w-sm">
               The same journey every time, so you always know what happens next.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {FOUR_STEPS.map((step) => (
               <div
                 key={step.num}
                 className={
                   step.featured
-                    ? 'rounded-2xl bg-[#0A4BA8] text-white p-6 flex flex-col justify-between gap-4 shadow-[0_12px_28px_rgba(10,75,168,0.2)]'
-                    : 'rounded-2xl bg-white border border-[#C8DAEE] text-[#142A43] p-6 flex flex-col justify-between gap-4'
+                    ? 'rounded-xl bg-[#0A4BA8] text-white p-5 flex flex-col justify-between gap-3 shadow-[0_10px_22px_rgba(10,75,168,0.18)]'
+                    : 'rounded-xl bg-white border border-[#C8DAEE] text-[#142A43] p-5 flex flex-col justify-between gap-3'
                 }
               >
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {step.featured ? (
-                    <span className="inline-block font-mono text-xs font-bold text-sky-200">{step.num}</span>
+                    <span className="inline-block font-mono text-[11px] font-bold text-sky-200">{step.num}</span>
                   ) : (
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#D83A12] text-white font-mono text-xs font-bold tabular-nums">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#D83A12] text-white font-mono text-[11px] font-bold tabular-nums">
                       {step.num}
                     </span>
                   )}
                   <h3
-                    className={`font-display font-bold text-base ${step.featured ? 'text-white' : 'text-[#0B4A99]'}`}
+                    className={`font-display font-bold text-sm ${step.featured ? 'text-white' : 'text-[#0B4A99]'}`}
                   >
                     {step.title}
                   </h3>
-                  <p className={`text-xs leading-relaxed ${step.featured ? 'text-sky-100' : 'text-[#5C7089]'}`}>
+                  <p className={`text-[11.5px] leading-relaxed ${step.featured ? 'text-sky-100' : 'text-[#5C7089]'}`}>
                     {step.description}
                   </p>
                 </div>
@@ -296,7 +296,7 @@ export function HomePage() {
         {/* SECTION E: Our Promise SLA Coastal Band */}
         <section
           id="our-promise"
-          className="scroll-mt-24 relative overflow-hidden rounded-3xl bg-[#072E66] text-white p-7 sm:p-10 lg:p-12 shadow-[0_14px_36px_rgba(7,46,102,0.2)]"
+          className="scroll-mt-24 relative overflow-hidden rounded-2xl bg-[#072E66] text-white p-5 sm:p-7 lg:p-8 shadow-[0_10px_28px_rgba(7,46,102,0.18)]"
         >
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
@@ -312,23 +312,23 @@ export function HomePage() {
             />
           </div>
 
-          <div className="relative z-10 max-w-xl space-y-6">
-            <div className="space-y-3">
-              <h2 className="font-display font-extrabold text-2xl sm:text-3xl leading-tight tracking-tight">
+          <div className="relative z-10 max-w-lg space-y-4">
+            <div className="space-y-2">
+              <h2 className="font-display font-extrabold text-xl sm:text-2xl leading-tight tracking-tight">
                 We answer on the clock, not when we get to it.
               </h2>
-              <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed">
+              <p className="text-xs text-sky-100/90 leading-relaxed">
                 We assign priority to every ticket based on the type of content, with a first-response target counted in working hours.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {SLA_PROMISES.map((sla) => (
                 <div
                   key={sla.priority}
-                  className="rounded-xl border border-white/20 bg-white/10 backdrop-blur-xs px-4 py-3.5"
+                  className="rounded-lg border border-white/20 bg-white/10 backdrop-blur-xs px-3 py-2.5"
                 >
-                  <div className="font-display font-extrabold text-lg sm:text-xl text-white tabular-nums">
+                  <div className="font-display font-extrabold text-base sm:text-lg text-white tabular-nums">
                     {sla.target}
                   </div>
                   <div className="text-[11px] text-sky-200 mt-0.5">{sla.priority}</div>
@@ -343,18 +343,18 @@ export function HomePage() {
         </section>
 
         {/* SECTION F: Bottom Action Banner */}
-        <section className="rounded-2xl bg-white border border-[#C8DAEE] shadow-[0_4px_0_#D83A12] px-6 py-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div className="space-y-1">
-            <h2 className="font-display font-extrabold text-lg sm:text-xl text-[#072E66]">
+        <section className="rounded-xl bg-white border border-[#C8DAEE] shadow-[0_3px_0_#D83A12] px-5 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="font-display font-extrabold text-base sm:text-lg text-[#072E66]">
               Something not right with a shipment?
             </h2>
-            <p className="text-xs sm:text-sm text-[#5C7089]">
+            <p className="text-xs text-[#5C7089]">
               Start a ticket now. You will have a number before you finish your tea.
             </p>
           </div>
           <Link
             to="/raise-complaint"
-            className="inline-flex items-center justify-center rounded-full bg-[#D83A12] hover:bg-[#BC300D] px-6 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 shadow-[0_6px_16px_rgba(216,58,18,0.28)] transition-colors"
+            className="inline-flex items-center justify-center rounded-full bg-[#D83A12] hover:bg-[#BC300D] px-5 py-2.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 shadow-[0_4px_12px_rgba(216,58,18,0.25)] transition-colors"
           >
             Raise a ticket
           </Link>

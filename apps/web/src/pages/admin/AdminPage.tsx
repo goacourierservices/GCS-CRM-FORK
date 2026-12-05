@@ -205,9 +205,9 @@ export function AdminPage() {
 
   return (
     <StaffLayout hideTopBar>
-      <div className="space-y-6">
+      <div className="space-y-4 min-w-0">
         {/* Coastal System Administration Hero Banner */}
-        <section className="relative overflow-hidden rounded-2xl bg-[#072E66] text-white p-6 sm:p-7 shadow-[0_12px_30px_rgba(7,46,102,0.16)]">
+        <section className="relative overflow-hidden rounded-xl bg-[#072E66] text-white p-4 sm:p-5 shadow-[0_10px_24px_rgba(7,46,102,0.14)]">
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
               src="/assets/aistudio/image_c71ff842.png"
@@ -222,17 +222,17 @@ export function AdminPage() {
             />
           </div>
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
-                <Settings className="w-5 h-5" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-white/15 border border-white/25 text-white flex items-center justify-center shrink-0">
+                <Settings className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-semibold text-sky-200">Super Admin</div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-white font-display tracking-tight mt-0.5">
+                <div className="text-[11px] font-semibold text-sky-200">Super Admin</div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-white font-display tracking-tight mt-0.5">
                   System Administration
                 </h1>
-                <p className="text-xs sm:text-sm text-sky-100/90 mt-1">
+                <p className="text-xs text-sky-100/90 mt-0.5">
                   Manage employee accounts, departments, branches, categories, SLAs, holidays, email templates, and audit logs.
                 </p>
               </div>
@@ -241,14 +241,14 @@ export function AdminPage() {
         </section>
 
         {msg && (
-          <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-sm text-[#0E6E4A] shadow-2xs">{msg}</div>
+          <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-xs sm:text-[13px] text-[#0E6E4A] shadow-2xs">{msg}</div>
         )}
         {err && (
-          <div className="rounded-xl bg-[#FEF1EC] border border-[#F4B69F] p-3.5 text-sm text-[#B32D0C] shadow-2xs">{err}</div>
+          <div className="rounded-lg bg-[#FEF1EC] border border-[#F4B69F] p-3 text-xs sm:text-[13px] text-[#B32D0C] shadow-2xs">{err}</div>
         )}
 
         {/* Underline Tabs harmonized with Reports */}
-        <div className="border-b border-[#D6E3F2] flex items-center gap-6 overflow-x-auto">
+        <div className="border-b border-[#D6E3F2] flex items-center gap-5 overflow-x-auto">
           {[
             { id: 'users', label: 'Employees', icon: Users },
             { id: 'data', label: 'Dummy Data & Tickets', icon: Database },
@@ -265,7 +265,7 @@ export function AdminPage() {
                 type="button"
                 onClick={() => setTab(t.id as typeof tab)}
                 className={cn(
-                  'relative pb-3 inline-flex items-center gap-2 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
+                  'relative pb-2.5 inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors',
                   active ? 'text-[#0B4A99]' : 'text-[#5C7089] hover:text-[#0B4A99]'
                 )}
               >
@@ -278,54 +278,54 @@ export function AdminPage() {
         </div>
 
         {tab === 'users' && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {/* 4 Clean KPI Cards */}
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-              <div className="rounded-2xl bg-[#0B4A99] text-white p-5 flex items-center gap-3.5 shadow-[0_10px_24px_rgba(11,74,153,0.16)]">
-                <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
-                  <Users className="w-5 h-5" />
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+              <div className="rounded-xl bg-[#0B4A99] text-white p-4 flex items-center gap-3 shadow-[0_8px_18px_rgba(11,74,153,0.14)]">
+                <div className="w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0">
+                  <Users className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-3xl font-extrabold font-display tabular-nums leading-none">
+                  <div className="text-2xl font-extrabold font-display tabular-nums leading-none">
                     {userStats.total}
                   </div>
-                  <div className="text-xs font-medium text-sky-100 mt-1">Total Employees</div>
+                  <div className="text-[11px] font-medium text-sky-100 mt-1">Total Employees</div>
                 </div>
               </div>
 
-              <Card className="p-5 flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] text-[#159B69] flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
+              <Card className="p-4 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] text-[#159B69] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
+                  <div className="text-2xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
                     {userStats.active}
                   </div>
-                  <div className="text-xs font-medium text-[#5C7089] mt-1">Active Accounts</div>
+                  <div className="text-[11px] font-medium text-[#5C7089] mt-1">Active Accounts</div>
                 </div>
               </Card>
 
-              <Card className="p-5 flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#EAF3FC] border border-[#C5DCF5] text-[#0B5ED7] flex items-center justify-center shrink-0">
-                  <Layers className="w-5 h-5" />
+              <Card className="p-4 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-[#EAF3FC] border border-[#C5DCF5] text-[#0B5ED7] flex items-center justify-center shrink-0">
+                  <Layers className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-3xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
+                  <div className="text-2xl font-extrabold text-[#0B4A99] font-display tabular-nums leading-none">
                     {userStats.departments}
                   </div>
-                  <div className="text-xs font-medium text-[#5C7089] mt-1">Departments</div>
+                  <div className="text-[11px] font-medium text-[#5C7089] mt-1">Departments</div>
                 </div>
               </Card>
 
-              <div className="rounded-2xl bg-[#D83A12] text-white p-5 flex items-center gap-3.5 shadow-[0_10px_24px_rgba(216,58,18,0.22)]">
-                <div className="w-11 h-11 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
-                  <UserX className="w-5 h-5" />
+              <div className="rounded-xl bg-[#D83A12] text-white p-4 flex items-center gap-3 shadow-[0_8px_18px_rgba(216,58,18,0.2)]">
+                <div className="w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0">
+                  <UserX className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-3xl font-extrabold font-display tabular-nums leading-none">
+                  <div className="text-2xl font-extrabold font-display tabular-nums leading-none">
                     {userStats.deactivated}
                   </div>
-                  <div className="text-xs font-medium text-white/90 mt-1">Deactivated Accounts</div>
+                  <div className="text-[11px] font-medium text-white/90 mt-1">Deactivated Accounts</div>
                 </div>
               </div>
             </div>
@@ -506,8 +506,8 @@ export function AdminPage() {
             )}
 
             <Card className="overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#F4F8FD] border-b border-[#D6E3F2] flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+              <div className="px-4 py-3 bg-[#F4F8FD] border-b border-[#D6E3F2] flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
                   <UserPlus className="w-4 h-4 text-[#0B5ED7]" />
                   <h2 className="font-bold text-sm text-[#0B4A99] font-display">Create Employee Account</h2>
                 </div>
@@ -516,7 +516,7 @@ export function AdminPage() {
                 </span>
               </div>
               <form
-                className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+                className="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"
                 onSubmit={(e) => {
                   e.preventDefault();
                   act(async () => {
@@ -865,17 +865,15 @@ export function AdminPage() {
 
               {/* Desktop / Tablet Table View */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="w-full text-xs text-left">
+                <table className="w-full text-[11.5px] text-left">
                   <thead className="bg-[#F6F9FD] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Employee ID</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Name</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Email</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Designation</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Department</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Branch</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap">Status</th>
-                      <th className="px-3.5 py-3 whitespace-nowrap text-right">Actions</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Employee ID</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Name &amp; Email</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Designation</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Dept / Branch</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Status</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3EAF2]">
@@ -884,36 +882,38 @@ export function AdminPage() {
                       const avatarClass = AVATAR_TONES[idx % AVATAR_TONES.length];
                       return (
                         <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/70 transition-colors">
-                          <td className="px-3.5 py-3 font-mono tabular-nums text-[#102C49] whitespace-nowrap">
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#102C49] whitespace-nowrap">
                             {u.employee_id}
                           </td>
-                          <td className="px-3.5 py-3 whitespace-nowrap">
-                            <div className="flex items-center gap-2">
+                          <td className="px-3 py-2 max-w-[230px]">
+                            <div className="flex items-center gap-2 min-w-0">
                               <span
                                 className={cn(
-                                  'w-7 h-7 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0',
+                                  'w-6.5 h-6.5 rounded-full text-[10.5px] font-bold flex items-center justify-center shrink-0',
                                   avatarClass
                                 )}
                               >
                                 {getInitials(u.full_name)}
                               </span>
-                              <div className="font-semibold text-[#142A43]">
-                                {u.full_name}
-                                {isSelf && (
-                                  <span className="ml-1.5 text-[10px] font-normal text-[#0B66E4]">(You)</span>
-                                )}
+                              <div className="min-w-0">
+                                <div className="font-semibold text-[#142A43] truncate">
+                                  {u.full_name}
+                                  {isSelf && (
+                                    <span className="ml-1.5 text-[10px] font-normal text-[#0B66E4]">(You)</span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-[#65758A] truncate">{u.email}</div>
                               </div>
                             </div>
                           </td>
-                          <td className="px-3.5 py-3 text-[#65758A] max-w-[200px] truncate">{u.email}</td>
-                          <td className="px-3.5 py-3 text-[#142A43] whitespace-nowrap">{u.designation || '\u2014'}</td>
-                          <td className="px-3.5 py-3 text-[#142A43] whitespace-nowrap">
-                            {u.department_name || '\u2014'}
+                          <td className="px-3 py-2 text-[#142A43] max-w-[150px] truncate">{u.designation || '\u2014'}</td>
+                          <td className="px-3 py-2 max-w-[160px]">
+                            <div className="text-[#142A43] truncate">{u.department_name || '\u2014'}</div>
+                            <div className="text-[10.5px] text-[#65758A] truncate">{u.branch_name || '\u2014'}</div>
                           </td>
-                          <td className="px-3.5 py-3 text-[#65758A] whitespace-nowrap">{u.branch_name || '\u2014'}</td>
-                          <td className="px-3.5 py-3 whitespace-nowrap">
+                          <td className="px-3 py-2 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${
                                 u.account_status === 'ACTIVE'
                                   ? 'bg-[#E9F8F1] border-[#BCE6D3] text-[#0E6E4A]'
                                   : 'bg-[#FDECEF] border-[#F6C4CC] text-[#9E1724]'
@@ -922,12 +922,12 @@ export function AdminPage() {
                               {u.account_status}
                             </span>
                           </td>
-                          <td className="px-3.5 py-3 whitespace-nowrap">
+                          <td className="px-3 py-2 whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="rounded-xl whitespace-nowrap"
+                                className="rounded-lg whitespace-nowrap"
                                 onClick={() => {
                                   setShowEditPwd(false);
                                   setEditUser({
@@ -952,7 +952,7 @@ export function AdminPage() {
                                   <Button
                                     size="sm"
                                     variant={u.account_status === 'ACTIVE' ? 'danger' : 'outline'}
-                                    className="rounded-xl whitespace-nowrap"
+                                    className="rounded-lg whitespace-nowrap"
                                     onClick={() =>
                                       act(async () => {
                                         await apiFetch(`/api/admin/users/${u.id}`, {
@@ -970,7 +970,7 @@ export function AdminPage() {
                                   <Button
                                     size="sm"
                                     variant="danger"
-                                    className="rounded-xl shrink-0"
+                                    className="rounded-lg shrink-0 px-2"
                                     title="Delete employee account"
                                     onClick={() => {
                                       if (!window.confirm(`Delete employee account ${u.full_name} (${u.email})?`)) return;
@@ -994,7 +994,7 @@ export function AdminPage() {
                     })}
                     {filteredUsers.length === 0 && (
                       <tr>
-                        <td colSpan={8} className="p-6 text-center text-[#65758A]">
+                        <td colSpan={6} className="p-6 text-center text-[#65758A]">
                           No employee accounts match your search/filter.
                         </td>
                       </tr>

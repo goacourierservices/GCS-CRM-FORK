@@ -86,40 +86,40 @@ export function ProfilePage() {
 
   return (
     <StaffLayout>
-      <div className="max-w-3xl space-y-6">
+      <div className="max-w-2xl space-y-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#0B4A99] font-display tracking-tight">My profile</h1>
-          <p className="text-sm text-[#5C7089] mt-0.5">
+          <h1 className="text-xl font-extrabold text-[#0B4A99] font-display tracking-tight">My profile</h1>
+          <p className="text-xs text-[#5C7089] mt-0.5">
             Update your staff details, contact information, and password.
           </p>
         </div>
 
-        <Card className="p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3EAF2] pb-3">
+        <Card className="p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E3EAF2] pb-2.5">
             <div className="flex items-center gap-2 text-sm font-bold text-[#0B4A99] font-display">
               <UserCheck className="w-4 h-4 text-[#0B5ED7]" />
               <span>Employee account details</span>
             </div>
-            <span className="font-mono text-xs font-semibold text-[#0B4A99] bg-[#F4F8FD] border border-[#D6E3F2] rounded-lg px-2.5 py-1 tabular-nums">
+            <span className="font-mono text-xs font-semibold text-[#0B4A99] bg-[#F4F8FD] border border-[#D6E3F2] rounded-md px-2 py-0.5 tabular-nums">
               {user?.employeeId}
             </span>
           </div>
 
           {profileMsg && (
-            <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-sm text-[#0E6E4A]">
+            <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-2.5 text-xs sm:text-[13px] text-[#0E6E4A]">
               {profileMsg}
             </div>
           )}
           {profileErr && (
-            <div className="rounded-xl bg-[#FEF1EC] border border-[#F4C4B2] p-3 text-sm text-[#9E1724]">
+            <div className="rounded-lg bg-[#FEF1EC] border border-[#F4C4B2] p-2.5 text-xs sm:text-[13px] text-[#9E1724]">
               {profileErr}
             </div>
           )}
 
-          <form onSubmit={handleProfileUpdate} className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4 text-sm">
+          <form onSubmit={handleProfileUpdate} className="space-y-3.5">
+            <div className="grid sm:grid-cols-2 gap-3 text-sm">
               <div>
-                <label className="block text-xs font-bold text-[#0B4A99] mb-1">Full name *</label>
+                <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">Full name *</label>
                 <Input
                   required
                   minLength={2}
@@ -130,7 +130,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0B4A99] mb-1">Login email *</label>
+                <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">Login email *</label>
                 <Input
                   type="email"
                   required
@@ -140,7 +140,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0B4A99] mb-1">Phone number</label>
+                <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">Phone number</label>
                 <Input
                   value={phone}
                   maxLength={30}
@@ -149,7 +149,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0B4A99] mb-1">Designation</label>
+                <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">Designation</label>
                 <Input
                   value={designation}
                   maxLength={100}
@@ -158,7 +158,7 @@ export function ProfilePage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0B4A99] mb-1">Department</label>
+                <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">Department</label>
                 <Select value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
                   <option value="">No specific department</option>
                   {departments.map((d) => (
@@ -168,14 +168,14 @@ export function ProfilePage() {
                   ))}
                 </Select>
               </div>
-              <div className="rounded-xl bg-[#F4F8FD] border border-[#E3EAF2] px-3.5 py-2.5 flex flex-col justify-center">
-                <div className="text-[11px] font-semibold text-[#5C7089]">
+              <div className="rounded-lg bg-[#F4F8FD] border border-[#E3EAF2] px-3 py-2 flex flex-col justify-center">
+                <div className="text-[10.5px] font-semibold text-[#5C7089]">
                   Assigned branch &amp; role (managed by Admin)
                 </div>
                 <div className="text-xs font-semibold text-[#0B4A99] mt-0.5">
                   {user?.branchName || 'All / HQ'} &middot; {user?.roleName || 'Staff'}
                 </div>
-                <div className="font-mono text-[11px] text-[#5C7089] mt-0.5 tabular-nums">
+                <div className="font-mono text-[10.5px] text-[#5C7089] mt-0.5 tabular-nums">
                   Last login: {formatIST(user?.lastLoginAt)}
                 </div>
               </div>
@@ -183,27 +183,31 @@ export function ProfilePage() {
 
             <div>
               <Button type="submit" variant="secondary" className="rounded-full" disabled={savingProfile}>
-                <Save className="w-4 h-4" />
+                <Save className="w-3.5 h-3.5" />
                 {savingProfile ? 'Saving changes...' : 'Save profile changes'}
               </Button>
             </div>
           </form>
         </Card>
 
-        <Card className="p-6 space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#0B4A99] font-display border-b border-[#E3EAF2] pb-3">
+        <Card className="p-4 sm:p-5 space-y-3.5">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#0B4A99] font-display border-b border-[#E3EAF2] pb-2.5">
             <KeyRound className="w-4 h-4 text-[#0B5ED7]" />
             <span>Change password</span>
           </div>
           {msg && (
-            <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-sm text-[#0E6E4A]">{msg}</div>
+            <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-2.5 text-xs sm:text-[13px] text-[#0E6E4A]">
+              {msg}
+            </div>
           )}
           {err && (
-            <div className="rounded-xl bg-[#FEF1EC] border border-[#F4C4B2] p-3 text-sm text-[#9E1724]">{err}</div>
+            <div className="rounded-lg bg-[#FEF1EC] border border-[#F4C4B2] p-2.5 text-xs sm:text-[13px] text-[#9E1724]">
+              {err}
+            </div>
           )}
-          <form onSubmit={handlePasswordChange} className="space-y-3 max-w-md">
+          <form onSubmit={handlePasswordChange} className="space-y-2.5 max-w-md">
             <div>
-              <label className="block text-xs font-bold text-[#0B4A99] mb-1">Current password</label>
+              <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">Current password</label>
               <Input
                 type="password"
                 required
@@ -212,7 +216,7 @@ export function ProfilePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#0B4A99] mb-1">New password (min 8 chars)</label>
+              <label className="block text-[11.5px] font-bold text-[#0B4A99] mb-1">New password (min 8 chars)</label>
               <Input
                 type="password"
                 required

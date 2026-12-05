@@ -267,15 +267,15 @@ export function TrackComplaintPage() {
         />
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-12 sm:pb-24">
-        <div className="max-w-xl space-y-2">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-14 sm:pt-8 sm:pb-16">
+        <div className="max-w-xl space-y-1.5">
           <h1
             className="font-display font-extrabold tracking-tight text-white leading-tight"
-            style={{ fontSize: 'clamp(1.9rem, 3.2vw, 2.6rem)' }}
+            style={{ fontSize: 'clamp(1.5rem, 2.3vw, 2rem)' }}
           >
             Track your ticket
           </h1>
-          <p className="text-sm sm:text-[15px] text-sky-100/95 leading-relaxed">
+          <p className="text-xs sm:text-sm text-sky-100/95 leading-relaxed">
             Every update and reply from our team, in one place.
           </p>
         </div>
@@ -288,23 +288,23 @@ export function TrackComplaintPage() {
       <CustomerLayout fullBleed>
         {HeroBanner}
 
-        <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 pb-16">
-          <div className="grid lg:grid-cols-12 gap-6 items-start">
-            <Card className="lg:col-span-8 overflow-hidden shadow-[0_14px_34px_rgba(11,46,102,0.09)]">
-              <div className="grid grid-cols-2 border-b border-[#E3EAF2] bg-[#F7FAFE] px-4 sm:px-6">
+        <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 pb-10">
+          <div className="grid lg:grid-cols-12 gap-4 items-start">
+            <Card className="lg:col-span-8 min-w-0 overflow-hidden shadow-[0_10px_28px_rgba(11,46,102,0.08)]">
+              <div className="grid grid-cols-2 border-b border-[#E3EAF2] bg-[#F7FAFE] px-4 sm:px-5">
                 <div
                   className={cn(
-                    'relative py-4 flex items-center justify-center sm:justify-start gap-2.5 text-xs font-semibold',
+                    'relative py-3 flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold',
                     !challengeId ? 'text-[#0B4A99]' : 'text-[#159B69]'
                   )}
                 >
                   <span
                     className={cn(
-                      'w-6 h-6 rounded-full text-[11px] font-bold font-mono tabular-nums flex items-center justify-center shrink-0',
+                      'w-5 h-5 rounded-full text-[10.5px] font-bold font-mono tabular-nums flex items-center justify-center shrink-0',
                       !challengeId ? 'bg-[#0B4A99] text-white' : 'bg-[#159B69] text-white'
                     )}
                   >
-                    {challengeId ? <Check className="w-3.5 h-3.5" /> : '1'}
+                    {challengeId ? <Check className="w-3 h-3" /> : '1'}
                   </span>
                   <span>Identify ticket</span>
                   {!challengeId && <span className="absolute bottom-0 left-0 right-4 h-0.5 bg-[#D83A12]" />}
@@ -312,13 +312,13 @@ export function TrackComplaintPage() {
 
                 <div
                   className={cn(
-                    'relative py-4 flex items-center justify-center sm:justify-start gap-2.5 text-xs font-semibold',
+                    'relative py-3 flex items-center justify-center sm:justify-start gap-2 text-xs font-semibold',
                     challengeId ? 'text-[#0B4A99]' : 'text-[#5C7089]'
                   )}
                 >
                   <span
                     className={cn(
-                      'w-6 h-6 rounded-full text-[11px] font-bold font-mono tabular-nums flex items-center justify-center shrink-0',
+                      'w-5 h-5 rounded-full text-[10.5px] font-bold font-mono tabular-nums flex items-center justify-center shrink-0',
                       challengeId ? 'bg-[#0B4A99] text-white' : 'bg-white text-[#5C7089] border border-[#C8DAEE]'
                     )}
                   >
@@ -329,7 +329,7 @@ export function TrackComplaintPage() {
                 </div>
               </div>
 
-              <div className="p-6 sm:p-7 space-y-5">
+              <div className="p-5 space-y-4">
                 {error && (
                   <div className="rounded-xl bg-[#FEF1EC] border border-[#F4C4B2] p-3.5 text-sm text-[#9E1724] flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-[#D83A12]" />
@@ -378,14 +378,14 @@ export function TrackComplaintPage() {
                       </div>
                     </div>
 
-                    <Button type="submit" variant="secondary" size="lg" className="w-full rounded-full" disabled={loading}>
-                      <Lock className="w-4 h-4" />
+                    <Button type="submit" variant="secondary" size="md" className="w-full rounded-full" disabled={loading}>
+                      <Lock className="w-3.5 h-3.5" />
                       {loading ? 'Sending verification code...' : 'Send OTP verification code'}
                     </Button>
                   </form>
                 ) : (
                   <form className="space-y-4" onSubmit={handleVerifyOtp}>
-                    <div className="rounded-xl bg-[#EAF3FC] border border-[#C5DCF5] p-3.5 text-sm text-[#0B4A99] flex items-start gap-2.5">
+                    <div className="rounded-lg bg-[#EAF3FC] border border-[#C5DCF5] p-3 text-xs sm:text-[13px] text-[#0B4A99] flex items-start gap-2.5">
                       <ShieldCheck className="w-4 h-4 text-[#0B5ED7] shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         <div>
@@ -400,7 +400,7 @@ export function TrackComplaintPage() {
                             </>
                           )}
                         </div>
-                        <p className="text-xs text-[#5C7089]">
+                        <p className="text-[11.5px] text-[#5C7089]">
                           {otpChannel === 'WHATSAPP'
                             ? 'Check your WhatsApp messages for the code. It expires in 10 minutes.'
                             : 'Check your email inbox (and spam or junk folder) for the code. It expires in 10 minutes.'}
@@ -409,8 +409,8 @@ export function TrackComplaintPage() {
                     </div>
 
                     {resendNotice && (
-                      <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-xs text-[#0E6E4A] flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[#159B69] shrink-0" />
+                      <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-2.5 text-xs text-[#0E6E4A] flex items-center gap-2">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#159B69] shrink-0" />
                         <span>{resendNotice}</span>
                       </div>
                     )}
@@ -426,18 +426,18 @@ export function TrackComplaintPage() {
                         value={otp}
                         onChange={(e) => setOtp(e.target.value)}
                         placeholder="123456"
-                        className="font-mono tracking-[0.35em] text-center text-lg tabular-nums"
+                        className="font-mono tracking-[0.35em] text-center text-base tabular-nums"
                       />
                     </div>
 
-                    <div className="flex flex-col sm:flex-row gap-2.5">
-                      <Button type="submit" variant="secondary" size="lg" className="flex-1 rounded-full" disabled={loading}>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <Button type="submit" variant="secondary" size="md" className="flex-1 rounded-full" disabled={loading}>
                         {loading ? 'Verifying...' : 'Verify and view ticket'}
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
-                        size="lg"
+                        size="md"
                         className="rounded-full"
                         disabled={loading}
                         onClick={() => requestOtpCode(true)}
@@ -447,7 +447,7 @@ export function TrackComplaintPage() {
                       <Button
                         type="button"
                         variant="outline"
-                        size="lg"
+                        size="md"
                         className="rounded-full"
                         disabled={loading}
                         onClick={() => {
@@ -474,23 +474,23 @@ export function TrackComplaintPage() {
               </div>
             </Card>
 
-            <aside className="lg:col-span-4 space-y-4">
-              <div className="rounded-2xl bg-[#0B4A99] text-white p-6 space-y-3 shadow-[0_12px_28px_rgba(11,74,153,0.18)]">
-                <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-200">
+            <aside className="lg:col-span-4 min-w-0 space-y-4">
+              <div className="rounded-xl bg-[#0B4A99] text-white p-5 space-y-2.5 shadow-[0_10px_24px_rgba(11,74,153,0.16)]">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-sky-200">
                   OTP-PROTECTED ACCESS
                 </div>
-                <h2 className="font-display font-bold text-lg">What you can do inside</h2>
-                <ul className="space-y-2.5 text-xs text-sky-100">
+                <h2 className="font-display font-bold text-base">What you can do inside</h2>
+                <ul className="space-y-2 text-xs text-sky-100">
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
                     <span>See live progress and timestamps</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
                     <span>Read staff updates and reply with files</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
                     <span>Confirm resolution and rate support</span>
                   </li>
                 </ul>
@@ -533,18 +533,18 @@ export function TrackComplaintPage() {
     <CustomerLayout fullBleed>
       {HeroBanner}
 
-      <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 pb-16 space-y-6 animate-gcs-enter">
+      <div className="relative z-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 pb-10 space-y-4 animate-gcs-enter">
         {/* Top Overlapping Ticket Summary + Embedded 5-Step Progress Track (Page 3) */}
-        <Card className="p-6 sm:p-7 shadow-[0_14px_34px_rgba(11,46,102,0.09)] space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-mono font-extrabold text-xl text-[#0B4A99] tabular-nums">
+        <Card className="p-4 sm:p-5 shadow-[0_10px_28px_rgba(11,46,102,0.08)] space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono font-extrabold text-lg text-[#0B4A99] tabular-nums">
                   {ticket.ticketNumber}
                 </span>
                 <StatusBadge status={ticket.status} friendly />
               </div>
-              <h2 className="font-display font-bold text-lg sm:text-xl text-[#0B4A99] leading-snug">
+              <h2 className="font-display font-bold text-base sm:text-lg text-[#0B4A99] leading-snug">
                 {ticket.subject}
               </h2>
               <p className="text-xs text-[#5C7089]">
@@ -554,8 +554,8 @@ export function TrackComplaintPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#BCE6D3] bg-[#E9F8F1] px-3.5 py-2 text-xs font-semibold text-[#0E6E4A]">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#BCE6D3] bg-[#E9F8F1] px-3 py-1.5 text-xs font-semibold text-[#0E6E4A]">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#159B69]" />
                 Verified with OTP
               </span>
@@ -566,33 +566,33 @@ export function TrackComplaintPage() {
                   setTicketData(null);
                   setChallengeId(null);
                 }}
-                className="inline-flex items-center rounded-xl border border-[#C8DAEE] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B4A99] hover:border-[#0B5ED7] cursor-pointer transition-colors"
+                className="inline-flex items-center rounded-lg border border-[#C8DAEE] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B4A99] hover:border-[#0B5ED7] cursor-pointer transition-colors"
               >
                 Track another
               </button>
             </div>
           </div>
 
-          <div className="border-t border-dashed border-[#D6E3F2] pt-5">
-            <ol className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+          <div className="border-t border-dashed border-[#D6E3F2] pt-4">
+            <ol className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {PROGRESS_NODES.map((node, idx) => {
                 const isDone = idx < currentIdx || ticket.status === 'CLOSED';
                 const isActive = idx === currentIdx && ticket.status !== 'CLOSED';
                 const ts = getNodeTimestamp(node.match);
                 return (
-                  <li key={node.key} className="relative space-y-2">
+                  <li key={node.key} className="relative space-y-1.5 min-w-0">
                     <div className="flex items-center gap-2">
                       <span
                         className={cn(
-                          'w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors',
+                          'w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors',
                           isDone
                             ? 'bg-[#159B69] text-white'
                             : isActive
-                              ? 'border-2 border-[#D83A12] bg-white ring-4 ring-[#FEF1EC]'
+                              ? 'border-2 border-[#D83A12] bg-white ring-3 ring-[#FEF1EC]'
                               : 'border border-[#C8DAEE] bg-white'
                         )}
                       >
-                        {isDone && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
+                        {isDone && <Check className="w-3 h-3 stroke-[2.5]" />}
                       </span>
                       {idx < PROGRESS_NODES.length - 1 && (
                         <span
@@ -613,7 +613,7 @@ export function TrackComplaintPage() {
                       >
                         {node.label}
                       </div>
-                      <div className="text-[11px] text-[#5C7089] tabular-nums mt-0.5">
+                      <div className="text-[10.5px] text-[#5C7089] tabular-nums mt-0.5">
                         {isActive ? 'Now' : ts || '—'}
                       </div>
                     </div>
@@ -625,32 +625,32 @@ export function TrackComplaintPage() {
         </Card>
 
         {actionMsg && (
-          <div className="rounded-xl bg-[#E9F8F1] border border-[#BCE6D3] p-3.5 text-sm text-[#0E6E4A] flex items-center gap-2">
+          <div className="rounded-lg bg-[#E9F8F1] border border-[#BCE6D3] p-3 text-xs sm:text-[13px] text-[#0E6E4A] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 text-[#159B69]" />
             <span>{actionMsg}</span>
           </div>
         )}
         {error && (
-          <div className="rounded-xl bg-[#FEF1EC] border border-[#F4C4B2] p-3.5 text-sm text-[#9E1724] flex items-center gap-2">
+          <div className="rounded-lg bg-[#FEF1EC] border border-[#F4C4B2] p-3 text-xs sm:text-[13px] text-[#9E1724] flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 text-[#D83A12]" />
             <span>{error}</span>
           </div>
         )}
 
         {/* Main 8/4 Split Grid */}
-        <div className="grid lg:grid-cols-12 gap-6 items-start">
+        <div className="grid lg:grid-cols-12 gap-4 items-start">
           {/* Left 8 Columns: Updates & Replies + Add Reply + Resolution/Feedback */}
-          <div className="lg:col-span-8 space-y-6">
-            <div className="space-y-4">
-              <h3 className="font-display font-extrabold text-xl text-[#0B4A99]">Updates and replies</h3>
+          <div className="lg:col-span-8 min-w-0 space-y-4">
+            <div className="space-y-3">
+              <h3 className="font-display font-extrabold text-base sm:text-lg text-[#0B4A99]">Updates and replies</h3>
 
-              <div className="relative pl-5 space-y-4 before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-px before:bg-[#C8DAEE]">
+              <div className="relative pl-4 space-y-3 before:absolute before:left-[4px] before:top-2 before:bottom-2 before:w-px before:bg-[#C8DAEE]">
                 {timelineItems.map((item) => {
                   if (item.kind === 'milestone') {
                     return (
-                      <div key={item.id} className="relative text-xs text-[#5C7089] py-1">
+                      <div key={item.id} className="relative text-xs text-[#5C7089] py-0.5">
                         <span
-                          className="absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-[#159B69] ring-4 ring-[#ECF3FA]"
+                          className="absolute -left-4 top-1.5 w-2 h-2 rounded-full bg-[#159B69] ring-3 ring-[#ECF3FA]"
                           aria-hidden="true"
                         />
                         <span className="font-bold text-[#0B4A99]">{item.sender}</span> &middot;{' '}
@@ -664,14 +664,14 @@ export function TrackComplaintPage() {
                     <div key={item.id} className="relative">
                       <span
                         className={cn(
-                          'absolute -left-5 top-4 w-2.5 h-2.5 rounded-full ring-4 ring-[#ECF3FA]',
+                          'absolute -left-4 top-3.5 w-2 h-2 rounded-full ring-3 ring-[#ECF3FA]',
                           isStaff ? 'bg-[#D83A12]' : 'bg-[#94A3B8]'
                         )}
                         aria-hidden="true"
                       />
                       <div
                         className={cn(
-                          'rounded-2xl border p-4 sm:p-5 text-sm space-y-1.5',
+                          'rounded-xl border p-3.5 sm:p-4 text-[13px] space-y-1',
                           isStaff
                             ? 'bg-white border-[#C8DAEE] shadow-[0_2px_8px_rgba(11,74,153,0.05)]'
                             : 'bg-[#F8FAFD] border-[#D6E3F2]'
@@ -690,10 +690,10 @@ export function TrackComplaintPage() {
                 {/* Original Complaint Description entry */}
                 <div className="relative">
                   <span
-                    className="absolute -left-5 top-4 w-2.5 h-2.5 rounded-full bg-[#94A3B8] ring-4 ring-[#ECF3FA]"
+                    className="absolute -left-4 top-3.5 w-2 h-2 rounded-full bg-[#94A3B8] ring-3 ring-[#ECF3FA]"
                     aria-hidden="true"
                   />
-                  <div className="rounded-2xl border border-[#D6E3F2] bg-white/80 p-4 sm:p-5 text-sm space-y-1.5">
+                  <div className="rounded-xl border border-[#D6E3F2] bg-white/80 p-3.5 sm:p-4 text-[13px] space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <strong className="text-[#0B4A99]">Original complaint description</strong>
                       <span className="text-[#5C7089] tabular-nums">{formatIST(ticket.createdAt)}</span>
@@ -705,9 +705,9 @@ export function TrackComplaintPage() {
             </div>
 
             {ticket.status !== 'CLOSED' && (
-              <Card className="p-5 sm:p-6 space-y-4">
-                <h3 className="font-display font-bold text-base text-[#0B4A99]">Add a reply</h3>
-                <form onSubmit={handleSendReply} className="space-y-3.5">
+              <Card className="p-4 sm:p-5 space-y-3">
+                <h3 className="font-display font-bold text-sm sm:text-base text-[#0B4A99]">Add a reply</h3>
+                <form onSubmit={handleSendReply} className="space-y-3">
                   <Textarea
                     required
                     minLength={2}
@@ -716,8 +716,8 @@ export function TrackComplaintPage() {
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Write a message to the support team"
                   />
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <label className="inline-flex items-center gap-2.5 cursor-pointer min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <label className="inline-flex items-center gap-2 cursor-pointer min-w-0">
                       <input
                         type="file"
                         multiple
@@ -725,7 +725,7 @@ export function TrackComplaintPage() {
                         onChange={(e) => setReplyFiles(Array.from(e.target.files || []))}
                         className="sr-only"
                       />
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8DAEE] bg-white px-4 py-1.5 text-xs font-semibold text-[#0B4A99] hover:border-[#0B5ED7] transition-colors shrink-0">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8DAEE] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0B4A99] hover:border-[#0B5ED7] transition-colors shrink-0">
                         <Paperclip className="w-3.5 h-3.5" />
                         Attach
                       </span>
@@ -735,7 +735,7 @@ export function TrackComplaintPage() {
                         </span>
                       )}
                     </label>
-                    <Button type="submit" variant="secondary" className="rounded-full px-6">
+                    <Button type="submit" variant="secondary" size="md" className="rounded-full px-5">
                       Send reply
                     </Button>
                   </div>
@@ -745,22 +745,22 @@ export function TrackComplaintPage() {
 
             {/* Resolution Summary */}
             {ticket.resolutionSummary && (
-              <Card className="p-6 border-[#BCE6D3] bg-[#E9F8F1]/75 space-y-4">
+              <Card className="p-4 sm:p-5 border-[#BCE6D3] bg-[#E9F8F1]/75 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold text-base text-[#0E6E4A] font-display">Resolution details</h3>
+                  <h3 className="font-bold text-sm sm:text-base text-[#0E6E4A] font-display">Resolution details</h3>
                   <span className="text-xs text-[#0E6E4A] tabular-nums">{formatIST(ticket.resolvedAt)}</span>
                 </div>
-                <div className="grid sm:grid-cols-3 gap-4 text-sm text-[#142A43]">
+                <div className="grid sm:grid-cols-3 gap-3 text-[13px] text-[#142A43]">
                   <div>
-                    <div className="text-xs text-[#5C7089]">Category</div>
+                    <div className="text-[11px] text-[#5C7089]">Category</div>
                     <div className="font-semibold mt-0.5">{ticket.resolutionCategory}</div>
                   </div>
                   <div className="sm:col-span-2">
-                    <div className="text-xs text-[#5C7089]">Action taken</div>
+                    <div className="text-[11px] text-[#5C7089]">Action taken</div>
                     <div className="font-medium mt-0.5">{ticket.resolutionAction}</div>
                   </div>
                   <div className="sm:col-span-3">
-                    <div className="text-xs text-[#5C7089]">Resolution summary</div>
+                    <div className="text-[11px] text-[#5C7089]">Resolution summary</div>
                     <div className="mt-0.5 leading-relaxed">{ticket.resolutionSummary}</div>
                   </div>
                 </div>
@@ -769,10 +769,10 @@ export function TrackComplaintPage() {
 
             {/* Customer Feedback */}
             {['RESOLVED', 'CLOSED'].includes(ticket.status) && (
-              <Card className="p-6 space-y-4">
-                <h3 className="font-bold text-base text-[#0B4A99] font-display">Rate your resolution</h3>
+              <Card className="p-4 sm:p-5 space-y-3">
+                <h3 className="font-bold text-sm sm:text-base text-[#0B4A99] font-display">Rate your resolution</h3>
                 {feedback ? (
-                  <div className="text-sm text-[#142A43] space-y-1.5">
+                  <div className="text-[13px] text-[#142A43] space-y-1">
                     <div>
                       Resolved confirmed: <strong>{feedback.resolved_confirmed ? 'Yes' : 'No'}</strong> &middot; Rating:{' '}
                       <strong className="tabular-nums">{feedback.rating} / 5</strong>
@@ -780,8 +780,8 @@ export function TrackComplaintPage() {
                     {feedback.comments && <div className="text-[#5C7089]">&ldquo;{feedback.comments}&rdquo;</div>}
                   </div>
                 ) : (
-                  <form onSubmit={handleFeedback} className="space-y-4">
-                    <div className="flex flex-wrap gap-5 text-sm">
+                  <form onSubmit={handleFeedback} className="space-y-3">
+                    <div className="flex flex-wrap gap-4 text-[13px]">
                       <label className="flex items-center gap-2 cursor-pointer">
                         <input
                           type="radio"
@@ -801,18 +801,18 @@ export function TrackComplaintPage() {
                         <span>No, issue remains unresolved</span>
                       </label>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-[#142A43] font-medium">Support rating:</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs text-[#142A43] font-medium">Support rating:</span>
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
                           key={star}
                           type="button"
                           onClick={() => setFbRating(star)}
                           aria-label={`Rate ${star} out of 5`}
-                          className="p-1 cursor-pointer"
+                          className="p-0.5 cursor-pointer"
                         >
                           <Star
-                            className={`w-6 h-6 transition-colors ${
+                            className={`w-5 h-5 transition-colors ${
                               star <= fbRating ? 'fill-[#D99525] text-[#D99525]' : 'text-[#D6E3F2]'
                             }`}
                           />
@@ -835,10 +835,10 @@ export function TrackComplaintPage() {
           </div>
 
           {/* Right 4 Columns: Status Highlight Card + Ticket Details + When Resolved */}
-          <aside className="lg:col-span-4 space-y-5">
-            <div className="rounded-2xl bg-[#0B4A99] text-white p-6 space-y-3 shadow-[0_12px_28px_rgba(11,74,153,0.18)]">
-              <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-200">CURRENT STATUS</div>
-              <div className="font-display font-extrabold text-2xl leading-tight">{stageInfo.label}</div>
+          <aside className="lg:col-span-4 min-w-0 space-y-4">
+            <div className="rounded-xl bg-[#0B4A99] text-white p-5 space-y-2.5 shadow-[0_10px_24px_rgba(11,74,153,0.16)]">
+              <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-sky-200">CURRENT STATUS</div>
+              <div className="font-display font-extrabold text-xl leading-tight">{stageInfo.label}</div>
               <div className="h-1.5 w-full rounded-full bg-white/20 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-white transition-all"
@@ -848,9 +848,9 @@ export function TrackComplaintPage() {
               <p className="text-xs text-sky-100 leading-relaxed">{stageInfo.note}</p>
             </div>
 
-            <Card className="p-5 sm:p-6 space-y-4">
-              <h3 className="font-display font-bold text-base text-[#0B4A99]">Ticket details</h3>
-              <dl className="space-y-2.5 text-xs">
+            <Card className="p-4 sm:p-5 space-y-3">
+              <h3 className="font-display font-bold text-sm sm:text-base text-[#0B4A99]">Ticket details</h3>
+              <dl className="space-y-2 text-xs">
                 <div className="flex items-start justify-between gap-3">
                   <dt className="text-[#5C7089]">Tracking no.</dt>
                   <dd className="font-mono font-bold text-[#0B4A99] text-right tabular-nums">
@@ -874,7 +874,7 @@ export function TrackComplaintPage() {
               </dl>
 
               {attachments.length > 0 && (
-                <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
+                <div className="pt-2.5 border-t border-[#E3EAF2] space-y-1.5">
                   {attachments.map((att) => {
                     const isImage = /\.(jpe?g|png|webp|gif)$/i.test(att.original_filename);
                     return (
@@ -899,9 +899,9 @@ export function TrackComplaintPage() {
             </Card>
 
             {!['RESOLVED', 'CLOSED'].includes(ticket.status) && (
-              <div className="rounded-2xl border border-dashed border-[#B8CCE4] bg-white/55 p-5 space-y-1.5">
-                <h3 className="font-display font-bold text-sm text-[#0B4A99]">When it is resolved</h3>
-                <p className="text-xs text-[#5C7089] leading-relaxed">
+              <div className="rounded-xl border border-dashed border-[#B8CCE4] bg-white/55 p-4 space-y-1">
+                <h3 className="font-display font-bold text-xs sm:text-sm text-[#0B4A99]">When it is resolved</h3>
+                <p className="text-[11.5px] text-[#5C7089] leading-relaxed">
                   You will be asked to confirm the fix and rate your experience once our team posts a resolution.
                 </p>
               </div>

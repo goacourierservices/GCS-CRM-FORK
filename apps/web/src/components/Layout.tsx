@@ -77,7 +77,7 @@ export function CustomerLayout({
       <header className="sticky top-0 z-30">
         {showUtilityBar && (
           <div className="bg-[#0B4A99] text-white text-[11px]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-7 flex items-center justify-between gap-4">
               <span className="truncate font-medium text-white/95">
                 Support desk open Mon to Sat, 9:30 AM to 6:30 PM IST
               </span>
@@ -95,7 +95,7 @@ export function CustomerLayout({
         )}
 
         <div className="bg-white border-b border-[#D6E3F2]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
@@ -104,14 +104,14 @@ export function CustomerLayout({
               <GcsBrandLogo variant={showUtilityBar ? 'helpdesk' : 'compact'} />
             </Link>
 
-            <nav className="hidden md:flex items-center gap-6" aria-label="Main navigation">
+            <nav className="hidden md:flex items-center gap-5" aria-label="Main navigation">
               {navLinks.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
                   onClick={() => handleNavClick(item.hashId)}
                   className={cn(
-                    'text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5ED7] rounded',
+                    'text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B5ED7] rounded',
                     item.active ? 'text-[#D83A12]' : 'text-[#142A43] hover:text-[#0B4A99]'
                   )}
                 >
@@ -121,7 +121,7 @@ export function CustomerLayout({
 
               <Link
                 to="/staff/login"
-                className="inline-flex items-center justify-center rounded-lg border border-[#C8DAEE] bg-white px-4 py-1.5 text-[13px] font-semibold text-[#0B4A99] hover:border-[#0B5ED7] hover:bg-[#F4F8FD] whitespace-nowrap shrink-0 transition-colors"
+                className="inline-flex items-center justify-center rounded-lg border border-[#C8DAEE] bg-white px-3.5 py-1 text-[12.5px] font-semibold text-[#0B4A99] hover:border-[#0B5ED7] hover:bg-[#F4F8FD] whitespace-nowrap shrink-0 transition-colors"
               >
                 Staff login
               </Link>
@@ -130,24 +130,24 @@ export function CustomerLayout({
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#C8DAEE] text-[#0B4A99] hover:bg-[#F4F8FD] transition-colors cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-[#C8DAEE] text-[#0B4A99] hover:bg-[#F4F8FD] transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-[#D6E3F2] bg-white px-4 py-3 space-y-1 shadow-md">
+          <div className="md:hidden border-b border-[#D6E3F2] bg-white px-4 py-2.5 space-y-1 shadow-md">
             {navLinks.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
                 onClick={() => handleNavClick(item.hashId)}
                 className={cn(
-                  'block px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors',
+                  'block px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors',
                   item.active ? 'bg-[#FEF1EC] text-[#D83A12]' : 'text-[#142A43] hover:bg-[#F4F8FD]'
                 )}
               >
@@ -158,7 +158,7 @@ export function CustomerLayout({
               <Link
                 to="/staff/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center w-full px-4 py-2.5 rounded-xl border border-[#C8DAEE] bg-[#F4F8FD] text-sm font-semibold text-[#0B4A99] hover:border-[#0B5ED7]"
+                className="flex items-center justify-center w-full px-3.5 py-2 rounded-lg border border-[#C8DAEE] bg-[#F4F8FD] text-[13px] font-semibold text-[#0B4A99] hover:border-[#0B5ED7]"
               >
                 Staff login
               </Link>
@@ -167,17 +167,17 @@ export function CustomerLayout({
         )}
       </header>
 
-      <main className={cn('flex-1 w-full', fullBleed ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10')}>
+      <main className={cn('flex-1 w-full', fullBleed ? '' : 'max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8')}>
         {children}
       </main>
 
       <footer className="bg-[#0B4A99] text-white mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
           <Link to="/" className="font-display font-bold text-sm tracking-tight text-white hover:opacity-90">
             Goa Courier Services&trade;
           </Link>
 
-          <nav className="flex flex-wrap items-center justify-center gap-6 text-white/90 font-medium" aria-label="Footer navigation">
+          <nav className="flex flex-wrap items-center justify-center gap-5 text-white/90 font-medium" aria-label="Footer navigation">
             <Link to="/raise-complaint" className="hover:text-white transition-colors">
               Raise a ticket
             </Link>
@@ -337,22 +337,22 @@ export function StaffLayout({
 
   const renderExpandedSidebar = () => (
     <div className="relative flex flex-col h-full bg-gradient-to-b from-[#0B4C9E] via-[#093F87] to-[#07316B] text-white overflow-hidden">
-      <div className="px-4 py-4 flex items-center justify-between">
+      <div className="px-3.5 py-3 flex items-center justify-between">
         <Link to="/staff" onClick={() => setSidebarOpen(false)}>
           <GcsBrandLogo variant="sidebar" />
         </Link>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden p-2 rounded-lg text-white/80 hover:bg-white/10 cursor-pointer"
+          className="lg:hidden p-1.5 rounded-lg text-white/80 hover:bg-white/10 cursor-pointer"
           aria-label="Close sidebar"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-5">
-        <nav className="space-y-1" aria-label="Ticket queues">
+      <div className="flex-1 overflow-y-auto px-2.5 py-1.5 space-y-3.5">
+        <nav className="space-y-0.5" aria-label="Ticket queues">
           {workspaceNav.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item.to, item.exact);
@@ -362,20 +362,20 @@ export function StaffLayout({
                 to={item.to}
                 onClick={() => setSidebarOpen(false)}
                 className={cn(
-                  'flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all duration-150',
+                  'flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[12.5px] font-medium whitespace-nowrap transition-all duration-150',
                   active
                     ? 'bg-white text-[#0B4A99] font-semibold shadow-sm'
                     : 'text-white/85 hover:bg-white/10 hover:text-white'
                 )}
               >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-[#0B4A99]' : 'text-white/75')} />
+                <span className="flex items-center gap-2 min-w-0">
+                  <Icon className={cn('w-3.5 h-3.5 shrink-0', active ? 'text-[#0B4A99]' : 'text-white/75')} />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge !== null && item.badge > 0 && (
                   <span
                     className={cn(
-                      'min-w-[22px] h-5 px-1.5 rounded-full text-[10px] font-bold font-mono tabular-nums leading-none shrink-0 flex items-center justify-center',
+                      'min-w-[20px] h-4.5 px-1.5 rounded-full text-[10px] font-bold font-mono tabular-nums leading-none shrink-0 flex items-center justify-center',
                       active ? 'bg-[#0B4A99] text-white' : item.badgeTone || 'bg-white/20 text-white'
                     )}
                   >
@@ -387,8 +387,8 @@ export function StaffLayout({
           })}
         </nav>
 
-        <div className="pt-3 border-t border-white/15">
-          <nav className="space-y-1" aria-label="Operations">
+        <div className="pt-2.5 border-t border-white/15">
+          <nav className="space-y-0.5" aria-label="Operations">
             {insightsNav.map((item) => {
               const Icon = item.icon;
               const active = isNavActive(item.to);
@@ -398,13 +398,13 @@ export function StaffLayout({
                   to={item.to}
                   onClick={() => setSidebarOpen(false)}
                   className={cn(
-                    'flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all duration-150',
+                    'flex items-center gap-2 px-3 py-2 rounded-lg text-[12.5px] font-medium whitespace-nowrap transition-all duration-150',
                     active
                       ? 'bg-white text-[#0B4A99] font-semibold shadow-sm'
                       : 'text-white/85 hover:bg-white/10 hover:text-white'
                   )}
                 >
-                  <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-[#0B4A99]' : 'text-white/75')} />
+                  <Icon className={cn('w-3.5 h-3.5 shrink-0', active ? 'text-[#0B4A99]' : 'text-white/75')} />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -414,15 +414,15 @@ export function StaffLayout({
       </div>
 
       {/* Bottom Staff Profile Card + Sign Out */}
-      <div className="p-3.5 border-t border-white/15 space-y-2">
-        <div className="rounded-xl bg-white/10 border border-white/15 px-3 py-2.5 flex items-center justify-between gap-2">
-          <Link to="/staff/profile" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-[#D83A12] text-white text-xs font-bold flex items-center justify-center shrink-0">
+      <div className="p-2.5 border-t border-white/15">
+        <div className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-2 flex items-center justify-between gap-2">
+          <Link to="/staff/profile" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-full bg-[#D83A12] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
               {initials}
             </div>
             <div className="min-w-0 leading-tight">
-              <div className="text-xs font-bold text-white truncate">{user?.fullName || 'Staff User'}</div>
-              <div className="text-[11px] text-white/75 truncate">
+              <div className="text-[11.5px] font-bold text-white truncate">{user?.fullName || 'Staff User'}</div>
+              <div className="text-[10px] text-white/75 truncate">
                 {user?.designation || user?.roleName || 'Support executive'}
               </div>
             </div>
@@ -435,9 +435,9 @@ export function StaffLayout({
               logout();
               navigate('/staff/login');
             }}
-            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-[#D83A12] transition-colors cursor-pointer shrink-0"
+            className="p-1 rounded-md text-white/80 hover:text-white hover:bg-[#D83A12] transition-colors cursor-pointer shrink-0"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -445,13 +445,13 @@ export function StaffLayout({
   );
 
   const renderCompactSidebar = () => (
-    <div className="flex flex-col items-center justify-between h-full py-4 px-2 bg-gradient-to-b from-[#0B4C9E] via-[#093F87] to-[#07316B] text-white">
-      <div className="flex flex-col items-center gap-5 w-full">
+    <div className="flex flex-col items-center justify-between h-full py-3 px-1.5 bg-gradient-to-b from-[#0B4C9E] via-[#093F87] to-[#07316B] text-white">
+      <div className="flex flex-col items-center gap-4 w-full">
         <Link to="/staff" title="Goa Courier Services™ Helpdesk">
           <GcsBrandLogo variant="iconOnly" />
         </Link>
 
-        <nav className="flex flex-col items-center gap-2 w-full" aria-label="Compact navigation">
+        <nav className="flex flex-col items-center gap-1.5 w-full" aria-label="Compact navigation">
           {compactNav.map((item) => {
             const Icon = item.icon;
             return (
@@ -461,24 +461,24 @@ export function StaffLayout({
                 title={item.label}
                 aria-label={item.label}
                 className={cn(
-                  'w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-150',
+                  'w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-150',
                   item.active
                     ? 'bg-white text-[#0B4A99] shadow-sm'
                     : 'text-white/80 hover:bg-white/15 hover:text-white'
                 )}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="w-4 h-4" />
               </Link>
             );
           })}
         </nav>
       </div>
 
-      <div className="flex flex-col items-center gap-2.5">
+      <div className="flex flex-col items-center gap-2">
         <Link
           to="/staff/profile"
           title={`${user?.fullName || 'Profile'} (${user?.designation || user?.roleName || 'Staff'})`}
-          className="w-9 h-9 rounded-full bg-[#D83A12] text-white text-xs font-bold flex items-center justify-center shadow-xs"
+          className="w-8 h-8 rounded-full bg-[#D83A12] text-white text-[11px] font-bold flex items-center justify-center shadow-xs"
         >
           {initials}
         </Link>
@@ -490,21 +490,21 @@ export function StaffLayout({
             logout();
             navigate('/staff/login');
           }}
-          className="w-10 h-10 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-[#D83A12] transition-colors cursor-pointer"
+          className="w-9 h-9 rounded-lg flex items-center justify-center text-white/80 hover:text-white hover:bg-[#D83A12] transition-colors cursor-pointer"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen flex bg-[#ECF3FA] text-[#142A43]">
+    <div className="min-h-screen flex bg-[#ECF3FA] text-[#142A43] overflow-x-hidden">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
           'hidden lg:block shrink-0 sticky top-0 h-screen',
-          compactSidebar ? 'w-[72px]' : 'w-60'
+          compactSidebar ? 'w-[58px]' : 'w-52'
         )}
       >
         {compactSidebar ? renderCompactSidebar() : renderExpandedSidebar()}
@@ -514,19 +514,19 @@ export function StaffLayout({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-[#072E66]/60 backdrop-blur-xs" onClick={() => setSidebarOpen(false)} />
-          <div className="relative w-64 max-w-[82vw] h-full z-10">{renderExpandedSidebar()}</div>
+          <div className="relative w-56 max-w-[82vw] h-full z-10">{renderExpandedSidebar()}</div>
         </div>
       )}
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0">
         {hideTopBar ? (
-          <header className="lg:hidden sticky top-0 z-20 h-14 bg-white border-b border-[#D6E3F2] px-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+          <header className="lg:hidden sticky top-0 z-20 h-12 bg-white border-b border-[#D6E3F2] px-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#C8DAEE] text-[#0B4A99] hover:bg-[#F4F8FD] cursor-pointer"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#C8DAEE] text-[#0B4A99] hover:bg-[#F4F8FD] cursor-pointer"
                 aria-label="Open navigation"
               >
                 <Menu className="w-4 h-4" />
@@ -542,47 +542,47 @@ export function StaffLayout({
             </Link>
           </header>
         ) : (
-          <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-xs border-b border-[#D6E3F2] px-4 lg:px-8 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 flex-1 max-w-lg">
+          <header className="sticky top-0 z-20 h-13 bg-white/95 backdrop-blur-xs border-b border-[#D6E3F2] px-4 lg:px-5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 flex-1 max-w-md min-w-0">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#C8DAEE] text-[#0B4A99] hover:bg-[#F4F8FD] cursor-pointer"
+                className="lg:hidden inline-flex items-center justify-center w-8.5 h-8.5 rounded-lg border border-[#C8DAEE] text-[#0B4A99] hover:bg-[#F4F8FD] cursor-pointer shrink-0"
                 aria-label="Open navigation"
               >
                 <Menu className="w-4 h-4" />
               </button>
 
               <form
-                className="relative flex-1"
+                className="relative flex-1 min-w-0"
                 onSubmit={(e) => {
                   e.preventDefault();
                   navigate(`/staff/tickets${quickSearch.trim() ? `?q=${encodeURIComponent(quickSearch.trim())}` : ''}`);
                 }}
               >
-                <Search className="w-4 h-4 text-[#5C7089] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#5C7089] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
                   placeholder="Search ticket #, tracking #, or customer..."
-                  className="w-full h-10 rounded-xl border border-[#C8DAEE] bg-[#F4F8FD] pl-10 pr-16 text-xs text-[#142A43] placeholder:text-[#5C7089]/75 focus:bg-white focus:border-[#0B5ED7] focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/15"
+                  className="w-full h-8.5 rounded-lg border border-[#C8DAEE] bg-[#F4F8FD] pl-8.5 pr-14 text-xs text-[#142A43] placeholder:text-[#5C7089]/75 focus:bg-white focus:border-[#0B5ED7] focus:outline-none focus:ring-2 focus:ring-[#0B5ED7]/15"
                 />
-                <kbd className="hidden sm:inline-flex items-center rounded-md border border-[#C8DAEE] bg-white px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#5C7089] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                <kbd className="hidden sm:inline-flex items-center rounded border border-[#C8DAEE] bg-white px-1.5 py-0.5 text-[10px] font-mono font-semibold text-[#5C7089] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none">
                   Ctrl + K
                 </kbd>
               </form>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-4 text-xs shrink-0">
+            <div className="flex items-center gap-2.5 text-xs shrink-0">
               <Link
                 to="/staff/tickets?overdue=true"
                 title="SLA & Follow-up Alerts"
-                className="relative inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#C8DAEE] bg-white text-[#0B4A99] hover:bg-[#F4F8FD] transition-colors"
+                className="relative inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#C8DAEE] bg-white text-[#0B4A99] hover:bg-[#F4F8FD] transition-colors"
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-3.5 h-3.5" />
                 {counts && counts.followups > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D83A12] text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D83A12] text-white text-[9.5px] font-bold font-mono tabular-nums flex items-center justify-center">
                     {counts.followups}
                   </span>
                 )}
@@ -590,14 +590,14 @@ export function StaffLayout({
 
               <Link
                 to="/staff/profile"
-                className="hidden sm:flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-xl hover:bg-[#F4F8FD] transition-colors"
+                className="hidden sm:flex items-center gap-2 pl-1 pr-2 py-0.5 rounded-lg hover:bg-[#F4F8FD] transition-colors"
               >
-                <div className="w-9 h-9 rounded-full bg-[#0B4A99] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <div className="w-7.5 h-7.5 rounded-full bg-[#0B4A99] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className="text-left leading-tight">
-                  <div className="text-xs font-bold text-[#072E66] whitespace-nowrap">{user?.fullName}</div>
-                  <div className="text-[11px] text-[#5C7089] whitespace-nowrap">
+                  <div className="text-[11.5px] font-bold text-[#072E66] whitespace-nowrap">{user?.fullName}</div>
+                  <div className="text-[10.5px] text-[#5C7089] whitespace-nowrap">
                     {user?.designation || user?.departmentName || 'Staff Operations'}
                   </div>
                 </div>
@@ -605,16 +605,16 @@ export function StaffLayout({
 
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 text-[#0B4A99] hover:text-[#0B5ED7] font-semibold px-3 sm:px-3.5 py-2 rounded-xl border border-[#C8DAEE] bg-white hover:border-[#0B5ED7] whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-1.5 text-[#0B4A99] hover:text-[#0B5ED7] font-semibold px-2.5 py-1.5 rounded-lg border border-[#C8DAEE] bg-white hover:border-[#0B5ED7] whitespace-nowrap transition-colors text-[11.5px]"
               >
                 <span className="hidden lg:inline">Customer Portal</span>
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3 h-3" />
               </Link>
             </div>
           </header>
         )}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1440px] w-full mx-auto min-w-0">{children}</main>
+        <main className="flex-1 p-3.5 sm:p-4 lg:p-5 max-w-[1360px] w-full mx-auto min-w-0">{children}</main>
       </div>
     </div>
   );
