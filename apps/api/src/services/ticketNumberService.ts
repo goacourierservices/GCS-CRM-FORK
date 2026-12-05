@@ -11,17 +11,19 @@ export async function generateNextTicketNumber(
   timezone = 'Asia/Kolkata'
 ): Promise<string> {
   const { year } = getZonedParts(now, timezone);
-  const settingRow = await tx.queryOne<{ value: { prefix?: string } }>(
+  const settingRow = await tx.queryOne<{ value: { prefix?: string; startSequence?: number } }>(
     `SELECT value FROM system_settings WHERE key = 'ticket_policy'`
   );
   const prefix = settingRow?.value?.prefix || 'GCS';
+  const configuredStart = Number(settingRow?.value?.startSequence);
+  const initialSeq = Number.isInteger(configuredStart) && configuredStart >= 1 ? configuredStart : 1;
 
   const row = await tx.queryOne<{ last_seq: number }>(
     `INSERT INTO ticket_sequences (year, last_seq)
-     VALUES ($1, 1)
+     VALUES ($1, $2)
      ON CONFLICT (year) DO UPDATE SET last_seq = ticket_sequences.last_seq + 1
      RETURNING last_seq`,
-    [year]
+    [year, initialSeq]
   );
 
   if (!row) {

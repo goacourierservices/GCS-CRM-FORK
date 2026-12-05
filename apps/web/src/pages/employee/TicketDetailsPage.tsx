@@ -11,7 +11,9 @@ import {
   MessageCircle,
   Paperclip,
   Send,
+  SlidersHorizontal,
   Trash2,
+  User,
   X,
 } from 'lucide-react';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from '@gcs/shared';
@@ -150,6 +152,9 @@ export function TicketDetailsPage() {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [sendPdfOnDelete, setSendPdfOnDelete] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [handlingOpen, setHandlingOpen] = useState(false);
+  const [customerOpen, setCustomerOpen] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Direct customer WhatsApp / Email + Reference PDF outreach
   const [contactOpen, setContactOpen] = useState(false);
@@ -254,14 +259,34 @@ export function TicketDetailsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const runAction = async (fn: () => Promise<void>, successText: string) => {
+  useEffect(() => {
+    if (!handlingOpen && !customerOpen && !contactOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setHandlingOpen(false);
+        setCustomerOpen(false);
+        setContactOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handlingOpen, customerOpen, contactOpen]);
+
+  const runAction = async (fn: () => Promise<void>, successText: string, closeModalOnSuccess = false) => {
     setBanner(null);
+    setModalError(null);
     try {
       await fn();
       setBanner({ type: 'ok', text: successText });
+      if (closeModalOnSuccess) {
+        setHandlingOpen(false);
+        setCustomerOpen(false);
+      }
       await load();
     } catch (e) {
-      setBanner({ type: 'err', text: e instanceof Error ? e.message : 'Action failed.' });
+      const msg = e instanceof Error ? e.message : 'Action failed.';
+      setBanner({ type: 'err', text: msg });
+      setModalError(msg);
     }
   };
 
@@ -462,6 +487,28 @@ export function TicketDetailsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setModalError(null);
+                setHandlingOpen(true);
+              }}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" /> Handling
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setModalError(null);
+                setCustomerOpen(true);
+              }}
+            >
+              <User className="w-3.5 h-3.5" /> Customer Info
+            </Button>
             {canEscalate && (
               <Button
                 type="button"
@@ -1262,51 +1309,184 @@ export function TicketDetailsPage() {
             )}
           </div>
 
-          {/* Right 4 Columns: Royal Blue SLA Card + Handling Card + Customer Card (Page 8) */}
-          <aside className="lg:col-span-4 space-y-3.5 min-w-0">
-            {/* 1. Solid Royal Blue SLA Card */}
-            <div className="rounded-xl bg-[#0B4A99] text-white p-4 space-y-2 shadow-[0_8px_20px_rgba(11,74,153,0.16)]">
-              <div className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-sky-200">
-                SLA &middot; FIRST RESPONSE
+          {/* Right 4 Columns: Compact Summary Cards + Window Triggers (Zero Scroll) */}
+          <aside className="lg:col-span-4 space-y-3 min-w-0">
+            {/* 1. Compact SLA Card */}
+            <div className="rounded-xl bg-[#0B4A99] text-white p-3.5 space-y-1.5 shadow-[0_8px_20px_rgba(11,74,153,0.16)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200">
+                  SLA &middot; FIRST RESPONSE
+                </span>
+                <span className="font-display font-extrabold text-base leading-none">
+                  {ticket.sla_breached ? 'Breached' : ticket.first_response_at ? 'Met' : 'Pending'}
+                </span>
               </div>
-              <div className="font-display font-extrabold text-2xl leading-none">
-                {ticket.sla_breached ? 'Breached' : ticket.first_response_at ? 'Met' : 'Pending'}
-              </div>
-              <p className="text-xs text-sky-100 leading-relaxed tabular-nums">
+              <div className="text-[11.5px] text-sky-100 tabular-nums">
                 {ticket.first_response_at
-                  ? `First response logged ${formatIST(ticket.first_response_at)}.`
-                  : `Due by ${formatIST(ticket.due_at)}.`}
-              </p>
-              <div className="border-t border-white/20 pt-2.5 space-y-0.5 text-xs">
-                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-200">
-                  INVESTIGATION REVIEW
-                </div>
-                <div className="font-semibold tabular-nums">Due {formatIST(ticket.due_at)}</div>
-                <div className="text-[11px] text-sky-200 tabular-nums">
-                  Age: {Math.floor(ticket.totalAgeMinutes / 60)}h {ticket.totalAgeMinutes % 60}m &middot; Waiting:{' '}
-                  {Math.floor(ticket.totalWaitingMinutes / 60)}h {ticket.totalWaitingMinutes % 60}m
-                </div>
+                  ? `First response: ${formatIST(ticket.first_response_at)}`
+                  : `Due by: ${formatIST(ticket.due_at)}`}
+              </div>
+              <div className="border-t border-white/20 pt-1.5 flex items-center justify-between gap-2 text-[11px] text-sky-200 tabular-nums">
+                <span>Due: {formatIST(ticket.due_at)}</span>
+                <span>
+                  Age {Math.floor(ticket.totalAgeMinutes / 60)}h {ticket.totalAgeMinutes % 60}m
+                </span>
               </div>
             </div>
 
-            {/* 2. Handling Card */}
-            <Card className="p-4 space-y-3">
-              <h2 className="font-display font-bold text-sm text-[#0B4A99]">Handling</h2>
+            {/* 2. Compact Handling Summary Card -> Opens Handling Window */}
+            <Card className="p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-sm text-[#0B4A99]">Handling</h2>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setModalError(null);
+                    setHandlingOpen(true);
+                  }}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  Open Handling
+                </Button>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                <div>
+                  <dt className="text-[10.5px] text-[#5C7089]">Assignee</dt>
+                  <dd className="font-semibold text-[#0B4A99] truncate">{ticket.assignee_name || 'Unassigned'}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10.5px] text-[#5C7089]">Branch / Dept</dt>
+                  <dd className="font-medium text-[#142A43] truncate">
+                    {[ticket.branch_name, ticket.department_name].filter(Boolean).join(' · ') || '—'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10.5px] text-[#5C7089]">Priority</dt>
+                  <dd className="font-semibold text-[#142A43]">{ticket.priority}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10.5px] text-[#5C7089]">Status</dt>
+                  <dd className="font-semibold text-[#142A43]">{ticket.status.replaceAll('_', ' ')}</dd>
+                </div>
+              </dl>
+            </Card>
 
-              {hasPerm('ticket:assign') && !isClosed && (
-                <div className="space-y-2.5">
+            {/* 3. Compact Customer Summary Card -> Opens Customer & Files Window */}
+            <Card className="p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display font-bold text-sm text-[#0B4A99]">Customer</h2>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setModalError(null);
+                    setCustomerOpen(true);
+                  }}
+                >
+                  <User className="w-3.5 h-3.5" />
+                  Customer &amp; Files
+                </Button>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+                <div className="col-span-2 flex items-center justify-between gap-2">
+                  <dt className="text-[#5C7089]">Name</dt>
+                  <dd className="font-semibold text-[#0B4A99] truncate">{ticket.customer_name}</dd>
+                </div>
+                <div className="col-span-2 flex items-center justify-between gap-2">
+                  <dt className="text-[#5C7089]">Phone</dt>
+                  <dd className="font-mono text-[#0B4A99] tabular-nums">{ticket.customer_phone}</dd>
+                </div>
+                <div className="col-span-2 flex items-center justify-between gap-2">
+                  <dt className="text-[#5C7089]">Tracking</dt>
+                  <dd className="font-mono font-semibold text-[#0B4A99] tabular-nums truncate">
+                    {ticket.tracking_number || 'None'}
+                  </dd>
+                </div>
+              </dl>
+
+              {hasPerm('public_comment:add') && (
+                <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-[#E3EAF2]">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="border-[#BCE6D3] text-[#0E6E4A] hover:bg-[#E9F8F1] hover:border-[#159B69]"
+                    onClick={() => openContactModal('WHATSAPP')}
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => openContactModal('EMAIL')}
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Email
+                  </Button>
+                </div>
+              )}
+            </Card>
+          </aside>
+        </div>
+      </div>
+
+      {/* Handling Modal Window */}
+      {handlingOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072E66]/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="handling-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setHandlingOpen(false);
+          }}
+        >
+          <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E3EAF2] pb-3">
+              <div>
+                <h2 id="handling-modal-title" className="font-display font-bold text-base text-[#0B4A99]">
+                  Ticket Handling &middot; {ticket.ticket_number}
+                </h2>
+                <p className="text-xs text-[#5C7089] mt-0.5">
+                  Assign employee, branch, department, priority, and workflow status.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHandlingOpen(false)}
+                className="rounded-lg p-1.5 text-[#5C7089] hover:bg-[#EAF3FC] hover:text-[#0B4A99] cursor-pointer"
+                aria-label="Close handling window"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {modalError && (
+              <div className="rounded-lg border border-[#F4C4B2] bg-[#FEF1EC] p-2.5 text-xs text-[#9E1724]">
+                {modalError}
+              </div>
+            )}
+
+            {hasPerm('ticket:assign') && !isClosed && (
+              <div className="space-y-2.5">
+                <div className="text-xs font-bold text-[#0B4A99]">Assignment</div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#5C7089] mb-1">Assignee</label>
+                  <Select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
+                    <option value="">Select employee...</option>
+                    {dir?.employees.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.full_name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#5C7089] mb-1">Assignee</label>
-                    <Select value={assignTo} onChange={(e) => setAssignTo(e.target.value)}>
-                      <option value="">Select employee...</option>
-                      {dir?.employees.map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.full_name}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block text-[11px] font-semibold text-[#5C7089] mb-1">Branch</label>
                     <Select value={assignBranch} onChange={(e) => setAssignBranch(e.target.value)}>
                       <option value="">Branch...</option>
                       {dir?.branches.map((b) => (
@@ -1315,6 +1495,9 @@ export function TicketDetailsPage() {
                         </option>
                       ))}
                     </Select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#5C7089] mb-1">Department</label>
                     <Select value={assignDept} onChange={(e) => setAssignDept(e.target.value)}>
                       <option value="">Dept...</option>
                       {dir?.departments.map((d) => (
@@ -1324,17 +1507,19 @@ export function TicketDetailsPage() {
                       ))}
                     </Select>
                   </div>
-                  <Input
-                    value={assignRemarks}
-                    onChange={(e) => setAssignRemarks(e.target.value)}
-                    placeholder="Assignment remarks (optional)"
-                  />
-                  <Button
-                    className="w-full"
-                    size="sm"
-                    disabled={!assignTo}
-                    onClick={() =>
-                      runAction(async () => {
+                </div>
+                <Input
+                  value={assignRemarks}
+                  onChange={(e) => setAssignRemarks(e.target.value)}
+                  placeholder="Assignment remarks (optional)"
+                />
+                <Button
+                  className="w-full"
+                  size="sm"
+                  disabled={!assignTo}
+                  onClick={() =>
+                    runAction(
+                      async () => {
                         await apiFetch(`/api/staff/tickets/${ticket.id}/assign`, {
                           method: 'POST',
                           body: JSON.stringify({
@@ -1346,161 +1531,219 @@ export function TicketDetailsPage() {
                           authMode: 'staff',
                         });
                         setAssignRemarks('');
-                      }, 'Ticket assigned and employee notified.')
-                    }
-                  >
-                    Assign / Reassign
-                  </Button>
-                </div>
-              )}
+                      },
+                      'Ticket assigned and employee notified.',
+                      true
+                    )
+                  }
+                >
+                  Assign / Reassign
+                </Button>
+              </div>
+            )}
 
-              {hasPerm('ticket:priority_update') && !isClosed && (
-                <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
-                  <label className="block text-[11px] font-semibold text-[#5C7089]">Priority</label>
-                  <div className="flex gap-2">
-                    <Select value={newPriority} onChange={(e) => setNewPriority(e.target.value)}>
-                      {TICKET_PRIORITIES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </Select>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        runAction(async () => {
+            {hasPerm('ticket:priority_update') && !isClosed && (
+              <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
+                <label className="block text-xs font-bold text-[#0B4A99]">Priority</label>
+                <div className="flex gap-2">
+                  <Select value={newPriority} onChange={(e) => setNewPriority(e.target.value)}>
+                    {TICKET_PRIORITIES.map((p) => (
+                      <option key={p} value={p}>
+                        {p}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      runAction(
+                        async () => {
                           await apiFetch(`/api/staff/tickets/${ticket.id}/priority`, {
                             method: 'PATCH',
                             body: JSON.stringify({ priority: newPriority }),
                             authMode: 'staff',
                           });
-                        }, `Priority updated to ${newPriority} and SLA recalculated.`)
-                      }
-                    >
-                      Save
-                    </Button>
-                  </div>
+                        },
+                        `Priority updated to ${newPriority} and SLA recalculated.`,
+                        true
+                      )
+                    }
+                  >
+                    Save
+                  </Button>
                 </div>
-              )}
+              </div>
+            )}
 
-              <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
-                <label className="block text-[11px] font-semibold text-[#5C7089]">Status</label>
-                <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
-                  {TICKET_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s.replaceAll('_', ' ')}
-                    </option>
-                  ))}
-                </Select>
-                <Input
-                  value={statusReason}
-                  onChange={(e) => setStatusReason(e.target.value)}
-                  placeholder="Reason (required to reopen closed)"
-                />
-                <Button
-                  className="w-full"
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    runAction(async () => {
+            <div className="pt-3 border-t border-[#E3EAF2] space-y-2">
+              <label className="block text-xs font-bold text-[#0B4A99]">Status</label>
+              <Select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
+                {TICKET_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s.replaceAll('_', ' ')}
+                  </option>
+                ))}
+              </Select>
+              <Input
+                value={statusReason}
+                onChange={(e) => setStatusReason(e.target.value)}
+                placeholder="Reason (required to reopen closed)"
+              />
+              <Button
+                className="w-full"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  runAction(
+                    async () => {
                       await apiFetch(`/api/staff/tickets/${ticket.id}/status`, {
                         method: 'PATCH',
                         body: JSON.stringify({ status: newStatus, reason: statusReason || undefined }),
                         authMode: 'staff',
                       });
                       setStatusReason('');
-                    }, `Status updated to ${newStatus}.`)
-                  }
-                >
-                  Update status
-                </Button>
+                    },
+                    `Status updated to ${newStatus}.`,
+                    true
+                  )
+                }
+              >
+                Update status
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Customer Details, Outreach & Attachments Modal Window */}
+      {customerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#072E66]/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="customer-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCustomerOpen(false);
+          }}
+        >
+          <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E3EAF2] pb-3">
+              <div>
+                <h2 id="customer-modal-title" className="font-display font-bold text-base text-[#0B4A99]">
+                  Customer Details &amp; Attachments
+                </h2>
+                <p className="text-xs text-[#5C7089] mt-0.5">
+                  Ticket {ticket.ticket_number} &middot; {ticket.category_name}
+                </p>
               </div>
-            </Card>
+              <button
+                type="button"
+                onClick={() => setCustomerOpen(false)}
+                className="rounded-lg p-1.5 text-[#5C7089] hover:bg-[#EAF3FC] hover:text-[#0B4A99] cursor-pointer"
+                aria-label="Close customer window"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            {/* 3. Customer Card */}
-            <Card className="p-4 space-y-2.5">
-              <h2 className="font-display font-bold text-sm text-[#0B4A99]">Customer</h2>
-              <dl className="space-y-2 text-xs">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#5C7089]">Name</dt>
-                  <dd className="font-semibold text-[#0B4A99] text-right">{ticket.customer_name}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#5C7089]">Phone</dt>
-                  <dd className="font-mono text-[#0B4A99] text-right tabular-nums">{ticket.customer_phone}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#5C7089]">Email</dt>
-                  <dd className="text-[#0B4A99] text-right truncate">{ticket.customer_email}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#5C7089]">Tracking</dt>
-                  <dd className="font-mono font-semibold text-[#0B4A99] text-right tabular-nums">
-                    {ticket.tracking_number || 'None'}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-[#5C7089]">Category</dt>
-                  <dd className="text-[#142A43] text-right">{ticket.category_name}</dd>
-                </div>
-              </dl>
+            <dl className="space-y-2 text-xs rounded-xl border border-[#E3EAF2] bg-[#F4F8FD]/60 p-3.5">
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#5C7089]">Name</dt>
+                <dd className="font-semibold text-[#0B4A99] text-right">{ticket.customer_name}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#5C7089]">Phone</dt>
+                <dd className="font-mono text-[#0B4A99] text-right tabular-nums">{ticket.customer_phone}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#5C7089]">Email</dt>
+                <dd className="text-[#0B4A99] text-right break-all">{ticket.customer_email}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#5C7089]">Tracking</dt>
+                <dd className="font-mono font-semibold text-[#0B4A99] text-right tabular-nums">
+                  {ticket.tracking_number || 'None'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[#5C7089]">Category</dt>
+                <dd className="text-[#142A43] text-right">
+                  {ticket.category_name}
+                  {ticket.subcategory_name ? ` / ${ticket.subcategory_name}` : ''}
+                </dd>
+              </div>
+            </dl>
 
-              {hasPerm('public_comment:add') && (
-                <div className="pt-2.5 border-t border-[#E3EAF2] space-y-2">
-                  <div className="text-[11px] font-semibold text-[#5C7089]">Direct customer outreach</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="border-[#BCE6D3] text-[#0E6E4A] hover:bg-[#E9F8F1] hover:border-[#159B69]"
-                      onClick={() => openContactModal('WHATSAPP')}
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openContactModal('EMAIL')}
-                    >
-                      <Mail className="w-3.5 h-3.5" /> Email
-                    </Button>
-                  </div>
+            {hasPerm('public_comment:add') && (
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-[#0B4A99]">Direct customer outreach</div>
+                <div className="grid grid-cols-2 gap-2">
                   <Button
                     type="button"
                     size="sm"
-                    variant="ghost"
-                    className="w-full text-[#0B4A99] border border-[#E3EAF2]"
-                    onClick={handleDownloadReferencePdf}
+                    variant="outline"
+                    className="border-[#BCE6D3] text-[#0E6E4A] hover:bg-[#E9F8F1] hover:border-[#159B69]"
+                    onClick={() => {
+                      setCustomerOpen(false);
+                      openContactModal('WHATSAPP');
+                    }}
                   >
-                    <FileText className="w-3.5 h-3.5" /> Download Reference PDF
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setCustomerOpen(false);
+                      openContactModal('EMAIL');
+                    }}
+                  >
+                    <Mail className="w-3.5 h-3.5" /> Email
                   </Button>
                 </div>
-              )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="w-full text-[#0B4A99] border border-[#E3EAF2]"
+                  onClick={handleDownloadReferencePdf}
+                >
+                  <FileText className="w-3.5 h-3.5" /> Download Reference PDF
+                </Button>
+              </div>
+            )}
 
-              {data.attachments.length > 0 && (
-                <div className="pt-2.5 border-t border-[#E3EAF2] space-y-1.5">
-                  <div className="text-[11px] font-semibold text-[#5C7089]">Attachments</div>
+            <div className="pt-2 border-t border-[#E3EAF2] space-y-2">
+              <div className="text-xs font-bold text-[#0B4A99]">
+                Attachments ({data.attachments.length})
+              </div>
+              {data.attachments.length === 0 ? (
+                <div className="text-xs text-[#5C7089]">No files attached to this ticket.</div>
+              ) : (
+                <div className="space-y-1.5">
                   {data.attachments.map((att) => (
                     <a
                       key={att.id}
                       href={`${API_BASE}${att.downloadUrl}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 text-xs font-medium text-[#0B5ED7] hover:underline truncate"
+                      className="flex items-center gap-2 rounded-lg border border-[#C8DAEE] bg-[#F4F8FD] px-3 py-2 text-xs font-medium text-[#0B5ED7] hover:bg-[#EAF3FC]"
                     >
-                      <Paperclip className="w-3 h-3 shrink-0" />
+                      <Paperclip className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">{att.original_filename}</span>
+                      {att.is_private && (
+                        <span className="ml-auto text-[10px] font-semibold text-[#9A630C] shrink-0">Private</span>
+                      )}
                     </a>
                   ))}
                 </div>
               )}
-            </Card>
-          </aside>
+            </div>
+          </Card>
         </div>
-      </div>
+      )}
 
       {contactOpen && (
         <div

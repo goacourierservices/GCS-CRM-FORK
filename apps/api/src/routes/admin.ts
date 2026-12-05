@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { PERMISSIONS } from '@gcs/shared';
+import { formatTicketNumber, getZonedParts, PERMISSIONS } from '@gcs/shared';
 import type { DbClient } from '../db/types.js';
 import type { HonoVariables } from '../types.js';
 import { requireEmployeeAuth, requirePermission } from '../middleware/auth.js';
@@ -391,10 +391,37 @@ adminRoutes.post('/cleanup-dummy-data', requirePermission(PERMISSIONS.ADMIN_CONF
   return c.json(result);
 });
 
+async function getMaxExistingSequenceForYear(
+  db: DbClient,
+  prefix: string,
+  year: number
+): Promise<number> {
+  const matchPrefix = `${prefix.toUpperCase()}-${year}-`;
+  const rows = await db.query<{ ticket_number: string }>(
+    `SELECT ticket_number FROM tickets WHERE UPPER(ticket_number) LIKE $1`,
+    [`${matchPrefix}%`]
+  );
+  let maxSeq = 0;
+  for (const row of rows) {
+    const upper = row.ticket_number.trim().toUpperCase();
+    const tail = upper.slice(matchPrefix.length);
+    if (/^\d+$/.test(tail)) {
+      const seq = Number.parseInt(tail, 10);
+      if (Number.isInteger(seq) && seq > maxSeq) {
+        maxSeq = seq;
+      }
+    }
+  }
+  return maxSeq;
+}
+
 // --- Configuration: Branches, Departments, Categories, Partners, SLAs, Holidays, Templates, Settings ---
 adminRoutes.get('/config', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {
   const db = c.get('db');
-  const [branches, departments, categories, subcategories, partners, slaPolicies, holidays, emailTemplates, settings] =
+  const env = c.get('env');
+  const { year } = getZonedParts(new Date(), env.APP_TIMEZONE);
+
+  const [branches, departments, categories, subcategories, partners, slaPolicies, holidays, emailTemplates, settings, seqRow] =
     await Promise.all([
       db.query(`SELECT * FROM branches ORDER BY name ASC`),
       db.query(`SELECT * FROM departments ORDER BY name ASC`),
@@ -404,8 +431,19 @@ adminRoutes.get('/config', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c
       db.query(`SELECT * FROM sla_policies ORDER BY CASE priority WHEN 'URGENT' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'NORMAL' THEN 3 ELSE 4 END`),
       db.query(`SELECT id, TO_CHAR(holiday_date, 'YYYY-MM-DD') AS holiday_date, name, is_active FROM holidays ORDER BY holiday_date ASC`),
       db.query(`SELECT * FROM email_templates ORDER BY name ASC`),
-      db.query(`SELECT * FROM system_settings ORDER BY key ASC`),
+      db.query<{ key: string; value: Record<string, unknown>; description: string | null }>(
+        `SELECT * FROM system_settings ORDER BY key ASC`
+      ),
+      db.queryOne<{ year: number; last_seq: number }>(`SELECT year, last_seq FROM ticket_sequences WHERE year = $1`, [year]),
     ]);
+
+  const policy = settings.find((s) => s.key === 'ticket_policy')?.value ?? {};
+  const prefix = typeof policy.prefix === 'string' && policy.prefix.trim() ? policy.prefix.trim().toUpperCase() : 'GCS';
+  const configuredStart = Number(policy.startSequence);
+  const startSequence = Number.isInteger(configuredStart) && configuredStart >= 1 ? configuredStart : 1;
+  const lastSeq = seqRow ? Number(seqRow.last_seq) : 0;
+  const nextSeq = seqRow ? lastSeq + 1 : startSequence;
+  const maxExistingSeq = await getMaxExistingSequenceForYear(db, prefix, year);
 
   return c.json({
     branches,
@@ -417,7 +455,139 @@ adminRoutes.get('/config', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c
     holidays,
     emailTemplates,
     settings,
+    ticketSequence: {
+      year,
+      prefix,
+      lastSeq,
+      startSequence,
+      nextSeq,
+      nextTicketPreview: formatTicketNumber(year, nextSeq, prefix),
+      maxExistingSeq,
+    },
   });
+});
+
+adminRoutes.put('/ticket-sequence', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {
+  const emp = c.get('employee')!;
+  const db = c.get('db');
+  const env = c.get('env');
+  const { year: currentYear } = getZonedParts(new Date(), env.APP_TIMEZONE);
+
+  const schema = z.object({
+    nextSequence: z.coerce.number().int().min(1, 'Start sequence must be at least 1.').max(99999999, 'Start sequence is too large.'),
+    year: z.coerce.number().int().min(2000).max(9999).optional(),
+    prefix: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{2,10}$/, 'Prefix must be 2 to 10 uppercase letters or digits.')
+      .optional(),
+    applyToFutureYears: z.boolean().optional(),
+  });
+
+  const parsed = schema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) {
+    return c.json({ error: parsed.error.issues[0]?.message || 'Invalid ticket sequence settings.' }, 400);
+  }
+
+  const targetYear = parsed.data.year ?? currentYear;
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const policyRow = await tx.queryOne<{ value: Record<string, unknown> }>(
+        `SELECT value FROM system_settings WHERE key = 'ticket_policy'`
+      );
+      const currentPolicy = policyRow?.value ?? {
+        prefix: 'GCS',
+        autoCloseDays: 7,
+        reopenWindowDays: 14,
+        requireCustomerOtp: true,
+      };
+      const effectivePrefix =
+        parsed.data.prefix ??
+        (typeof currentPolicy.prefix === 'string' && currentPolicy.prefix.trim()
+          ? currentPolicy.prefix.trim().toUpperCase()
+          : 'GCS');
+
+      const maxExistingSeq = await getMaxExistingSequenceForYear(tx, effectivePrefix, targetYear);
+      if (parsed.data.nextSequence <= maxExistingSeq) {
+        throw new Error(
+          `CONFLICT:Tickets up to #${maxExistingSeq} (${formatTicketNumber(targetYear, maxExistingSeq, effectivePrefix)}) already exist for ${targetYear}. Choose at least ${maxExistingSeq + 1}.`
+        );
+      }
+
+      const prevSeqRow = await tx.queryOne<{ last_seq: number }>(
+        `SELECT last_seq FROM ticket_sequences WHERE year = $1`,
+        [targetYear]
+      );
+      const newLastSeq = parsed.data.nextSequence - 1;
+
+      await tx.execute(
+        `INSERT INTO ticket_sequences (year, last_seq)
+         VALUES ($1, $2)
+         ON CONFLICT (year) DO UPDATE SET last_seq = EXCLUDED.last_seq`,
+        [targetYear, newLastSeq]
+      );
+
+      const currentStartSeq = Number(currentPolicy.startSequence);
+      const nextPolicy = {
+        ...currentPolicy,
+        prefix: effectivePrefix,
+        ...(parsed.data.applyToFutureYears !== undefined
+          ? { startSequence: parsed.data.applyToFutureYears ? parsed.data.nextSequence : 1 }
+          : Number.isInteger(currentStartSeq) && currentStartSeq >= 1
+            ? { startSequence: currentStartSeq }
+            : {}),
+      };
+
+      await tx.execute(
+        `INSERT INTO system_settings (key, value, updated_by, updated_at)
+         VALUES ('ticket_policy', $1::jsonb, $2, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = $2, updated_at = NOW()`,
+        [JSON.stringify(nextPolicy), emp.id]
+      );
+
+      const nextTicketPreview = formatTicketNumber(targetYear, parsed.data.nextSequence, effectivePrefix);
+
+      await recordAuditLog(tx, {
+        actorType: 'EMPLOYEE',
+        actorId: emp.id,
+        actorName: emp.fullName,
+        action: 'TICKET_SEQUENCE_UPDATED',
+        entityType: 'ticket_sequence',
+        entityId: String(targetYear),
+        ipAddress: c.get('clientIp'),
+        details: {
+          year: targetYear,
+          prefix: effectivePrefix,
+          previousLastSeq: prevSeqRow?.last_seq ?? 0,
+          newLastSeq,
+          nextSequence: parsed.data.nextSequence,
+          nextTicketPreview,
+          applyToFutureYears: Boolean(parsed.data.applyToFutureYears),
+        },
+      });
+
+      return {
+        ok: true,
+        year: targetYear,
+        prefix: effectivePrefix,
+        lastSeq: newLastSeq,
+        nextSeq: parsed.data.nextSequence,
+        startSequence: Number(nextPolicy.startSequence) >= 1 ? Number(nextPolicy.startSequence) : 1,
+        nextTicketPreview,
+        maxExistingSeq,
+      };
+    });
+
+    return c.json(result);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to update ticket sequence.';
+    if (msg.startsWith('CONFLICT:')) {
+      return c.json({ error: msg.slice('CONFLICT:'.length) }, 400);
+    }
+    return c.json({ error: msg }, 500);
+  }
 });
 
 adminRoutes.post('/branches', requirePermission(PERMISSIONS.ADMIN_CONFIG), async (c) => {

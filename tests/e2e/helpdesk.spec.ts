@@ -63,7 +63,8 @@ test('Full End-to-End Flow: Landing -> 4-Step Complaint -> Staff Resolution -> C
   await page.getByRole('link', { name: ticketNumber }).click();
   await expect(page.getByRole('heading', { name: subject })).toBeVisible();
 
-  // Manager assigns employee (NEW -> ASSIGNED)
+  // Manager assigns employee via Handling window (NEW -> ASSIGNED)
+  await page.getByRole('button', { name: /Open Handling/i }).click();
   const employeeSelect = page.locator('select').filter({ hasText: 'Select employee...' });
   await employeeSelect.selectOption({ label: 'Sneha Fernandes (Support Executive)' });
   const assignBtn = page.getByRole('button', { name: 'Assign / Reassign' });

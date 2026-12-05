@@ -6,6 +6,7 @@ import { seedDemoData } from '../db/seedDemo.js';
 import { getEnvDefaults } from '../lib/env.js';
 import { MemoryStorage } from '../lib/storage.js';
 import { getResolvedRetentionCutoff, runSlaAndLifecycleSweep } from '../services/slaService.js';
+import { generateNextTicketNumber } from '../services/ticketNumberService.js';
 
 describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', () => {
   let db: PGliteAdapter;
@@ -751,5 +752,95 @@ describe('GCS Helpdesk API Integration & Security Tests (SRS 26.2, 26.4 & 27)', 
     const errBody = (await otpRes.json()) as Record<string, unknown>;
     expect('devOtpPreview' in errBody).toBe(false);
     expect(String(errBody.error)).toContain('Email verification service is not configured');
+  });
+
+  it('allows Super Admin to configure ticket start sequence with permission and collision checks', async () => {
+    const adminToken = await loginAs('admin@goacourierservices.com');
+    const execToken = await loginAs('sneha@goacourierservices.com');
+
+    // Non-admin cannot change ticket sequence
+    const forbiddenRes = await app.request('/api/admin/ticket-sequence', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${execToken}` },
+      body: JSON.stringify({ nextSequence: 500 }),
+    });
+    expect(forbiddenRes.status).toBe(403);
+
+    // Super Admin can inspect current ticket sequence info
+    const cfgBeforeRes = await app.request('/api/admin/config', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    expect(cfgBeforeRes.status).toBe(200);
+    const cfgBefore = (await cfgBeforeRes.json()) as {
+      categories: Array<{ id: string }>;
+      ticketSequence: { year: number; prefix: string; nextSeq: number; maxExistingSeq: number };
+    };
+    expect(cfgBefore.ticketSequence.maxExistingSeq).toBeGreaterThanOrEqual(1);
+
+    // Setting a sequence <= maxExistingSeq must be rejected to prevent duplicate ticket numbers
+    const collisionRes = await app.request('/api/admin/ticket-sequence', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        year: cfgBefore.ticketSequence.year,
+        nextSequence: cfgBefore.ticketSequence.maxExistingSeq,
+      }),
+    });
+    expect(collisionRes.status).toBe(400);
+
+    // Configure starting sequence to 500 and apply to future years
+    const updateRes = await app.request('/api/admin/ticket-sequence', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        year: cfgBefore.ticketSequence.year,
+        prefix: 'GCS',
+        nextSequence: 500,
+        applyToFutureYears: true,
+      }),
+    });
+    expect(updateRes.status).toBe(200);
+    const updated = (await updateRes.json()) as { nextSeq: number; nextTicketPreview: string };
+    expect(updated.nextSeq).toBe(500);
+    expect(updated.nextTicketPreview).toBe(`GCS-${cfgBefore.ticketSequence.year}-000500`);
+
+    // Next two customer complaints must start at 000500 and increment sequentially
+    const t1Res = await app.request('/api/public/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'Sequence Customer One',
+        phoneCountryCode: '+91',
+        phone: '9822990011',
+        email: 'seq1@example.com',
+        categoryId: cfgBefore.categories[0].id,
+        subject: 'Start sequence verification one',
+        description: 'Testing custom starting sequence number generation.',
+      }),
+    });
+    expect(t1Res.status).toBe(201);
+    const t1 = (await t1Res.json()) as { ticketNumber: string };
+    expect(t1.ticketNumber).toBe(`GCS-${cfgBefore.ticketSequence.year}-000500`);
+
+    const t2Res = await app.request('/api/public/tickets', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName: 'Sequence Customer Two',
+        phoneCountryCode: '+91',
+        phone: '9822990022',
+        email: 'seq2@example.com',
+        categoryId: cfgBefore.categories[0].id,
+        subject: 'Start sequence verification two',
+        description: 'Testing sequential increment after custom start sequence.',
+      }),
+    });
+    expect(t2Res.status).toBe(201);
+    const t2 = (await t2Res.json()) as { ticketNumber: string };
+    expect(t2.ticketNumber).toBe(`GCS-${cfgBefore.ticketSequence.year}-000501`);
+
+    // A future year with no row yet also starts at 500 when applyToFutureYears is enabled
+    const futureTicketNum = await generateNextTicketNumber(db, new Date('2028-06-15T10:00:00Z'), 'Asia/Kolkata');
+    expect(futureTicketNum).toBe('GCS-2028-000500');
   });
 });

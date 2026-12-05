@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgeCheck,
   Briefcase,
@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Filter,
+  Hash,
   KeyRound,
   Layers,
   Lock,
@@ -65,6 +66,15 @@ interface AdminConfigPayload {
   holidays: Array<{ id: string; holiday_date: string; name: string }>;
   emailTemplates: Array<{ key: string; name: string; subject_template: string; body_template: string }>;
   settings: Array<{ key: string; value: Record<string, unknown>; description: string | null }>;
+  ticketSequence?: {
+    year: number;
+    prefix: string;
+    lastSeq: number;
+    startSequence: number;
+    nextSeq: number;
+    nextTicketPreview: string;
+    maxExistingSeq: number;
+  };
 }
 
 interface AdminTicketRow {
@@ -118,6 +128,8 @@ export function AdminPage() {
   // Edit user form
   const [editUser, setEditUser] = useState<EditUserForm | null>(null);
   const [showEditPwd, setShowEditPwd] = useState(false);
+  const [editScrollTick, setEditScrollTick] = useState(0);
+  const editFormRef = useRef<HTMLDivElement | null>(null);
 
   // Employee list filters
   const [userSearch, setUserSearch] = useState('');
@@ -137,6 +149,12 @@ export function AdminPage() {
   const [holidayDate, setHolidayDate] = useState('');
   const [holidayName, setHolidayName] = useState('');
 
+  // Ticket start sequence settings
+  const [seqPrefix, setSeqPrefix] = useState('GCS');
+  const [seqYear, setSeqYear] = useState(String(new Date().getFullYear()));
+  const [seqNext, setSeqNext] = useState('1');
+  const [seqApplyFuture, setSeqApplyFuture] = useState(false);
+
   const load = async () => {
     const [uRes, cRes, tRes, nRes, aRes] = await Promise.all([
       apiFetch<{ users: Array<Record<string, string | null>> }>('/api/admin/users', { authMode: 'staff' }).catch(() => ({
@@ -155,6 +173,12 @@ export function AdminPage() {
     ]);
     setUsers(uRes.users);
     setCfg(cRes);
+    if (cRes?.ticketSequence) {
+      setSeqPrefix(cRes.ticketSequence.prefix);
+      setSeqYear(String(cRes.ticketSequence.year));
+      setSeqNext(String(cRes.ticketSequence.nextSeq));
+      setSeqApplyFuture(cRes.ticketSequence.startSequence > 1);
+    }
     setAdminTickets(tRes.tickets);
     if (tRes.tickets.length && !tRes.tickets.some((t) => t.id === keepTicketId)) {
       setKeepTicketId(tRes.tickets[tRes.tickets.length - 1].id);
@@ -167,6 +191,30 @@ export function AdminPage() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (editScrollTick === 0) return;
+    requestAnimationFrame(() => {
+      editFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [editScrollTick]);
+
+  const openEditUser = (u: Record<string, string | null>) => {
+    setShowEditPwd(false);
+    setEditUser({
+      id: String(u.id),
+      employeeId: String(u.employee_id || ''),
+      fullName: String(u.full_name || ''),
+      email: String(u.email || ''),
+      phone: String(u.phone || ''),
+      designation: String(u.designation || ''),
+      branchId: String(u.branch_id || ''),
+      departmentId: String(u.department_id || ''),
+      accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
+      newPassword: '',
+    });
+    setEditScrollTick((n) => n + 1);
+  };
 
   const act = async (fn: () => Promise<void>, success: string) => {
     setMsg(null);
@@ -251,7 +299,7 @@ export function AdminPage() {
         <div className="border-b border-[#D6E3F2] flex items-center gap-5 overflow-x-auto">
           {[
             { id: 'users', label: 'Employees', icon: Users },
-            { id: 'data', label: 'Dummy Data & Tickets', icon: Database },
+            { id: 'data', label: 'Tickets & Sequence', icon: Database },
             { id: 'org', label: 'Branches, Categories & Partners', icon: Store },
             { id: 'sla', label: 'SLAs & Holidays', icon: Calendar },
             { id: 'emails', label: 'Email Templates & Queue', icon: Mail },
@@ -330,7 +378,8 @@ export function AdminPage() {
               </div>
             </div>
             {editUser && (
-              <Card className="p-5 space-y-4 border-2 border-[#0B5ED7]/40 bg-[#F4F8FD]">
+              <div ref={editFormRef} className="scroll-mt-4">
+                <Card className="p-5 space-y-4 border-2 border-[#0B5ED7]/40 bg-[#F4F8FD]">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-bold text-sm text-[#0B4A99] font-display flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-[#0B5ED7]" />
@@ -502,7 +551,8 @@ export function AdminPage() {
                     </Button>
                   </div>
                 </form>
-              </Card>
+                </Card>
+              </div>
             )}
 
             <Card className="overflow-hidden">
@@ -793,21 +843,7 @@ export function AdminPage() {
                           size="sm"
                           variant="outline"
                           className="rounded-xl flex-1"
-                          onClick={() => {
-                            setShowEditPwd(false);
-                            setEditUser({
-                              id: String(u.id),
-                              employeeId: String(u.employee_id || ''),
-                              fullName: String(u.full_name || ''),
-                              email: String(u.email || ''),
-                              phone: String(u.phone || ''),
-                              designation: String(u.designation || ''),
-                              branchId: String(u.branch_id || ''),
-                              departmentId: String(u.department_id || ''),
-                              accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
-                              newPassword: '',
-                            });
-                          }}
+                          onClick={() => openEditUser(u)}
                         >
                           <Pencil className="w-3 h-3" />
                           Adjust
@@ -928,21 +964,7 @@ export function AdminPage() {
                                 size="sm"
                                 variant="outline"
                                 className="rounded-lg whitespace-nowrap"
-                                onClick={() => {
-                                  setShowEditPwd(false);
-                                  setEditUser({
-                                    id: String(u.id),
-                                    employeeId: String(u.employee_id || ''),
-                                    fullName: String(u.full_name || ''),
-                                    email: String(u.email || ''),
-                                    phone: String(u.phone || ''),
-                                    designation: String(u.designation || ''),
-                                    branchId: String(u.branch_id || ''),
-                                    departmentId: String(u.department_id || ''),
-                                    accountStatus: u.account_status === 'DEACTIVATED' ? 'DEACTIVATED' : 'ACTIVE',
-                                    newPassword: '',
-                                  });
-                                }}
+                                onClick={() => openEditUser(u)}
                               >
                                 <Pencil className="w-3 h-3" />
                                 Adjust
@@ -1008,6 +1030,112 @@ export function AdminPage() {
 
         {tab === 'data' && (
           <div className="space-y-5">
+            <Card className="p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div>
+                  <h2 className="font-bold text-sm text-[#0B4A99] font-display flex items-center gap-2">
+                    <Hash className="w-4 h-4 text-[#0B5ED7]" />
+                    <span>Ticket Numbering &amp; Start Sequence</span>
+                  </h2>
+                  <p className="text-xs text-[#5C7089] mt-1">
+                    Configure the starting sequence number for newly raised complaints (minimum allowed:{' '}
+                    <span className="font-mono font-semibold text-[#102C49]">
+                      #{(cfg?.ticketSequence?.maxExistingSeq ?? 0) + 1}
+                    </span>
+                    ).
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#EAF3FC] border border-[#C5DCF5] px-3 py-1.5 text-xs font-mono font-semibold text-[#0B4A99]">
+                  Next:{' '}
+                  {`${(seqPrefix.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') || 'GCS').slice(0, 10)}-${
+                    Number.parseInt(seqYear, 10) >= 2000 && Number.parseInt(seqYear, 10) <= 9999
+                      ? Number.parseInt(seqYear, 10)
+                      : cfg?.ticketSequence?.year ?? new Date().getFullYear()
+                  }-${String(
+                    Number.parseInt(seqNext, 10) >= 1 ? Number.parseInt(seqNext, 10) : 1
+                  ).padStart(6, '0')}`}
+                </div>
+              </div>
+
+              <form
+                className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const nextNum = Number.parseInt(seqNext, 10);
+                  const yrNum = Number.parseInt(seqYear, 10);
+                  act(async () => {
+                    await apiFetch('/api/admin/ticket-sequence', {
+                      method: 'PUT',
+                      body: JSON.stringify({
+                        prefix: seqPrefix.trim().toUpperCase(),
+                        year: yrNum,
+                        nextSequence: nextNum,
+                        applyToFutureYears: seqApplyFuture,
+                      }),
+                      authMode: 'staff',
+                    });
+                  }, `Updated next ticket start sequence to #${nextNum}.`);
+                }}
+              >
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Ticket Prefix
+                  </label>
+                  <Input
+                    required
+                    maxLength={10}
+                    value={seqPrefix}
+                    onChange={(e) => setSeqPrefix(e.target.value.toUpperCase())}
+                    placeholder="GCS"
+                    className="font-mono uppercase"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Target Year
+                  </label>
+                  <Input
+                    type="number"
+                    required
+                    min={2000}
+                    max={9999}
+                    value={seqYear}
+                    onChange={(e) => setSeqYear(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#142A43] mb-1">
+                    Next / Start Sequence #
+                  </label>
+                  <Input
+                    type="number"
+                    required
+                    min={(cfg?.ticketSequence?.maxExistingSeq ?? 0) + 1}
+                    max={99999999}
+                    step={1}
+                    value={seqNext}
+                    onChange={(e) => setSeqNext(e.target.value)}
+                    placeholder="e.g. 1 or 1001"
+                    className="font-mono tabular-nums"
+                  />
+                </div>
+
+                <div className="sm:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label className="flex items-center gap-2 text-xs text-[#102C49] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={seqApplyFuture}
+                      onChange={(e) => setSeqApplyFuture(e.target.checked)}
+                    />
+                    <span>Also start future calendar years from this sequence number</span>
+                  </label>
+                  <Button type="submit" size="md">
+                    Save Start Sequence
+                  </Button>
+                </div>
+              </form>
+            </Card>
+
             <Card className="p-5 space-y-4">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div>
