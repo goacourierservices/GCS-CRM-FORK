@@ -73,7 +73,7 @@ export function CustomerLayout({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#ECF3FA] text-[#142A43]">
+    <div className="min-h-screen flex flex-col bg-[#ECF3FA] text-[#142A43] overflow-x-clip">
       <header className="sticky top-0 z-30">
         {showUtilityBar && (
           <div className="bg-[#0B4A99] text-white text-[11px]">
@@ -445,7 +445,7 @@ export function StaffLayout({
   );
 
   const renderCompactSidebar = () => (
-    <div className="flex flex-col items-center justify-between h-full py-3 px-1.5 bg-gradient-to-b from-[#0B4C9E] via-[#093F87] to-[#07316B] text-white">
+    <div className="flex flex-col items-center justify-between h-full overflow-y-auto py-3 px-1.5 bg-gradient-to-b from-[#0B4C9E] via-[#093F87] to-[#07316B] text-white">
       <div className="flex flex-col items-center gap-4 w-full">
         <Link to="/staff" title="Goa Courier Services™ Helpdesk">
           <GcsBrandLogo variant="iconOnly" />
@@ -499,11 +499,11 @@ export function StaffLayout({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#ECF3FA] text-[#142A43] overflow-x-hidden">
+    <div className="min-h-screen flex bg-[#ECF3FA] text-[#142A43] overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          'hidden lg:block shrink-0 sticky top-0 h-screen',
+          'hidden lg:block shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start',
           compactSidebar ? 'w-[58px]' : 'w-52'
         )}
       >
@@ -514,7 +514,7 @@ export function StaffLayout({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="fixed inset-0 bg-[#072E66]/60 backdrop-blur-xs" onClick={() => setSidebarOpen(false)} />
-          <div className="relative w-56 max-w-[82vw] h-full z-10">{renderExpandedSidebar()}</div>
+          <div className="relative w-56 max-w-[82vw] h-full z-10 overscroll-contain">{renderExpandedSidebar()}</div>
         </div>
       )}
 

@@ -241,9 +241,9 @@ export function RaiseComplaintPage() {
 
   return (
     <CustomerLayout hideChrome>
-      <div className="min-h-screen flex flex-col lg:flex-row bg-white">
+      <div className="min-h-screen flex flex-col lg:flex-row bg-white overflow-x-clip">
         {/* Left Deep Navy Coastal Sidebar (Pages 4-6) */}
-        <aside className="relative lg:w-[290px] xl:w-[310px] shrink-0 bg-[#072E66] text-white flex flex-col justify-between p-5 sm:p-6 lg:p-7 overflow-hidden">
+        <aside className="relative lg:w-[290px] xl:w-[310px] shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start bg-[#072E66] text-white flex flex-col justify-between p-5 sm:p-6 lg:p-7 overflow-y-auto overflow-x-hidden">
           <div className="absolute inset-0 pointer-events-none select-none">
             <img
               src={supportCoastlineImg}

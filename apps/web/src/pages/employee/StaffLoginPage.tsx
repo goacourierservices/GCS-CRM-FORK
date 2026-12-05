@@ -36,9 +36,9 @@ export function StaffLoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-[#ECF3FA] text-[#142A43]">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-[#ECF3FA] text-[#142A43] overflow-x-clip">
       {/* Left Brand Panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-[#072E66] text-white p-9 relative overflow-hidden">
+      <div className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between bg-[#072E66] text-white p-9 relative overflow-hidden">
         <img
           src={supportCoastlineImg}
           alt=""

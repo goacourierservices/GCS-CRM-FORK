@@ -868,12 +868,12 @@ export function AdminPage() {
                 <table className="w-full text-[11.5px] text-left">
                   <thead className="bg-[#F6F9FD] border-b border-[#E3EAF2] text-[#65758A] font-semibold">
                     <tr>
-                      <th className="px-3 py-2.5 whitespace-nowrap">Employee ID</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">Name &amp; Email</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">Designation</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">Dept / Branch</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap">Status</th>
-                      <th className="px-3 py-2.5 whitespace-nowrap text-right">Actions</th>
+                      <th className="px-2.5 py-2.5 whitespace-nowrap">Employee ID</th>
+                      <th className="px-2.5 py-2.5 whitespace-nowrap">Name &amp; Email</th>
+                      <th className="px-2.5 py-2.5 whitespace-nowrap">Designation</th>
+                      <th className="px-2.5 py-2.5 whitespace-nowrap">Dept / Branch</th>
+                      <th className="px-2.5 py-2.5 whitespace-nowrap">Status</th>
+                      <th className="px-2.5 py-2.5 whitespace-nowrap text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E3EAF2]">
@@ -882,10 +882,10 @@ export function AdminPage() {
                       const avatarClass = AVATAR_TONES[idx % AVATAR_TONES.length];
                       return (
                         <tr key={String(u.id)} className="hover:bg-[#F5F8FC]/70 transition-colors">
-                          <td className="px-3 py-2 font-mono tabular-nums text-[#102C49] whitespace-nowrap">
+                          <td className="px-2.5 py-2 font-mono tabular-nums text-[#102C49] whitespace-nowrap">
                             {u.employee_id}
                           </td>
-                          <td className="px-3 py-2 max-w-[230px]">
+                          <td className="px-2.5 py-2 max-w-[190px]">
                             <div className="flex items-center gap-2 min-w-0">
                               <span
                                 className={cn(
@@ -899,19 +899,19 @@ export function AdminPage() {
                                 <div className="font-semibold text-[#142A43] truncate">
                                   {u.full_name}
                                   {isSelf && (
-                                    <span className="ml-1.5 text-[10px] font-normal text-[#0B66E4]">(You)</span>
+                                    <span className="ml-1 text-[10px] font-normal text-[#0B66E4]">(You)</span>
                                   )}
                                 </div>
                                 <div className="text-[11px] text-[#65758A] truncate">{u.email}</div>
                               </div>
                             </div>
                           </td>
-                          <td className="px-3 py-2 text-[#142A43] max-w-[150px] truncate">{u.designation || '\u2014'}</td>
-                          <td className="px-3 py-2 max-w-[160px]">
+                          <td className="px-2.5 py-2 text-[#142A43] max-w-[120px] truncate">{u.designation || '\u2014'}</td>
+                          <td className="px-2.5 py-2 max-w-[130px]">
                             <div className="text-[#142A43] truncate">{u.department_name || '\u2014'}</div>
                             <div className="text-[10.5px] text-[#65758A] truncate">{u.branch_name || '\u2014'}</div>
                           </td>
-                          <td className="px-3 py-2 whitespace-nowrap">
+                          <td className="px-2.5 py-2 whitespace-nowrap">
                             <span
                               className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-semibold ${
                                 u.account_status === 'ACTIVE'
@@ -922,7 +922,7 @@ export function AdminPage() {
                               {u.account_status}
                             </span>
                           </td>
-                          <td className="px-3 py-2 whitespace-nowrap">
+                          <td className="px-2.5 py-2 whitespace-nowrap">
                             <div className="flex items-center justify-end gap-1.5 flex-nowrap">
                               <Button
                                 size="sm"
@@ -1198,7 +1198,7 @@ export function AdminPage() {
                 Branches ({cfg.branches.length})
               </h2>
               <form
-                className="flex gap-2"
+                className="flex flex-wrap gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   act(async () => {
@@ -1217,13 +1217,14 @@ export function AdminPage() {
                   value={branchCode}
                   onChange={(e) => setBranchCode(e.target.value)}
                   placeholder="Code (GOA-PNJ)"
-                  className="w-36"
+                  className="sm:w-32 shrink-0"
                 />
                 <Input
                   required
                   value={branchName}
                   onChange={(e) => setBranchName(e.target.value)}
                   placeholder="Branch Name"
+                  className="flex-1 min-w-[150px]"
                 />
                 <Button type="submit" size="sm">
                   Add
@@ -1244,7 +1245,7 @@ export function AdminPage() {
                 Complaint Categories ({cfg.categories.length})
               </h2>
               <form
-                className="flex gap-2"
+                className="flex flex-wrap gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   act(async () => {
@@ -1262,6 +1263,7 @@ export function AdminPage() {
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
                   placeholder="New Category Name"
+                  className="flex-1 min-w-[180px]"
                 />
                 <Button type="submit" size="sm">
                   Add
@@ -1361,7 +1363,7 @@ export function AdminPage() {
             <Card className="p-5 space-y-4">
               <h2 className="font-bold text-sm text-[#102C49] font-display">Holiday Calendar</h2>
               <form
-                className="flex gap-2"
+                className="flex flex-wrap gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   act(async () => {
@@ -1380,13 +1382,14 @@ export function AdminPage() {
                   required
                   value={holidayDate}
                   onChange={(e) => setHolidayDate(e.target.value)}
-                  className="w-40"
+                  className="sm:w-36 shrink-0"
                 />
                 <Input
                   required
                   value={holidayName}
                   onChange={(e) => setHolidayName(e.target.value)}
                   placeholder="Holiday Name"
+                  className="flex-1 min-w-[150px]"
                 />
                 <Button type="submit" size="sm">
                   Add
@@ -1451,15 +1454,15 @@ export function AdminPage() {
                   <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                     {notifications.map((n) => (
                       <tr key={String(n.id)} className="hover:bg-[#F5F8FC]/60">
-                        <td className="p-3 font-mono text-[#102C49]">{n.ticket_number || '\u2014'}</td>
-                        <td className="p-3 text-[#142A43]">{n.event_type}</td>
-                        <td className="p-3 text-[#65758A]">{n.recipient_email}</td>
-                        <td className="p-3 font-semibold text-[#102C49]">{n.status}</td>
-                        <td className="p-3 text-right font-mono">{n.attempt_count}</td>
-                        <td className="p-3 font-mono text-[#65758A] whitespace-nowrap">
+                        <td className="p-2.5 font-mono text-[#102C49] whitespace-nowrap">{n.ticket_number || '\u2014'}</td>
+                        <td className="p-2.5 text-[#142A43] max-w-[140px] truncate">{n.event_type}</td>
+                        <td className="p-2.5 text-[#65758A] max-w-[180px] truncate">{n.recipient_email}</td>
+                        <td className="p-2.5 font-semibold text-[#102C49] whitespace-nowrap">{n.status}</td>
+                        <td className="p-2.5 text-right font-mono">{n.attempt_count}</td>
+                        <td className="p-2.5 font-mono text-[#65758A] whitespace-nowrap">
                           {formatIST(String(n.created_at))}
                         </td>
-                        <td className="p-3">
+                        <td className="p-2.5">
                           <Button
                             size="sm"
                             variant="outline"
@@ -1517,25 +1520,25 @@ export function AdminPage() {
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#F4F8FD] border-b border-[#D6E3F2] text-[#5C7089] font-semibold">
                   <tr>
-                    <th className="p-3">Time (IST)</th>
-                    <th className="p-3">Actor</th>
-                    <th className="p-3">Action</th>
-                    <th className="p-3">Entity</th>
-                    <th className="p-3">IP</th>
+                    <th className="p-2.5">Time (IST)</th>
+                    <th className="p-2.5">Actor</th>
+                    <th className="p-2.5">Action</th>
+                    <th className="p-2.5">Entity</th>
+                    <th className="p-2.5">IP</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E3EAF2] tabular-nums">
                   {auditLogs.map((l) => (
                     <tr key={String(l.id)} className="hover:bg-[#F5F8FC]/60">
-                      <td className="p-3 font-mono text-[#65758A] whitespace-nowrap">
+                      <td className="p-2.5 font-mono text-[#65758A] whitespace-nowrap">
                         {formatIST(String(l.created_at))}
                       </td>
-                      <td className="p-3 text-[#142A43]">{String(l.actor_name || l.actor_type)}</td>
-                      <td className="p-3 font-mono font-semibold text-[#102C49]">{String(l.action)}</td>
-                      <td className="p-3 text-[#65758A]">
+                      <td className="p-2.5 text-[#142A43] max-w-[160px] truncate">{String(l.actor_name || l.actor_type)}</td>
+                      <td className="p-2.5 font-mono font-semibold text-[#102C49] whitespace-nowrap">{String(l.action)}</td>
+                      <td className="p-2.5 text-[#65758A] max-w-[200px] truncate">
                         {String(l.entity_type)} ({String(l.entity_id || '\u2014')})
                       </td>
-                      <td className="p-3 font-mono text-[#65758A]">{String(l.ip_address || '\u2014')}</td>
+                      <td className="p-2.5 font-mono text-[#65758A] whitespace-nowrap">{String(l.ip_address || '\u2014')}</td>
                     </tr>
                   ))}
                 </tbody>
