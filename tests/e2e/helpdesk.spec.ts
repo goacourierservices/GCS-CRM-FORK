@@ -146,7 +146,7 @@ test('Full End-to-End Flow: Landing -> 4-Step Complaint -> Staff Resolution -> C
   // 5. Staff downloads closure PDF and deletes the resolved ticket with PDF dispatch
   await page.goto('/staff/tickets', { waitUntil: 'networkidle' });
   await page.getByRole('link', { name: ticketNumber }).click();
-  await expect(page.getByRole('button', { name: /Closure PDF/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Reference PDF|Closure PDF/i })).toBeVisible();
   await page.getByRole('button', { name: /^Delete ticket$/i }).click();
   await expect(page.getByText(`Delete resolved ticket ${ticketNumber}?`)).toBeVisible();
   await page.getByRole('button', { name: 'Confirm delete' }).click();

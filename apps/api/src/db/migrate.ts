@@ -18,4 +18,11 @@ export async function runMigrations(db: DbClient): Promise<void> {
          updated_at = NOW()
      WHERE position(E'\\\\n' IN body_template) > 0`
   );
+  await db.execute(
+    `UPDATE system_settings
+     SET value = jsonb_set(value, '{supportPhone}', '"+91 98220 33760"'::jsonb),
+         updated_at = NOW()
+     WHERE key = 'branding'
+       AND COALESCE(value->>'supportPhone', '+91 832 270 0000') = '+91 832 270 0000'`
+  );
 }

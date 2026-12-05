@@ -200,5 +200,5 @@ export const DEFAULT_APP_CONFIG = {
   autoCloseDays: 7,
   reopenWindowDays: 14,
   supportEmail: 'support@goacourierservices.com',
-  supportPhone: '+91 832 270 0000',
+  supportPhone: '+91 98220 33760',
 };

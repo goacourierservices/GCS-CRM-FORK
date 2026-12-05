@@ -117,7 +117,10 @@ export function RaiseComplaintPage() {
   const selectedSubcategory = subcategories.find((s) => s.id === subcategoryId);
   const maxFiles = config?.attachments.maxFiles ?? 5;
   const maxMb = Math.round((config?.attachments.maxSizeBytes ?? 5 * 1024 * 1024) / (1024 * 1024));
-  const supportPhone = config?.branding?.supportPhone || '+91 832 270 0000';
+  const supportPhone =
+    config?.branding?.supportPhone && config.branding.supportPhone !== '+91 832 270 0000'
+      ? config.branding.supportPhone
+      : '+91 98220 33760';
 
   const appendFiles = (picked: File[]) => {
     const maxBytes = config?.attachments.maxSizeBytes ?? 5 * 1024 * 1024;

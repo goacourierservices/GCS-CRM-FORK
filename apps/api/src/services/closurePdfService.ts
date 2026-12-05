@@ -316,8 +316,8 @@ function buildTicketSummaryPdf(
   doc.setFontSize(8);
   doc.setTextColor(92, 112, 137);
   doc.text(
-    `Goa Courier Services Helpdesk • Support: ${options?.supportEmail || 'support@goacourierservices.com'}${
-      options?.supportPhone ? ` • ${options.supportPhone}` : ''
+    `Goa Courier Services Helpdesk • Support: ${options?.supportEmail || 'support@goacourierservices.com'} • ${
+      options?.supportPhone || '+91 98220 33760'
     }`,
     marginX,
     pageHeight - 24

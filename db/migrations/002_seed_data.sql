@@ -160,7 +160,7 @@ ON CONFLICT (holiday_date) DO NOTHING;
 
 -- System Settings (SRS Section 18)
 INSERT INTO system_settings (key, value, description) VALUES
-  ('branding', '{"companyName":"Goa Courier Services™","applicationName":"GCS Helpdesk","tagline":"Every Issue Matters. Every Ticket Tracked.","supportEmail":"support@goacourierservices.com","managementEmail":"management@goacourierservices.com","supportPhone":"+91 832 270 0000"}'::jsonb, 'Company name, branding, and support contacts'),
+  ('branding', '{"companyName":"Goa Courier Services™","applicationName":"GCS Helpdesk","tagline":"Every Issue Matters. Every Ticket Tracked.","supportEmail":"support@goacourierservices.com","managementEmail":"management@goacourierservices.com","supportPhone":"+91 98220 33760"}'::jsonb, 'Company name, branding, and support contacts'),
   ('business_hours', '{"timezone":"Asia/Kolkata","startTime":"09:30","endTime":"18:00","workingDays":[1,2,3,4,5,6]}'::jsonb, 'Business hours (Monday-Saturday 9:30 AM-6:00 PM IST, Sunday holiday)'),
   ('attachments', '{"maxFiles":5,"maxSizeBytes":5242880,"allowedMimeTypes":["image/jpeg","image/png","application/pdf"]}'::jsonb, 'Upload size and file-type constraints'),
   ('ticket_policy', '{"prefix":"GCS","autoCloseDays":7,"reopenWindowDays":14,"requireCustomerOtp":true}'::jsonb, 'Ticket numbering, reopening, and automatic closure rules')

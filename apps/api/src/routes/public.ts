@@ -334,7 +334,7 @@ publicRoutes.post('/tickets', async (c) => {
   const supportEmail =
     (env.GCS_SUPPORT_EMAIL_EXPLICIT ? env.GCS_SUPPORT_EMAIL : branding?.value?.supportEmail) ||
     env.GCS_SUPPORT_EMAIL;
-  const supportPhone = env.GCS_SUPPORT_PHONE || branding?.value?.supportPhone || '+91 832 270 0000';
+  const supportPhone = env.GCS_SUPPORT_PHONE || branding?.value?.supportPhone || '+91 98220 33760';
   const createdAtIST = formatInIST(created.createdAt);
 
   await queueNotification(db, env, {
